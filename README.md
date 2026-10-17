@@ -1,17 +1,18 @@
-# Atualização do painel: identidade visual por loja
+# Atualização: pedidos, status e acompanhamento
 
-Este pacote atualiza o `admin.html` para permitir que cada loja edite o nome, telefone comercial, logo principal, banner e promoção. O logo/banner enviado será armazenado no Supabase Storage, sob a pasta UUID da loja.
+## Arquivos
 
-## Arquivos deste pacote
-
-- `admin.html` — substitui o arquivo atual de mesmo nome no repositório.
-- `002_storage.sql` — cria a bucket pública `store-assets` e políticas para cada loja gravar apenas na própria pasta.
-- `README.md` — estas instruções.
+- `003_orders_tracking.sql` — tabelas de pedidos/itens e funções seguras para criar pedido, consultar status e atualizar status/previsão.
+- `web.html` — cardápio com checkout para delivery, retirada ou mesa; envia pedido ao banco.
+- `admin.html` — painel para acompanhar pedidos e atualizar status/ETA.
+- `track.html` — página pública de acompanhamento usando token do pedido.
 
 ## Aplicar em ordem
 
-1. No Supabase SQL Editor, execute `002_storage.sql` uma única vez. A bucket é pública porque os arquivos são logos/banners para cardápios; não envie dados privados nela.
-2. No GitHub, envie o novo `admin.html` e `002_storage.sql` para a raiz do repositório, confirmando a substituição de `admin.html`.
-3. Quando o site estiver hospedado, entre pelo painel e teste alterar o nome e enviar logo/banner.
+1. No Supabase SQL Editor, execute `003_orders_tracking.sql` uma única vez. Ele só acrescenta tabelas, políticas e funções; não apaga registros.
+2. No repositório, substitua `web.html` e `admin.html` pelos arquivos deste pacote; adicione `track.html` e `003_orders_tracking.sql` à raiz.
+3. Teste com uma loja publicada e produtos disponíveis.
 
-As imagens aceitas são PNG, JPG ou WEBP até 5 MB. O checkout e Pix continuam pendentes.
+## Limitações desta etapa
+
+A função valida disponibilidade e calcula preços no banco. Delivery fee permanece zero. Pix é registrado como pendente, sem gerar cobrança; a integração do provedor e o webhook virão depois. A tela de caixa também ainda não foi conectada.
