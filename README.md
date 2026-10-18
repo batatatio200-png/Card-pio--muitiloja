@@ -3,9 +3,9 @@
 ## Estado deste projeto
 
 - As migrações 001 e 002 já haviam sido aplicadas neste projeto.
-- As migrações 003 a 007 e `PATCH_update_order_payment_status.sql` foram aplicadas e verificadas no Supabase em 2026-10-18. **Não as execute novamente neste projeto.**
-- Para este projeto existente, a única migração nova necessária para o QR Pix/cidade da taxa de adesão é `008_platform_pix_qr.sql`. Aplique-a uma vez no Supabase; ela ainda precisa ser aplicada.
-- Este README e os arquivos SQL foram alinhados às versões que passaram no SQL Editor. O site continua sem publicação.
+- As migrações 003 a 008, `PATCH_update_order_payment_status.sql` e o reparo da função `get_store_setup_payment_info` foram aplicados no Supabase em 2026-10-18. **Não os execute novamente neste projeto.**
+- O campo de cidade Pix, o QR estático e o código copia-e-cola da taxa de adesão foram verificados na prévia. O pagamento não é confirmado automaticamente.
+- O site principal continua sem publicação; foi usada uma prévia temporária protegida por senha para testes.
 - Não substitua nem apague o `config.js` que já existe no repositório.
 
 ## Instalação em um projeto novo
@@ -37,12 +37,12 @@ A conta `batatatio200@gmail.com` foi adicionada como administradora mestre neste
 
 ## Configuração e limites desta versão
 
-- A taxa única de adesão permanece em 0 e os cadastros fechados até o dono configurar no painel mestre o valor fixo, a chave Pix aleatória da plataforma, o nome do titular e a cidade. Não há valor, chave, titular nem cidade predefinidos neste pacote.
+- A taxa única de adesão e os dados Pix da plataforma são configurados no painel mestre e ficam no Supabase, não no repositório. Mantenha os cadastros fechados até decidir abri-los.
 - Depois da configuração, o lojista vê um QR Pix estático e um código copia-e-cola com o valor fixo da taxa de adesão, montados no navegador. O lojista pode tocar “Já paguei”, que apenas registra um aviso; o dono confere o recebimento no banco e aprova a loja manualmente. Não existe confirmação automática do pagamento.
 - A chave e o valor da taxa de adesão da plataforma são separados dos pagamentos dos pedidos dos consumidores. A chave Pix da plataforma **não** é usada para cobrar pedidos.
 - A configuração de credenciais Mercado Pago é individual por loja e a tabela nunca retorna o Access Token ao navegador. **A cobrança Pix real dos consumidores e a confirmação automática/webhook ainda não estão implementadas.** Até essa integração estar pronta e testada, não exiba Pix como método efetivo de pagamento do pedido.
 - No checkout dos pedidos, a regra solicitada é: mostrar o total antes da escolha; oferecer Pix somente quando a loja tiver configurado e validado a própria conta Mercado Pago; caso contrário, oferecer dinheiro e cartão presencial na maquininha. Essa lógica de interface e a cobrança Pix ainda precisam ser implementadas e testadas.
 - Cartão na maquininha é presencial e confirmado manualmente pela loja.
 - Cada loja pode ativar delivery, retirada e/ou mesas; o banco limita a 20 mesas. Mesas ocupadas só são liberadas manualmente quando não há pedidos sem pagamento confirmado.
-- A tela atual não tem “Esqueci a senha”; incluir e testar recuperação por e-mail antes da publicação.
-- O site ainda não foi publicado. Teste o fluxo completo antes de publicar. Preserve o `config.js` existente no GitHub; ele não faz parte das alterações deste pacote.
+- As telas de login do Painel Mestre e do Painel da Loja agora têm “Esqueci minha senha” e formulário para definir uma senha nova. O fluxo envia o link para o e-mail informado; o endereço de retorno precisa estar permitido nas configurações de redirecionamento do Supabase Auth. A recuperação por e-mail ainda precisa ser testada de ponta a ponta em uma URL estável.
+- O site principal ainda não foi publicado. Teste o fluxo completo antes do lançamento. Preserve o `config.js` existente no GitHub; ele não faz parte das alterações deste pacote.
