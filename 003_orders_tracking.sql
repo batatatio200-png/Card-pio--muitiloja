@@ -1,6 +1,5 @@
--- Migration 003: pedidos, itens, status interno e rastreamento público.
--- O cliente só pode criar pedido por função segura; preço é recalculado no banco.
--- Pix fica como pagamento pendente até integrar um provedor e seus webhooks.
+-- Migration 003: pedidos, itens, acompanhamento e atualização de status.
+-- Executar depois das migrações 001/002 e antes da 004.
 
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
@@ -54,12 +53,15 @@ create index if not exists idx_order_items_order
 
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
+revoke all on public.orders, public.order_items from anon, authenticated;
 grant select on public.orders, public.order_items to authenticated;
 
+drop policy if exists orders_member_read on public.orders;
 create policy orders_member_read
 on public.orders for select to authenticated
 using (public.is_store_member(store_id));
 
+drop policy if exists order_items_member_read on public.order_items;
 create policy order_items_member_read
 on public.order_items for select to authenticated
 using (public.is_store_member(store_id));
@@ -81,7 +83,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $order_create$
+as '
 declare
   v_store public.stores%rowtype;
   v_item jsonb;
@@ -93,54 +95,62 @@ declare
   v_order_number bigint;
 begin
   if p_customer_name is null or length(trim(p_customer_name)) < 2 or length(trim(p_customer_name)) > 100 then
-    raise exception 'Informe um nome válido.';
+    raise exception ''Informe um nome válido.'';
   end if;
-  if p_customer_phone is null or length(regexp_replace(p_customer_phone, '[^0-9]', '', 'g')) < 8 then
-    raise exception 'Informe um telefone válido.';
+  if p_customer_phone is null or (select count(*) from regexp_matches(p_customer_phone, ''[0-9]'', ''g'')) < 8 then
+    raise exception ''Informe um telefone válido.'';
   end if;
-  if p_fulfillment is null or p_fulfillment not in ('delivery','pickup','table') then
-    raise exception 'Modo de recebimento inválido.';
+  if p_fulfillment is null or p_fulfillment not in (''delivery'',''pickup'',''table'') then
+    raise exception ''Modo de recebimento inválido.'';
   end if;
-  if p_fulfillment = 'delivery' and (nullif(trim(p_address),'') is null or nullif(trim(p_neighborhood),'') is null) then
-    raise exception 'Para delivery, informe endereço e bairro.';
+  if p_fulfillment = ''delivery'' and (coalesce(length(trim(p_address)),0) = 0 or coalesce(length(trim(p_neighborhood)),0) = 0) then
+    raise exception ''Para delivery, informe endereço e bairro.'';
   end if;
-  if p_fulfillment = 'table' and nullif(trim(p_table_number),'') is null then
-    raise exception 'Informe o número da mesa.';
+  if p_fulfillment = ''table'' and coalesce(length(trim(p_table_number)),0) = 0 then
+    raise exception ''Informe o número da mesa.'';
   end if;
-  if p_payment_method is null or p_payment_method not in ('pix','cash') then
-    raise exception 'Forma de pagamento inválida.';
+  if p_payment_method is null or p_payment_method not in (''pix'',''cash'') then
+    raise exception ''Forma de pagamento inválida.'';
   end if;
-  if p_items is null or jsonb_typeof(p_items) <> 'array' then
-    raise exception 'A lista de itens é inválida.';
+  if p_items is null or jsonb_typeof(p_items) <> ''array'' then
+    raise exception ''A lista de itens é inválida.'';
   end if;
   if jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 20 then
-    raise exception 'O pedido deve conter de 1 a 20 itens.';
+    raise exception ''O pedido deve conter de 1 a 20 itens.'';
   end if;
 
-  select * into v_store
-  from public.stores
-  where slug = lower(trim(p_store_slug)) and is_published = true;
+  for v_store in
+    select * from public.stores
+    where slug = lower(trim(p_store_slug)) and is_published = true
+    limit 1
+  loop
+    exit;
+  end loop;
   if not found then
-    raise exception 'Loja não encontrada ou cardápio não publicado.';
+    raise exception ''Loja não encontrada ou cardápio não publicado.'';
   end if;
 
-  -- Valida cada produto e recalcula o subtotal com os preços do banco.
   for v_item in select value from jsonb_array_elements(p_items) as x(value)
   loop
-    if nullif(v_item->>'product_id','') is null then
-      raise exception 'Um produto do pedido não tem identificador.';
+    if coalesce(length(trim(v_item->>''product_id'')),0) = 0 then
+      raise exception ''Um produto do pedido não tem identificador.'';
     end if;
-    v_qty := (v_item->>'quantity')::integer;
+    v_qty := (v_item->>''quantity'')::integer;
     if v_qty is null or v_qty < 1 or v_qty > 20 then
-      raise exception 'Quantidade inválida.';
+      raise exception ''Quantidade inválida.'';
     end if;
-    select * into v_product
-    from public.products
-    where id = (v_item->>'product_id')::uuid
-      and store_id = v_store.id
-      and is_available = true;
+
+    for v_product in
+      select * from public.products
+      where id = (v_item->>''product_id'')::uuid
+        and store_id = v_store.id
+        and is_available = true
+      limit 1
+    loop
+      exit;
+    end loop;
     if not found then
-      raise exception 'Um produto não está mais disponível.';
+      raise exception ''Um produto não está mais disponível.'';
     end if;
     v_subtotal := v_subtotal + (v_product.price * v_qty);
   end loop;
@@ -150,39 +160,53 @@ begin
     payment_status, fulfillment, address, address_complement, neighborhood,
     table_number, subtotal, delivery_fee, discount, total, customer_notes
   ) values (
-    v_store.id, trim(p_customer_name), trim(p_customer_phone), 'new', p_payment_method,
-    'pending', p_fulfillment, nullif(trim(p_address),''), nullif(trim(p_address_complement),''),
-    nullif(trim(p_neighborhood),''), nullif(trim(p_table_number),''),
-    v_subtotal, 0, 0, v_subtotal, nullif(trim(p_customer_notes),'')
+    v_store.id, trim(p_customer_name), trim(p_customer_phone), ''new'', p_payment_method,
+    ''pending'', p_fulfillment,
+    case when coalesce(length(trim(p_address)),0) = 0 then null else trim(p_address) end,
+    case when coalesce(length(trim(p_address_complement)),0) = 0 then null else trim(p_address_complement) end,
+    case when coalesce(length(trim(p_neighborhood)),0) = 0 then null else trim(p_neighborhood) end,
+    case when coalesce(length(trim(p_table_number)),0) = 0 then null else trim(p_table_number) end,
+    v_subtotal, 0, 0, v_subtotal,
+    case when coalesce(length(trim(p_customer_notes)),0) = 0 then null else trim(p_customer_notes) end
   ) returning id, tracking_token, order_number
     into v_order_id, v_tracking_token, v_order_number;
 
-  -- Guarda nome e preço do produto no momento do pedido.
   for v_item in select value from jsonb_array_elements(p_items) as x(value)
   loop
-    v_qty := (v_item->>'quantity')::integer;
-    select * into v_product
-    from public.products
-    where id = (v_item->>'product_id')::uuid and store_id = v_store.id;
+    v_qty := (v_item->>''quantity'')::integer;
+    for v_product in
+      select * from public.products
+      where id = (v_item->>''product_id'')::uuid and store_id = v_store.id
+      limit 1
+    loop
+      exit;
+    end loop;
+    if not found then
+      raise exception ''Um produto do pedido não foi encontrado.'';
+    end if;
+
     insert into public.order_items (
       store_id, order_id, product_id, product_name_snapshot,
       unit_price, quantity, line_total, notes
     ) values (
       v_store.id, v_order_id, v_product.id, v_product.name,
       v_product.price, v_qty, v_product.price * v_qty,
-      nullif(trim(v_item->>'notes'),'')
+      case when coalesce(length(trim(v_item->>''notes'')),0) = 0
+        then null else trim(v_item->>''notes'') end
     );
   end loop;
 
   return jsonb_build_object(
-    'order_id', v_order_id,
-    'order_number', v_order_number,
-    'tracking_token', v_tracking_token,
-    'total', v_subtotal,
-    'payment_status', 'pending'
+    ''order_id'', v_order_id,
+    ''order_number'', v_order_number,
+    ''tracking_token'', v_tracking_token,
+    ''total'', v_subtotal,
+    ''payment_status'', ''pending''
   );
-end;
-$order_create$;
+end;';
+
+revoke all on function public.create_public_order(text,text,text,text,text,text,text,text,text,text,jsonb) from public;
+grant execute on function public.create_public_order(text,text,text,text,text,text,text,text,text,text,jsonb) to anon, authenticated;
 
 create or replace function public.get_public_order_status(p_token uuid)
 returns jsonb
@@ -190,20 +214,21 @@ language sql
 stable
 security definer
 set search_path = ''
-as $order_status$
-  select jsonb_build_object(
-    'order_number', o.order_number,
-    'store_name', s.name,
-    'status', o.status,
-    'fulfillment', o.fulfillment,
-    'eta_minutes', o.eta_minutes,
-    'created_at', o.created_at,
-    'payment_status', o.payment_status
-  )
-  from public.orders o
-  join public.stores s on s.id = o.store_id
-  where o.tracking_token = p_token;
-$order_status$;
+as 'select jsonb_build_object(
+  ''order_number'', o.order_number,
+  ''store_name'', s.name,
+  ''status'', o.status,
+  ''fulfillment'', o.fulfillment,
+  ''eta_minutes'', o.eta_minutes,
+  ''created_at'', o.created_at,
+  ''payment_status'', o.payment_status
+)
+from public.orders o
+join public.stores s on s.id = o.store_id
+where o.tracking_token = p_token';
+
+revoke all on function public.get_public_order_status(uuid) from public;
+grant execute on function public.get_public_order_status(uuid) to anon, authenticated;
 
 create or replace function public.update_order_status(
   p_order_id uuid,
@@ -214,40 +239,39 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $order_update$
-declare
-  v_store_id uuid;
-begin
+as 'begin
   if auth.uid() is null then
-    raise exception 'É necessário entrar no painel.';
+    raise exception ''É necessário entrar no painel.'';
   end if;
-  if p_status not in ('new','confirmed','preparing','ready','out_for_delivery','delivered','cancelled') then
-    raise exception 'Status inválido.';
-  end if;
-  if p_eta_minutes is not null and (p_eta_minutes < 0 or p_eta_minutes > 360) then
-    raise exception 'Previsão inválida.';
-  end if;
-  select store_id into v_store_id from public.orders where id = p_order_id;
-  if v_store_id is null then
-    raise exception 'Pedido não encontrado.';
-  end if;
-  if not exists (
-    select 1 from public.store_members m
-    where m.store_id = v_store_id and m.user_id = auth.uid()
-      and m.role in ('owner','admin','kitchen')
-  ) then
-    raise exception 'Sem permissão para atualizar este pedido.';
-  end if;
-  update public.orders
-  set status = p_status, eta_minutes = p_eta_minutes, updated_at = now()
-  where id = p_order_id;
-  return true;
-end;
-$order_update$;
 
-revoke all on function public.create_public_order(text,text,text,text,text,text,text,text,text,text,jsonb) from public;
-revoke all on function public.get_public_order_status(uuid) from public;
+  if p_status is null
+     or p_status not in (''new'',''confirmed'',''preparing'',''ready'',''out_for_delivery'',''delivered'',''cancelled'') then
+    raise exception ''Status inválido.'';
+  end if;
+
+  if p_eta_minutes is not null and (p_eta_minutes < 0 or p_eta_minutes > 360) then
+    raise exception ''Previsão inválida.'';
+  end if;
+
+  update public.orders o
+  set status = p_status,
+      eta_minutes = p_eta_minutes,
+      updated_at = now()
+  where o.id = p_order_id
+    and exists (
+      select 1
+      from public.store_members m
+      where m.store_id = o.store_id
+        and m.user_id = auth.uid()
+        and m.role in (''owner'',''admin'',''kitchen'')
+    );
+
+  if not found then
+    raise exception ''Pedido não encontrado ou sem permissão.'';
+  end if;
+
+  return true;
+end;';
+
 revoke all on function public.update_order_status(uuid,text,integer) from public;
-grant execute on function public.create_public_order(text,text,text,text,text,text,text,text,text,jsonb) to anon, authenticated;
-grant execute on function public.get_public_order_status(uuid) to anon, authenticated;
 grant execute on function public.update_order_status(uuid,text,integer) to authenticated;

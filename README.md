@@ -1,20 +1,29 @@
-# Atualização integrada: lojistas, pedidos, mesas e pagamentos
+# Cardápio multi-loja — arquivos SQL corrigidos
 
-## Arquivos
+## Estado deste projeto
 
-- `003_orders_tracking.sql` — cópia histórica; essa migração já foi executada e não deve ser rodada novamente.
-- `004_mercadopago_credentials.sql` — credenciais individuais de Mercado Pago por loja, sem acesso direto à tabela pelo navegador.
-- `005_platform_onboarding.sql` — painel mestre, abertura/fechamento de cadastros, taxa Pix de adesão paga uma única vez e aviso de pagamento informado.
-- `006_card_machine.sql` — pagamento presencial na maquininha levada pelo lojista.
-- `007_store_modes_tables.sql` — cada loja escolhe delivery, retirada e/ou mesa; cadastro de 1 a 20 mesas, reserva automática e liberação manual após quitar as contas.
-- `admin.html`, `platform-admin.html`, `web.html`, `track.html` — painéis, cardápio e acompanhamento atualizados. O painel da loja tem impressão estreita pelo diálogo de impressão do celular.
+- As migrações 001 e 002 já haviam sido aplicadas neste projeto.
+- As migrações 003 a 007 foram aplicadas e verificadas no Supabase em 2026-10-18, em partes. **Não as execute novamente neste projeto.**
+- Para o projeto atual, execute somente `PATCH_update_order_payment_status.sql` uma vez; ele substitui a função antiga sem alterar pedidos.
+- Este README e os arquivos SQL foram alinhados às versões que passaram no SQL Editor. O site continua sem publicação.
+- Não substitua nem apague o `config.js` que já existe no repositório.
 
-## Atualizar sem publicar
+## Instalação em um projeto novo
 
-1. Envie/substitua os arquivos do pacote na raiz do repositório GitHub. Mantenha o `config.js` existente.
-2. No Supabase SQL Editor, execute em consultas separadas, uma única vez e nesta ordem: `004_mercadopago_credentials.sql`, `005_platform_onboarding.sql`, `006_card_machine.sql`, `007_store_modes_tables.sql`. **Não execute a 003 novamente.**
-3. Crie sua conta de acesso em `admin.html` e confirme o e-mail, se solicitado.
-4. Autorize essa conta como dono mestre no SQL Editor, substituindo pelo e-mail usado para criar o acesso:
+Depois de aplicar as migrações 001 e 002 do esquema base, execute uma vez, nesta ordem:
+
+1. `003_orders_tracking.sql`
+2. `004_mercadopago_credentials.sql`
+3. `005_platform_onboarding.sql`
+4. `006_card_machine.sql`
+5. `007_store_modes_tables.sql`
+
+A 006 renomeia a função base de criação de pedidos e cria um wrapper; execute-a apenas uma vez.
+
+## Acesso de dono mestre
+
+1. Crie e confirme a conta de acesso no Supabase Auth.
+2. No SQL Editor, substitua pelo e-mail usado na conta e execute:
 
 ```sql
 insert into public.platform_admins (user_id)
@@ -23,13 +32,15 @@ where lower(email) = lower('SEU_EMAIL_DE_ACESSO')
 on conflict do nothing;
 ```
 
-5. Entre em `platform-admin.html`, configure a taxa única, sua chave Pix/titular e abra os cadastros. O pedido do lojista aparece no painel quando ele toca “Já paguei”; confira o Pix no banco antes de confirmar e liberar.
-6. Após a liberação, cada lojista escolhe os modos de atendimento, configura até 20 mesas e cadastra seus próprios dados do Mercado Pago.
+A conta `batatatio200@gmail.com` foi adicionada como administradora mestre neste projeto.
 
-## Limites desta versão
+## Configuração e limites desta versão
 
-- A taxa fixa da plataforma é paga uma vez, via sua chave Pix, e conferida manualmente. Não é mensalidade nem Pix dos pedidos.
-- Os campos de credenciais do Mercado Pago estão preparados, mas ainda falta validar os tokens e criar a cobrança Pix por loja com confirmação automática/webhook. Não inserir Access Tokens até a integração ser construída e testada.
-- O pagamento por cartão é presencial: o lojista leva a maquininha e marca o pedido como pago após a transação.
-- Mesas ficam ocupadas após pedido. A ação “Liberar mesa” só funciona quando não há pedidos sem pagamento confirmado. O Pix adiantado para pedidos dependerá da integração Mercado Pago.
-- A impressão gera um recibo para o diálogo de impressão do celular; Bluetooth depende do app/protocolo aceito pela impressora. O site continua sem publicação e precisa ser testado.
+- A taxa de adesão permanece em 0 e os cadastros fechados até configurar o valor fixo, a chave Pix e o titular no painel mestre.
+- “Já paguei” apenas registra o aviso; a conferência do Pix e a liberação da loja são manuais.
+- A configuração de credenciais Mercado Pago é individual por loja e a tabela nunca retorna o Access Token ao navegador. **A cobrança Pix real e a confirmação automática/webhook ainda não estão implementadas.** Até isso ser integrado e testado, não exiba Pix como método efetivo.
+- No checkout, a regra solicitada é: mostrar o total antes da escolha; oferecer Pix somente quando a loja tiver Mercado Pago configurado e validado; caso contrário, oferecer dinheiro e cartão presencial na maquininha. Essa lógica de interface e a cobrança Pix ainda precisam ser implementadas e testadas.
+- Cartão na maquininha é presencial e confirmado manualmente pela loja.
+- Cada loja pode ativar delivery, retirada e/ou mesas; o banco limita a 20 mesas. Mesas ocupadas só são liberadas manualmente quando não há pedidos sem pagamento confirmado.
+- A tela atual não tem “Esqueci a senha”; incluir e testar recuperação por e-mail antes da publicação.
+- O site ainda não foi publicado. Teste o fluxo completo antes de publicar.
