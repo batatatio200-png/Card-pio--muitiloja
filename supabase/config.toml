@@ -1,0 +1,5 @@
+[functions.create-pix-payment]
+verify_jwt = false
+
+[functions.mercadopago-webhook]
+verify_jwt = false
