@@ -47,12 +47,13 @@ document.getElementById('checkoutForm').onsubmit=async e=>{
   };
   const box=document.getElementById('orderResult');
   box.style.display='block';box.replaceChildren();
+  let trackingUrl=null;
   try{
     const {data,error}=await db.rpc('create_public_order_with_email',args);
     if(error)throw new Error(error.message);
     const result=typeof data==='string'?JSON.parse(data):data;
     cart.clear();renderCart();
-    const link='track.html?token='+encodeURIComponent(result.tracking_token);
+    const link='track.html?token='+encodeURIComponent(result.tracking_token);trackingUrl=link;
     const line=document.createElement('div');
     line.textContent='Pedido #'+result.order_number+' recebido. Total: '+money(result.total)+'.'+(result.delivery_fee!=null?' Taxa de entrega: '+money(result.delivery_fee)+'.':'');
     box.append(line);
@@ -91,6 +92,7 @@ document.getElementById('checkoutForm').onsubmit=async e=>{
     }
     window.location.assign(link);return;
   }catch(err){
+    if(trackingUrl){window.location.assign(trackingUrl);return}
     box.textContent='Não foi possível enviar o pedido: '+(err&&err.message?err.message:'tente novamente.');
   }finally{
     button.disabled=false;button.textContent='Enviar pedido';
