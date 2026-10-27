@@ -89,7 +89,7 @@ document.getElementById('checkoutForm').onsubmit=async e=>{
       note.textContent=method==='card_machine'?'A loja levará a maquininha; o pagamento será confirmado após a transação.':'Pagamento em dinheiro na entrega/retirada.';
       box.append(note);
     }
-    const a=document.createElement('a');a.href=link;a.textContent='Acompanhar pedido';a.style='display:block;margin-top:10px;color:#ffe39a';box.append(a);const partners=storefrontCards.filter(c=>c.is_active&&c.kind==='partnership');if(partners.length){const thank=document.createElement('section');thank.className='order-partners';const h=document.createElement('h3');h.textContent='Obrigado pelo seu pedido!';const intro=document.createElement('p');intro.textContent='Se precisar de algo, nossos parceiros também estão à disposição.';thank.append(h,intro);const list=document.createElement('div');list.className='order-partners-list';partners.forEach(c=>{const target=c.link_url||c.video_url;const card=document.createElement(target?'a':'article');card.className='order-partner-card';if(target){card.href=target;card.target='_blank';card.rel='noopener noreferrer'}if(c.image_path){const image=document.createElement('img');image.src=c.image_path;image.alt='';card.append(image)}const copy=document.createElement('span');const title=document.createElement('b');title.textContent=c.title;const desc=document.createElement('small');desc.textContent=c.description||'Conheça nosso parceiro';copy.append(title,desc);card.append(copy);list.append(card)});thank.append(list);box.append(thank)}
+    window.location.assign(link);return;
   }catch(err){
     box.textContent='Não foi possível enviar o pedido: '+(err&&err.message?err.message:'tente novamente.');
   }finally{
