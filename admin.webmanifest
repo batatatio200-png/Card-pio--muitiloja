@@ -1,0 +1,16 @@
+{
+  "id": "/admin",
+  "name": "Painel da Loja — Cardápio MultiLoja",
+  "short_name": "Painel da Loja",
+  "description": "Gerencie pedidos, cardápio, mesas e entregas da sua loja.",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#11100f",
+  "theme_color": "#11100f",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/icons/admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
