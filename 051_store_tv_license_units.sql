@@ -1,6 +1,6 @@
 -- One base TV seat per store; add-on seats are independent units, each assigned to at most one active terminal.
 CREATE TABLE IF NOT EXISTS public.store_tv_licenses (
-  id uuid PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   store_id uuid NOT NULL REFERENCES public.stores(id) ON DELETE CASCADE,
   license_kind text NOT NULL CHECK (license_kind IN ('base','addon')),
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','revoked')),
@@ -25,7 +25,7 @@ GRANT SELECT ON public.store_tv_licenses TO authenticated;
 GRANT INSERT,UPDATE,DELETE ON public.store_tv_licenses TO authenticated;
 INSERT INTO public.store_tv_licenses(store_id,license_kind,status)
 SELECT s.id,'base',CASE WHEN s.is_published=true AND s.approval_status='approved' THEN 'active' ELSE 'suspended' END FROM public.stores s
-ON CONFLICT DO NOTHING;
+WHERE NOT EXISTS (SELECT 1 FROM public.store_tv_licenses l WHERE l.store_id=s.id AND l.license_kind='base');
 DROP TRIGGER IF EXISTS customer_tv_terminal_license_guard_trg ON public.store_tv_terminals;
 CREATE OR REPLACE FUNCTION public.customer_tv_terminal_license_guard()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $function$
