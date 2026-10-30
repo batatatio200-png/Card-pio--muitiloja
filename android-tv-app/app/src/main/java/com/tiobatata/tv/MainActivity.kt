@@ -110,14 +110,14 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val detail = TextView(this).apply {
-            text = "A tela de ativação não está disponível agora."
+            this.text = "A tela de ativação não está disponível agora."
             setTextColor(Color.LTGRAY)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             gravity = Gravity.CENTER
             setPadding(24, 18, 24, 24)
         }
         val retry = Button(this).apply {
-            text = "Tentar novamente"
+            this.text = "Tentar novamente"
             textSize = 18f
             setOnClickListener {
                 errorPanel.visibility = View.GONE
