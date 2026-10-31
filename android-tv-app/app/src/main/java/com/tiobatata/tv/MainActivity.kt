@@ -170,10 +170,8 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android API 33; kept for older TV remotes")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else {
-            getSharedPreferences("terminal", MODE_PRIVATE).edit().remove("url").apply()
-            openPairingPage()
-        }
+        // Exit to Android TV without deleting the paired terminal or navigating back to QR.
+        finish()
     }
 
     override fun onDestroy() {
