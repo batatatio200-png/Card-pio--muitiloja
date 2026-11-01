@@ -124,7 +124,8 @@ async function tvReversePhoneLocation(lat,lon,sequence){
  const data=await response.json();if(sequence!==tvLocationSequence)return false;
  const p=data.features&&data.features[0]&&data.features[0].properties;if(!p||p.countrycode&&String(p.countrycode).toUpperCase()!=='BR')throw new Error('Endereço não encontrado para este ponto.');
  const fields={tvCep:p.postcode,tvAddress:p.street,tvNumber:p.housenumber,tvNeighborhood:p.district||p.suburb,tvCity:p.city||(p.type==='city'?p.name:''),tvState:tvStateCode(p.state||p.statecode)};
- for(const [id,value] of Object.entries(fields)){if(value)document.getElementById(id).value=String(value).trim()}
+ for(const [id,value] of Object.entries(fields))document.getElementById(id).value=value?String(value).trim():'';
+ document.getElementById('tvComplement').value='';
  return true;
 }
 document.getElementById('tvUseCurrentLocation').onclick=()=>{
@@ -137,7 +138,7 @@ document.getElementById('tvUseCurrentLocation').onclick=()=>{
   document.getElementById('tvLat').value=lat.toFixed(6);document.getElementById('tvLon').value=lon.toFixed(6);updateTvMap();
   const accuracy=Number(pos.coords.accuracy),precision=Number.isFinite(accuracy)?'Precisão informada: cerca de '+Math.round(accuracy)+' m. ':'';
   status.textContent=precision+'Buscando endereço aproximado…';
-  try{const found=await tvReversePhoneLocation(lat,lon,seq);if(found){status.textContent=precision+'Endereço aproximado preenchido quando disponível. Confira e complete rua, número e CEP; confira o ponto no mapa.';tvLocationMessage('Ainda não foi salvo. Confira os dados e toque em Salvar localização e clima.')}else{status.textContent='Os dados foram alterados durante a busca. Confira o endereço antes de salvar.'}}
+  try{const found=await tvReversePhoneLocation(lat,lon,seq);if(found){status.textContent=precision+'Endereço aproximado preenchido quando disponível. Campos não encontrados ficaram vazios. Confira rua, número, complemento e CEP; confira o ponto no mapa.';tvLocationMessage('Ainda não foi salvo. Confira os dados e toque em Salvar localização e clima.')}else{status.textContent='Os dados foram alterados durante a busca. Confira o endereço antes de salvar.'}}
   catch(error){status.textContent=precision+'Não foi possível buscar o endereço. Use Buscar CEP ou preencha manualmente; o ponto continua no mapa.';tvLocationMessage('Coordenadas obtidas, ainda não salvas. Confira e toque em Salvar localização e clima.')}
   finally{button.disabled=false}
  },err=>{button.disabled=false;status.textContent=err.code===1?'Permissão de localização negada. Autorize no navegador ou marque o ponto no mapa.':err.code===3?'A localização demorou demais. Tente novamente ou marque o ponto no mapa.':'Não foi possível obter a localização. Confira a permissão e tente novamente.'},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
