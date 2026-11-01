@@ -53,6 +53,11 @@ main:has(#checkout.open) .cart{position:static;margin:20px auto 15px}
  .menu-view #products .product-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
  .menu-view #products .product-row .content{padding:10px}
  .menu-view #products .product-row .content h3{font-size:15px}
+ .menu-view #products .product-row .weight-picker{display:block;width:100%}
+ .menu-view #products .product-row .weight-stepper{display:grid;width:100%;grid-template-columns:minmax(44px,1fr) minmax(0,1fr) minmax(44px,1fr);gap:3px}
+ .menu-view #products .product-row .weight-stepper .btn{min-width:44px;padding:5px}
+ .menu-view #products .product-row .weight-amount{min-width:0;font-size:13px;overflow-wrap:anywhere}
+ .menu-view #products .product-row .weight-estimate{display:block;margin-top:5px}
  .menu-view #products .product-row .bottom{align-items:stretch;flex-direction:column}
  .menu-view #products .product-row .bottom .btn{width:100%}
  .menu-view .heading span{font-size:11px}
