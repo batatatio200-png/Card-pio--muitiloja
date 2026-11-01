@@ -2,7 +2,26 @@
 const doc=document;const msg=(id,text,ok)=>doc.getElementById(id).textContent=text;const updateTvMap=()=>{};const currentStore={id:'test-only'};let tvSettings={};let fakeDb={store_id:'test-only',orientation:'portrait'};
 Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(success){success({coords:{latitude:-23.5425,longitude:-46.31083,accuracy:12}})}}});
 window.fetch=async url=>({ok:true,json:async()=>url.includes('open-meteo')?{results:[{name:'Suzano',country_code:'BR',admin1:'São Paulo',latitude:-23.5425,longitude:-46.31083}]}:{features:[{properties:{countrycode:'BR',street:'Rua de teste',housenumber:'100',postcode:'00000000',district:'Bairro teste',city:'Suzano',state:'São Paulo'}}]}});
-const sb={from(){return {update(patch){return {eq(id,v){return {select(){return {async maybeSingle(){Object.assign(fakeDb,patch);doc.getElementById('testDb').textContent=JSON.stringify(fakeDb);return {data:{store_id:v},error:null}}}}}}}},insert(patch){Object.assign(fakeDb,patch);return Promise.resolve({error:null})},select(){return {eq(){return {async single(){let {store_cep,store_address,store_number,store_complement,store_neighborhood,store_city,store_state,latitude,longitude,show_weather,weather_seconds}=fakeDb;return {data:{store_cep,store_address,store_number,store_complement,store_neighborhood,store_city,store_state,latitude,longitude,show_weather,weather_seconds},error:null}}}}}}}}}};
+const sb={from(){
+ return {
+  update(patch){
+   return {eq(id,v){
+    return {select(){
+     return {maybeSingle:async function(){
+      Object.assign(fakeDb,patch);doc.getElementById('testDb').textContent=JSON.stringify(fakeDb);
+      return {data:{store_id:v},error:null};
+     }};
+    }};
+   }};
+  },
+  insert(patch){Object.assign(fakeDb,patch);return Promise.resolve({error:null})},
+  select(){return {eq(){return {single:async function(){
+   const keys=['store_cep','store_address','store_number','store_complement','store_neighborhood','store_city','store_state','latitude','longitude','show_weather','weather_seconds'];
+   const data={};for(const key of keys)data[key]=fakeDb[key];return {data,error:null};
+  }}}}}
+ };
+}};
+
 /* Localização da TV: confirmação explícita; não altera configurações de outras seções. */
 const tvBrazilStates={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
 const tvNormalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
