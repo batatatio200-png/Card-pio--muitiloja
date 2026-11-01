@@ -34,6 +34,8 @@
 .menu-view #products .product-row .weight-estimate{font-size:13px}
 .cart{position:sticky;z-index:5;bottom:max(10px,env(safe-area-inset-bottom));width:min(620px,100%);min-height:66px;gap:12px}
 .cartTotal{flex:none;white-space:nowrap}
+/* Não cobrir campos ou botões enquanto o checkout está aberto. */
+main:has(#checkout.open) .cart{position:static;margin:20px auto 15px}
 .menu-view button:focus-visible,.cart:focus-visible{outline:3px solid white;outline-offset:3px}
 @media(max-width:700px){
  .wrap{width:min(560px,calc(100% - 24px))}
