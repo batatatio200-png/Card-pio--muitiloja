@@ -36,6 +36,8 @@
 .cartTotal{flex:none;white-space:nowrap}
 /* Não cobrir campos ou botões enquanto o checkout está aberto. */
 main:has(#checkout.open) .cart{position:static;margin:20px auto 15px}
+/* Uma opção de atendimento inativa não deve aparecer na lista do cliente. */
+#fulfillment option[disabled]{display:none}
 .menu-view button:focus-visible,.cart:focus-visible{outline:3px solid white;outline-offset:3px}
 @media(max-width:700px){
  .wrap{width:min(560px,calc(100% - 24px))}
