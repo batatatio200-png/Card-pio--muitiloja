@@ -239,7 +239,8 @@ document.getElementById('saveTvLocation').onclick=async()=>{
  finally{button.disabled=false}
 };
 
-function makeTvSecondsControl(input,min,max,label,saveOnChange=false){
+function makeTvSecondsControl(input,min,max,label){
+ if(input.dataset.secondsEnhanced)return;input.dataset.secondsEnhanced="true";
  const holder=document.createElement('div');holder.className='tv-seconds-control';
  holder.style.cssText='display:grid;grid-template-columns:44px minmax(70px,1fr) 44px;gap:8px;align-items:center';
  const minus=document.createElement('button');minus.type='button';minus.className='tv-seconds-step';minus.textContent='−';minus.style.cssText='min-height:44px;font-size:20px;border:1px solid #69502e;border-radius:9px;background:#211c16;color:#ffc247;touch-action:manipulation';minus.setAttribute('aria-label','Diminuir '+label+' em 1 segundo');
@@ -248,12 +249,16 @@ function makeTvSecondsControl(input,min,max,label,saveOnChange=false){
  const adjust=delta=>{const current=Number(input.value);const base=Number.isFinite(current)&&input.value!==''?current:Number(min);const next=Math.max(min,Math.min(max,base+delta));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));};
  minus.addEventListener('click',()=>adjust(-1));plus.addEventListener('click',()=>adjust(1));
  input.addEventListener('blur',()=>{const n=Number(input.value);if(input.value===''||!Number.isFinite(n))input.value=String(min);else input.value=String(Math.max(min,Math.min(max,n)))});
- if(saveOnChange) input.addEventListener('change',()=>{});
  return holder;
 }
 for(const [id,label,min,max] of [
  ['tvPromotionSeconds','Tempo das promoções',15,180],['tvPartnerSeconds','Tempo dos parceiros',15,180],['tvProductSeconds','Tempo dos produtos',15,180],['tvWeatherSeconds','Tempo do clima',15,180],['tvOrderSeconds','Tempo do aviso de pedido',5,180],['tvCustomSeconds','Tempo do conteúdo',5,300]
 ]){const input=document.getElementById(id);if(input)makeTvSecondsControl(input,min,max,label)}
+
+/* Os tempos dos itens já existentes são gravados pelo manipulador original ao alterar. */
+const tvPlaylistBox=document.getElementById('tvPlaylistList');
+function enhancePlaylistDurations(){if(!tvPlaylistBox)return;tvPlaylistBox.querySelectorAll('input[type="number"]').forEach(input=>makeTvSecondsControl(input,5,300,'Tempo deste item'))}
+if(tvPlaylistBox){new MutationObserver(enhancePlaylistDurations).observe(tvPlaylistBox,{childList:true,subtree:true});enhancePlaylistDurations()}
 
 sb.auth.getSession().then(({data})=>{if(data.session)loadApp(data.session.user)});
 </script></body></html><script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="d2081ccd-672c-4743-8bf5-379fafaa1acf" data-app-host="app.netlify.com" data-account-tier="personal"></script>
