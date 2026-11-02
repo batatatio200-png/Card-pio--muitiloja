@@ -4,10 +4,12 @@
 
 ## What exists in this PR
 
-- `tv-composition-lab.html` is a functional, isolated editor backed by fictional fixture stores and catalog/media content. It supports adding catalog, media, clock, and text modules; move/resize with pointer/touch; percentage dimensions/positions; aspect-ratio lock for images; portrait/landscape preview; independent local save per fictional store and screen; and clear per-screen reset.
+- `tv-composition-lab.html` is a functional, isolated editor backed by fictional fixture stores and catalog/media content. It supports adding catalog, image media, video, clock, and text modules; move/resize with pointer/touch; percentage dimensions/positions; aspect-ratio lock for images; portrait/landscape preview; independent local save per fictional store and screen; and clear per-screen reset.
+- Numeric dimension controls accept decimal percentages with no integer step mismatch, clamp to sensible 8–100% bounds, and synchronously keep position/size inside the canvas. Locked image ratio remains valid in portrait and landscape.
+- Video is explicitly demo-only: HTTPS YouTube links are rewritten to privacy-enhanced youtube-nocookie embeds; direct MP4/WebM/OGG URLs are allowed. Arbitrary sources and non-HTTPS URLs are rejected. A video URL is not loaded until the user clicks Preview; video preview offers an audio/mute option. Browser autoplay with sound may be blocked; this lab does not represent the future dedicated Android TV player's playback policy.
 - The future `Quero contratar` CTA is disabled without a link.
 - `tv-composition-core.js` validates/normalizes layouts and scopes lab storage keys to allowlisted fictional IDs.
-- A node:test suite covers edge clamping, locked media ratio on landscape and portrait canvases, store/screen storage isolation, empty fallback for absent config, and rejects non-demo IDs / duplicate module IDs.
+- A node:test suite covers percentage edits (including decimals/out-of-range values), portrait/landscape ratio-lock resizing, larger portrait media defaults, edge clamping, safe video URL allowlisting and local URL/audio preference persistence, plus independent store/screen local storage and rejection of non-demo IDs/duplicate module IDs.
 - `supabase/migrations/061_tv_screen_composition_layout.sql` is a **draft only** for one row per screen with isolated RLS. It has not been applied to either project.
 
 ## Audit basis
