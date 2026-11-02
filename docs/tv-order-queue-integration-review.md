@@ -1,17 +1,20 @@
-# Revisão — fila de pedidos na TV (rascunho isolado)
+# TV orders and composition integration — review state
 
-## Escopo
-- A tela usa a RPC `get_tv_order_queue(slug)` e atualiza junto ao polling existente (a cada 10 segundos).
-- A caixa mostra pedidos confirmados, em preparo e prontos, até que o status seja alterado para entregue, saiu para entrega ou cancelado; não expira automaticamente. O retorno é limitado a 20 pedidos, priorizando os prontos.
-- Somente pedidos prontos mostram primeiro nome (máximo 30 caracteres, sem números) e número do pedido. Em preparo/confirmado, mostra apenas o número e estado. Não retorna telefone, endereço, itens, observações nem sobrenome.
-- A fila só é entregue se a loja estiver publicada e `show_order_notifications` estiver ligado. O ADM já possui esse controle e o seletor de estado (`update_order_status`); nenhuma alteração na configuração da loja é feita.
-- O aviso atual (`get_tv_order_notifications`) permanece intacto.
+## What this review change does
+- Adds independent, default-off options in the existing TV ADM: show the active order queue, and separately show the customer's first name only when an order is ready.
+- Keeps the existing short-lived new/ready order notifications independent.
+- In the deployed TV player, queue reads are requested only for the paired-terminal URL and only when the queue option is enabled; the RPC is designed to validate active pairing, store publication/approval, active license, and opt-in. The queue is cleared on read errors and stale responses/unpair.
+- Queue states: confirmed, preparing, ready; up to 20 recent-by-status rows. A ready name is sanitized and returned only when both database opt-in and client opt-in are true. No phone, address, notes, items, or surname is returned.
+- Adds isolated browser fixture with fictional data; no real database/order writes.
 
-## Limites e testes
-- Esta PR é somente uma etapa de revisão. A SQL é rascunho e **não foi aplicada**; portanto, o novo fluxo ainda não está ligado à produção.
-- Não foram criados, alterados ou exibidos pedidos reais de teste. No último inventário havia só pedidos cancelados e um pedido novo pendente; não havia pedido pronto/em andamento para uma validação visual com dados do banco.
-- Depois de aprovar o diff, aplicar a função com `apply_migration`, conferir advisors/permissões e revisar no preview privado. Validar com fixture isolada (sem inserir pedidos reais) que estados e nome são projetados corretamente; validar o preview antes de integrar `tv-screen.html` em produção.
-- A TV é um display público: os primeiros nomes de pedidos prontos serão visíveis a quem veja a TV, como solicitado. A RPC limita a resposta à loja publicada, até vinte pedidos e primeiro nome, mas continua acessível pela chave pública da TV.
-- O editor de composição livre continua laboratório local, sem persistência por terminal. Esta PR integra somente a fila no player existente; não conecta o editor de composição e suas caixas ao ADM/TV real.
+## Not live / not complete
+- SQL remains under `supabase/drafts/`; it is NOT applied to Supabase. No production page, operational setting, order or terminal was changed.
+- Preview is private. Validate its deployed page and actual rendering in landscape and portrait before merge.
+- Existing flow polls every 10 seconds; confirm expected traffic and display behavior.
+- The free-composition editor in PR #44 remains a localStorage-only laboratory. It is not yet connected to the real ADM or player. There is no persistent per-terminal composition record, server-side validation/save API, or real player rendering for arbitrary boxes. Separate architecture and implementation stages are required; this PR does not claim the composition editor is connected.
+- The proposed queue and name options are store-wide TV settings, separately opt-in and default false. Name display is public by nature on a customer-facing TV and must be consciously enabled by a store admin.
 
-- Testes realizados: fixture SQL somente leitura com dados sintéticos, incluindo outros estabelecimentos, estados e nomes, e fixture de navegador para marcar pronto, concluir, trocar loja e falha. O fluxo conectado ao banco/TV real continua não testado.
+## Security review before any migration
+- The queue RPC takes `p_terminal_id`, not store slug; returns nothing unless the terminal is active, paired, store published/approved, licensed, and queue opted in.
+- TV pairing/status lookup functions may update last-seen fields, so queue polling does not call them; it validates the read-only tables directly.
+- Review SQL and grants, then execute synthetic CTE fixture checks in a separate dev project before considering production migration. The current repo/preview is private and protected.
