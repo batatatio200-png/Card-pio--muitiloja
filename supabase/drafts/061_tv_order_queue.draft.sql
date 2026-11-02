@@ -32,10 +32,8 @@ AS $function$
       AND s.is_published = true
       AND t.show_order_notifications = true
       AND o.status IN ('confirmed', 'preparing', 'ready')
-      AND o.created_at > now() - interval '4 hours'
-      AND (o.status <> 'ready' OR o.updated_at > now() - interval '10 minutes')
-    ORDER BY o.updated_at DESC
-    LIMIT 8
+    ORDER BY (o.status = 'ready') DESC, o.updated_at ASC
+    LIMIT 20
   ) AS q;
 $function$;
 
