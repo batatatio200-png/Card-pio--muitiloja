@@ -1,20 +1,20 @@
-# TV orders and composition integration — review state
+# Revisão — fila da TV e composição livre (sem produção)
 
-## What this review change does
-- Adds independent, default-off options in the existing TV ADM: show the active order queue, and separately show the customer's first name only when an order is ready.
-- Keeps the existing short-lived new/ready order notifications independent.
-- In the deployed TV player, queue reads are requested only for the paired-terminal URL and only when the queue option is enabled; the RPC is designed to validate active pairing, store publication/approval, active license, and opt-in. The queue is cleared on read errors and stale responses/unpair.
-- Queue states: confirmed, preparing, ready; up to 20 recent-by-status rows. A ready name is sanitized and returned only when both database opt-in and client opt-in are true. No phone, address, notes, items, or surname is returned.
-- Adds isolated browser fixture with fictional data; no real database/order writes.
+## Estado da proposta
+O draft anterior da fila foi retirado da implementação do player/ADM: ele consultava pedidos por UUID público do terminal, sem autenticação criptográfica do dispositivo. O identificador sozinho não prova que a TV é o aparelho pareado.
 
-## Not live / not complete
-- SQL remains under `supabase/drafts/`; it is NOT applied to Supabase. No production page, operational setting, order or terminal was changed.
-- Preview is private. Validate its deployed page and actual rendering in landscape and portrait before merge.
-- Existing flow polls every 10 seconds; confirm expected traffic and display behavior.
-- The free-composition editor in PR #44 remains a localStorage-only laboratory. It is not yet connected to the real ADM or player. There is no persistent per-terminal composition record, server-side validation/save API, or real player rendering for arbitrary boxes. Separate architecture and implementation stages are required; this PR does not claim the composition editor is connected.
-- The proposed queue and name options are store-wide TV settings, separately opt-in and default false. Name display is public by nature on a customer-facing TV and must be consciously enabled by a store admin.
+A tela de configuração, player e banco publicados permanecem sem alterações nesta PR. Não foi aplicada migração, nenhum pedido/configuração/terminal real foi criado ou alterado, e nada foi mesclado ou publicado.
 
-## Security review before any migration
-- The queue RPC takes `p_terminal_id`, not store slug; returns nothing unless the terminal is active, paired, store published/approved, licensed, and queue opted in.
-- TV pairing/status lookup functions may update last-seen fields, so queue polling does not call them; it validates the read-only tables directly.
-- Review SQL and grants, then execute synthetic CTE fixture checks in a separate dev project before considering production migration. The current repo/preview is private and protected.
+## Demonstração
+`tv-order-queue-fixture.html` ilustra o comportamento visual com dados inteiramente fictícios. Não chama APIs, Supabase ou dados do projeto. Pode marcar um pedido exemplo pronto, removê-lo e reiniciar.
+
+## Próximo trabalho para integrar pedidos reais com segurança
+1. Criar autenticação de dispositivo: segredo aleatório gerado na TV, verificador hash no servidor, troca HTTPS por sessão curta escopada àquele terminal; segredo nunca na URL/log. Desativação/licença revogada precisa negar futuras leituras.
+2. Corrigir também risco separado no pareamento público: a função observada remove pedidos pendentes globalmente; limitar criação e limpar apenas solicitações expiradas/próprias.
+3. Só depois ligar RPC protegida da fila, controles independentes de consentimento desligados por padrão e dado mínimo. Nome público na TV é opcional e merece revisão.
+4. Testar tudo em projeto descartável e preview privado. Nenhum teste deve inserir ou modificar pedido real.
+
+## Editor de composição livre
+O editor da PR #44 continua laboratório com dados fictícios e `localStorage`, sem conexão ao ADM, servidor, terminais ou player real. Persistência precisa usar API autenticada, por tela licenciada, com validação estrita do layout, concorrência/versionamento e fallback à playlist atual. A migração 062 do draft inseguro foi removida da proposta; não há tabela de composição aplicada.
+
+A integração real deve ser feita em etapas separadas: testes do editor; autenticação de TV; persistência da composição por tela; renderizador opcional no player. Nenhum passo de produção está autorizado ou executado.
