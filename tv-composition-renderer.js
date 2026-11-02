@@ -97,8 +97,8 @@
       note.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;padding:2rem;text-align:center;background:#101827;color:#f5f7fa;font:600 1.2rem system-ui,sans-serif;';
       container.append(note);
     };
-    if (!enabled) { fallback(); return { ok: false, reason: 'disabled', destroy() { container.replaceChildren(); } }; }
     if (!layout) { fallback(); return { ok: false, reason: 'invalid-layout', destroy() { container.replaceChildren(); } }; }
+    if (!enabled) { fallback(); return { ok: false, reason: 'disabled', destroy() { container.replaceChildren(); } }; }
     container.style.backgroundColor = layout.background;
     container.style.color = layout.textColor;
     const updateTime = new Set();

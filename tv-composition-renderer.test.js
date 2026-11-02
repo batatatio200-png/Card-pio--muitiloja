@@ -7,7 +7,7 @@ const videoHosts=['media.example.test','youtu.be','youtube.com','www.youtube.com
 const box=(id,type,other={})=>({id,type,x:0,y:0,w:50,h:50,...other});
 test('accepts bounded non-overlapping-independent layout modules and rejects invalid bounds',()=>{
   assert.equal(R.normalizedLayout({modules:[box('a','text'),box('b','clock',{x:50,y:50})]}).modules.length,2);
-  for(const invalid of [box('a','text',{x:-1}),box('a','text',{x:90,w:20}),box('a','text',{y:101}),box('a','text',{w:0}),box('bad id','text'),box('a','script'),box('a','text'),box('a','clock')]){
+  for(const invalid of [box('a','text',{x:-1}),box('a','text',{x:90,w:20}),box('a','text',{y:101}),box('a','text',{w:0}),box('bad id','text'),box('a','script'),box('a','clock')]){
     const layout={modules:[invalid]}; if(invalid.id==='a'&&invalid.type==='clock') layout.modules=[box('a','text'),invalid];
     assert.equal(R.normalizedLayout(layout),null);
   }
