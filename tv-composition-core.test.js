@@ -6,7 +6,7 @@ assert.equal(m.x, 60); assert.equal(m.y, 60); assert.ok(Math.abs(m.h / m.w - 1) 
 const landscape = C.resizeModule({ id: 'm', type: 'media', x: 0, y: 0, w: 25, h: 25, ratio: 16 / 9 }, 40, 20, 'se', 16 / 9);
 assert.ok(Math.abs(landscape.h / landscape.w - 1) < 1e-10);
 const portrait = C.resizeModule({ id: 'm', type: 'media', x: 0, y: 0, w: 20, h: 20, ratio: 16 / 9 }, 20, 30, 'se', 9 / 16);
-assert.ok(Math.abs(portrait.h / portrait.w - 32 / 9) < 1e-10, 'aspect ratio preserved on portrait canvas');
+assert.ok(Math.abs(portrait.h / portrait.w - 81 / 256) < 1e-10, 'aspect ratio preserved on portrait canvas');
 const moved = C.moveModule({ id: 'x', type: 'text', x: 4, y: 4, w: 30, h: 30 }, 99, -2);
 assert.equal(moved.x, 70); assert.equal(moved.y, 0);
 const mem = new Map(); const storage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) };
