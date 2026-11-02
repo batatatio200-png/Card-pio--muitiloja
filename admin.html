@@ -131,7 +131,7 @@ function makeTvSecondsControl(input,min,max,label){
  const parent=input.parentNode;parent.insertBefore(holder,input);holder.append(minus,input,plus);input.classList.add('tv-seconds-input');input.style.cssText+=';text-align:center;min-height:44px;font-size:16px';input.setAttribute('inputmode','numeric');input.setAttribute('aria-label',label+' (segundos)');
  const adjust=delta=>{const current=Number(input.value);const base=Number.isFinite(current)&&input.value!==''?current:Number(min);const next=Math.max(min,Math.min(max,base+delta));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));};
  minus.addEventListener('click',()=>adjust(-1));plus.addEventListener('click',()=>adjust(1));
- input.addEventListener('blur',()=>{const n=Number(input.value);if(input.value===''||!Number.isFinite(n))input.value=String(min);else input.value=String(Math.max(min,Math.min(max,n)))});
+ input.addEventListener('blur',()=>{if(input.value===''||!Number.isFinite(Number(input.value)))return;input.value=String(Math.max(min,Math.min(max,Number(input.value))))});
  return holder;
 }
 for(const [id,label,min,max] of [
