@@ -42,7 +42,7 @@
       title: String(m.title || '').slice(0, 100), contentId: String(m.contentId || '').slice(0, 100),
       ratio, lockRatio: type === 'media' ? m.lockRatio !== false : false,
       lockedAxis: m.lockedAxis === 'height' ? 'height' : 'width',
-      videoUrl, videoMuted: m.videoMuted !== false,
+      videoUrl, videoMuted: m.videoMuted !== false, mediaFit: m.mediaFit === 'cover' ? 'cover' : 'contain',
       z: Math.floor(clamp(m.z ?? index + 1, 1, 1000))
     };
   }
@@ -109,5 +109,5 @@
     storage.setItem(storageKey(storeId, screenId), JSON.stringify(normalized));
     return normalized;
   }
-  return { MIN, clamp, safeVideoUrl, normalizeModule, normalizeLayout, moveModule, resizeModule, resizeDimension, storageKey, loadLayout, saveLayout };
+  return { MIN, clamp, safeVideoUrl, normalizeModule, normalizeLayout, moveModule, resizeModule, resizeDimension, dimensionBounds, storageKey, loadLayout, saveLayout };
 });
