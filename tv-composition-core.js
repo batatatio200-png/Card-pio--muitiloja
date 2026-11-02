@@ -23,7 +23,7 @@
   }
   function normalizeModule(input, index = 0, canvasAspect = 16 / 9) {
     const m = input && typeof input === 'object' ? input : {};
-    const type = ['catalog', 'media', 'video', 'clock', 'text'].includes(m.type) ? m.type : 'text';
+    const type = ['catalog', 'media', 'video', 'clock', 'text', 'orders'].includes(m.type) ? m.type : 'text';
     let w = clamp(m.w ?? 28, MIN, 100), h = clamp(m.h ?? 28, MIN, 100);
     const ratio = Number(m.ratio) > 0 ? Number(m.ratio) : 16 / 9;
     canvasAspect = Number(canvasAspect) > 0 ? Number(canvasAspect) : 16 / 9;
