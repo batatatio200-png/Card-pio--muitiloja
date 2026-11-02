@@ -77,6 +77,18 @@
     const y = anchor.includes('n') ? m.y + m.h - h : m.y;
     return { ...m, x: clamp(x, 0, 100 - w), y: clamp(y, 0, 100 - h), w, h };
   }
+  function dimensionBounds(module, key, canvasAspect = 16 / 9) {
+    const m = normalizeModule(module, 0, canvasAspect);
+    if ((key === 'w' || key === 'h') && m.type === 'media' && m.lockRatio) {
+      const factor = canvasAspect / m.ratio;
+      if (key === 'w') return { min: Math.max(MIN, MIN / factor), max: Math.min(100, 100 / factor) };
+      return { min: Math.max(MIN, MIN * factor), max: Math.min(100, 100 * factor) };
+    }
+    if (key === 'w' || key === 'h') return { min: MIN, max: 100 };
+    if (key === 'x') return { min: 0, max: 100 - m.w };
+    if (key === 'y') return { min: 0, max: 100 - m.h };
+    throw new Error('Dimensão inválida');
+  }
   function resizeDimension(module, key, value, canvasAspect = 16 / 9) {
     const m = normalizeModule(module, 0, canvasAspect);
     if (key === 'w') return resizeModule(m, value, m.h, 'se', canvasAspect, 'width');
