@@ -35,19 +35,6 @@ internal class SecretVault(context: Context) {
         return false
     }
 
-    /** Internal primitive for a future reviewed server-ceremony verifier; never called by the WebView bridge. */
-    @Synchronized fun storeAfterVerifiedCeremony(terminalId: String, secretBytes: ByteArray): Boolean {
-        if (!SecurityRules.isTerminalId(terminalId) || secretBytes.size != 32) return false
-        return try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, getKey())
-            cipher.updateAAD(terminalId.toByteArray(Charsets.UTF_8))
-            val ciphertext = cipher.doFinal(secretBytes)
-            val packed = cipher.iv + ciphertext
-            prefs.edit().putString(storageKey(terminalId), Base64.encodeToString(packed, Base64.NO_WRAP)).commit()
-        } catch (_: Exception) { false }
-    }
-
     @Synchronized fun revoke(terminalId: String): Boolean {
         if (!SecurityRules.isTerminalId(terminalId)) return false
         return prefs.edit().remove(storageKey(terminalId)).commit()
