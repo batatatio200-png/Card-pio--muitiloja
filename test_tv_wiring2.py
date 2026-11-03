@@ -12,6 +12,9 @@ assert "const composed=window.TVDeviceComposition.enabled()&&await window.TVDevi
 assert "row.textContent = 'Pedido #'" in renderer and "safeAssetUrl" in renderer and "videoSource" in renderer
 assert "innerHTML" not in secure and "const el = (tag, text" in editor
 assert "youtube.com','youtu.be','vimeo.com'" in secure
-assert "!['catalog','clock'].includes(m.type)" in editor
-assert "const rpcLayout={version:1,modules:normalized.modules.map" in editor
+assert "!['catalog','clock'].includes(m.type)" not in editor
+assert "const rpcLayout={version:1,modules:normalized.modules.map" not in editor
+assert "tvCompositionQueueOptIn" in editor
+assert "queueEnabled" in editor
+assert "const normalized=jsonSafe()" in editor
 print('PASS: gated RPC-only wiring, secure two-hop auth, vetted renderer, privacy and fallback assertions')

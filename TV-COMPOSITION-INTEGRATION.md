@@ -1,16 +1,19 @@
-# TV composition ADM/player wiring — draft PR
+# TV composition ADM/player wiring — draft PR #51
 
-## Proposed wiring
-- Add per-terminal editor in ADM with catalog, image, video, clock, text and queue modules, drag-to-move and resize. Text and media settings use safe text inputs, no arbitrary HTML. Video is muted by default; renderer exposes explicit sound button. Queue is opt-in and excludes customer names.
-- Use only dedicated versioned admin RPC read/save APIs (`get_tv_terminal_composition_admin` and `save_tv_terminal_composition_admin`), not direct table writes.
-- Add TV secure path only when `APP_CONFIG.tv_composition_enabled === true`. Requires native `TV_DEVICE_CREDENTIALS.getDeviceSecret(terminalId)`; POST device id+secret to `/functions/v1/tv-device-session`, then bearer-scoped POST to `/functions/v1/tv-device-content`. No UUID-alone authorization. Any API/auth/layout failure returns to unchanged legacy player.
-- Reuse core renderer with only the exact Supabase asset hostname and the vetted YouTube/Vimeo/Supabase video hosts. Renderer inserts text with text nodes, not HTML.
+## Canonical contract (draft only)
+- `supabase/drafts/062_terminal_layout_draft.sql` is the one canonical proposed migration for PR #51. It exposes versioned `get_tv_terminal_composition_admin(p_terminal_id)` and `save_tv_terminal_composition_admin(p_terminal_id,p_expected_version,p_layout)` RPCs. Their JSON shapes match the ADM's `data.version` + `data.layout` load and `{version,updated_at}` save response.
+- `061_tv_screen_composition_layout.draft.sql` is now an inert superseded pointer, not executable DDL. PR #46 introduced another incompatible 062 proposal; this branch's canonical 062 supersedes it. Do not apply either draft until a single reviewed migration is selected and all schema details are verified against disposable database fixtures.
+- Layout v1 persists background/text colors, queue opt-in flag and up to 30 modules: catalog, image, video, clock, text, queue. Module keys are type-specific; IDs are unique and constrained, positions/dimensions are bounded, text is capped at 500 chars, alt/title capped, and image/video sources must use HTTPS on the allowlists. Image fit and alt; video mute and controls are persisted.
+- Queue is disabled by default and can only show order number/status through the renderer contract; composition storage contains no customer/order data. Real queue/product data would require a separate minimal server response contract and privacy review.
+- Admin reads/saves are SECURITY DEFINER RPCs with empty search_path, explicit grants only to `authenticated`, RLS and no direct client table grants. They verify auth UID, actual selected terminal's store admin, store approval, active matching license, active+paired terminal and optimistic version. Save locks terminal/license/store row scope and rejects stale versions.
 
-## Important implementation constraints
-- The switch defaults off and is global config, not a UI write. It must only be enabled once secure APIs are live.
-- Current unapplied draft SQL validator accepts only catalog/clock/text and not image/video/queue. ADM blocks saves that include unsupported types (no partial save). To realize all requested content types, a reviewed server migration is required.
-- Device-secret bridge and both edge functions are contracts only and not deployed. With absent config/bridge/API, existing playlist/TV behavior remains the path. Renderer fallback alone does not claim composition is live.
-- No migration applied, real Supabase session/read/write, real device pairing/configuration, paid test branch, deployment or order mutation occurred.
+## Behavior / feature gates
+- Admin supports catalog, image, video, clock, text and queue; queue opt-in starts off. Media hosts are validated server-side and again in the renderer. Text uses text nodes, not HTML. Image fit is contain/cover. Video controls are configurable; sound starts muted by default and any autoplay sound remains browser-policy dependent.
+- Admin calls only the dedicated versioned RPCs, sends the normalized full layout, and expects the versioned RPC response. There is no direct table write path or partial save.
+- The feature switch stays off by default. Native device-secret bridge and both edge functions remain contracts only; secure two-hop device auth is separate from PR #50 and is not deployed. Any unavailable/invalid auth/API/layout returns to the existing legacy TV player.
 
-## Testing
-Python static integration assertions and mock/fake secure-API contract tests use synthetic identifiers/orders only; there is no network/Supabase access in tests. Node.js is unavailable, so upstream Node renderer suite was not run here. Draft requires isolated end-to-end API + migration tests and Android secret storage before an opt-in rollout.
+## Tests & remaining release gates
+- Added offline Python static/schema contract and synthetic fake-API round-trip tests, covering all six module shapes, RPC response shape, queue privacy/default, RLS/grants, tenant/license/terminal gates and optimistic conflict. They do not connect to Supabase or use production identifiers/orders.
+- Run: `python3 -m unittest test_tv_layout_contract.py test_fake_api_contract.py -v` from the contract test directory. JavaScript runtime tests were not executed here because Node is unavailable in this environment.
+- No migration was applied; no Supabase reads/writes, real terminal pairing, production feature enablement, deployment, merge or order mutation occurred.
+- Before release: inspect actual schema/function signatures and definer ownership on a disposable DB; apply the canonical DDL only there; execute actual Postgres validator/RPC authorization and concurrent-write tests (admin vs non-admin, other tenant, inactive/unpaired/unlicensed terminal, stale version); verify adapter/renderer with JS tests; implement and security-test device secret storage + edge APIs and ensure legacy fallback; test safe media/provider behavior and browser autoplay policy on target TVs. Keep global feature switch off until all gates pass.

@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const TYPES = new Set(['catalog', 'image', 'video', 'clock', 'text', 'queue']);
-  const MAX_MODULES = 40;
+  const MAX_MODULES = 30;
   const MAX_TEXT = 500;
   const DEFAULTS = Object.freeze({ background: '#101827', text: '#f5f7fa' });
 
@@ -58,8 +58,10 @@
       if (!item || typeof item !== 'object' || !TYPES.has(item.type) || typeof item.id !== 'string' || !/^[\w-]{1,80}$/.test(item.id) || ids.has(item.id)) return null;
       ids.add(item.id);
       const nums = ['x', 'y', 'w', 'h'].map(k => item[k]);
-      if (!nums.every(n => typeof n === 'number' && Number.isFinite(n)) || item.x < 0 || item.y < 0 || item.w <= 0 || item.h <= 0 || item.x + item.w > 100 || item.y + item.h > 100) return null;
-      const m = { id: item.id, type: item.type, x: item.x, y: item.y, w: item.w, h: item.h, z: Number.isFinite(item.z) ? Math.max(0, Math.min(100, item.z)) : modules.length };
+      if (!nums.every(n => typeof n === 'number' && Number.isFinite(n)) || item.x < 0 || item.y < 0 || item.w < 8 || item.h < 8 || item.w > 100 || item.h > 100 || item.x + item.w > 100 || item.y + item.h > 100) return null;
+      const z = item.z === undefined ? modules.length : item.z;
+      if (!Number.isInteger(z) || z < 0 || z > 100) return null;
+      const m = { id: item.id, type: item.type, x: item.x, y: item.y, w: item.w, h: item.h, z };
       if (['text', 'queue'].includes(m.type)) m.title = safeText(item.title, 80);
       if (m.type === 'text') m.text = safeText(item.text);
       if (m.type === 'image') {
@@ -67,10 +69,10 @@
         m.fit = item.fit === 'cover' ? 'cover' : 'contain';
         m.alt = safeText(item.alt, 160);
       }
-      if (m.type === 'video') { m.src = typeof item.src === 'string' ? item.src : ''; m.muted = item.muted !== false; }
+      if (m.type === 'video') { m.src = typeof item.src === 'string' ? item.src : ''; m.muted = item.muted !== false; m.controls = item.controls !== false; }
       modules.push(m);
     }
-    return { version: 1, modules, background: validColor(input.background, DEFAULTS.background), textColor: validColor(input.textColor, DEFAULTS.text) };
+    return { version: 1, modules, background: validColor(input.background, DEFAULTS.background), textColor: validColor(input.textColor, DEFAULTS.text), queueEnabled: input.queueEnabled === true };
   }
   function makeElement(doc, tag, cls, text) {
     const node = doc.createElement(tag);
@@ -87,7 +89,7 @@
     const data = opts.data && typeof opts.data === 'object' ? opts.data : {};
     const assets = Array.isArray(opts.assetHosts) ? opts.assetHosts : [];
     const videos = Array.isArray(opts.videoHosts) ? opts.videoHosts : [];
-    const queueOptIn = opts.queueEnabled === true;
+    const queueOptIn = opts.queueEnabled === true && layout.queueEnabled === true;
     const cleanup = [];
     container.replaceChildren();
     container.classList.add('tv-composition-viewport');
@@ -139,10 +141,11 @@
           const wrapper = makeElement(doc, 'div'); wrapper.style.cssText = 'width:100%;height:100%;position:relative;background:#000;';
           let player;
           if (src.kind === 'file') {
-            player = makeElement(doc, 'video'); player.src = src.src; player.loop = true; player.playsInline = true; player.autoplay = true; player.muted = true; player.controls = true; player.style.cssText = 'width:100%;height:100%;object-fit:contain;';
+            player = makeElement(doc, 'video'); player.src = src.src; player.loop = true; player.playsInline = true; player.autoplay = true; player.muted = m.muted !== false; player.controls = m.controls !== false; player.style.cssText = 'width:100%;height:100%;object-fit:contain;';
+            if (player.muted) player.muted = true; // default is muted; user may opt out, subject to browser autoplay policy.
             const p = player.play(); if (p && typeof p.catch === 'function') p.catch(() => {});
           } else {
-            player = makeElement(doc, 'iframe'); player.title = 'Vídeo'; player.src = src.src + '?autoplay=1&mute=1&playsinline=1';
+            player = makeElement(doc, 'iframe'); player.title = 'Vídeo'; player.src = src.src + '?autoplay=1&mute=' + (m.muted === false ? '0' : '1') + '&playsinline=1&controls=' + (m.controls === false ? '0' : '1');
             player.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation'); player.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture'); player.referrerPolicy = 'strict-origin-when-cross-origin';
             player.style.cssText = 'width:100%;height:100%;border:0;';
           }
