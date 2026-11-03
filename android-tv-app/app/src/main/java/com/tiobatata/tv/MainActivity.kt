@@ -1,7 +1,7 @@
 package com.tiobatata.tv
 
 import android.annotation.SuppressLint
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.app.UiModeManager
 import android.content.ComponentName
 import android.content.Context
@@ -25,7 +25,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 /** One package, two profiles. Handhelds show a feature gate; TV runs a D-pad kiosk player. */
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private lateinit var model: PlayerViewModel
     private lateinit var root: LinearLayout
     private lateinit var message: TextView
