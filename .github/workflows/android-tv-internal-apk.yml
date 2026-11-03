@@ -1,0 +1,41 @@
+name: Android internal debug APK
+
+on:
+  pull_request:
+    paths:
+      - 'android-tv-app/**'
+      - '.github/workflows/android-tv-internal-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Test and build debug
+        working-directory: android-tv-app
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Save debug APK for internal testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-tv-debug-untested
+          path: android-tv-app/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
