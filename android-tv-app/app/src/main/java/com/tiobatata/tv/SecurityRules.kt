@@ -1,6 +1,6 @@
 package com.tiobatata.tv
 
-import android.net.Uri
+import java.net.URI
 import java.util.UUID
 
 internal object SecurityRules {
@@ -10,9 +10,9 @@ internal object SecurityRules {
     fun isTrustedUrl(raw: String?): Boolean {
         if (raw.isNullOrBlank()) return false
         return try {
-            val uri = Uri.parse(raw)
-            uri.scheme == "https" && uri.host == HOST && (uri.port == -1 || uri.port == 443) &&
-                uri.userInfo == null && uri.fragment == null
+            val uri = URI(raw)
+            uri.scheme.equals("https", ignoreCase = true) && uri.host == HOST && (uri.port == -1 || uri.port == 443) &&
+                uri.rawUserInfo == null && uri.rawFragment == null
         } catch (_: RuntimeException) { false }
     }
 
@@ -26,8 +26,7 @@ internal object SecurityRules {
     fun decodeSecret(value: String?): ByteArray? {
         if (value == null || !value.matches(Regex("^[A-Za-z0-9_-]{43}$"))) return null
         return try {
-            val bytes = android.util.Base64.decode(value, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
-            bytes.takeIf { it.size == 32 }
+            android.util.Base64.decode(value, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP).takeIf { it.size == 32 }
         } catch (_: IllegalArgumentException) { null }
     }
 }
