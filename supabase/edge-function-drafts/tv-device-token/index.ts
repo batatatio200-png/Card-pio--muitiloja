@@ -19,6 +19,8 @@ Deno.serve(async req => {
   const origin = req.headers.get('origin') ?? '';
   if (req.method === 'OPTIONS') return new Response(null, {status:204, headers:headers(origin)});
   if (req.method !== 'POST' || origin !== corsOrigin || !corsOrigin) return json(403,{error:'forbidden'},origin);
+  const declaredLength = Number(req.headers.get('content-length') || 0);
+  if (declaredLength > 2048) return json(413,{error:'request_too_large'},origin);
   try {
     const {terminal_id,device_secret} = await req.json();
     // Trust only the platform-injected Cloudflare client IP. Never consume
@@ -36,9 +38,9 @@ Deno.serve(async req => {
     if (!base || !key || !signingKey || signingKey.length < 32) return json(503,{error:'unavailable'},origin);
     const r = await fetch(`${base}/rest/v1/rpc/tv_device_authenticate`, {method:'POST', headers:{apikey:key,authorization:`Bearer ${key}`,'content-type':'application/json'}, body:JSON.stringify({p_terminal_id:terminal_id,p_verifier_hash:verifier})});
     if (!r.ok) return json(503,{error:'unavailable'},origin);
-    const device = await r.json(); if (!device?.terminal_id || !device?.store_id) return json(401,{error:'unauthorized'},origin);
+    const device = await r.json(); if (!device?.terminal_id || !device?.store_id || device.terminal_id !== terminal_id || !/^[0-9a-f-]{36}$/i.test(device.terminal_id) || !/^[0-9a-f-]{36}$/i.test(device.store_id)) return json(401,{error:'unauthorized'},origin);
     const now = Math.floor(Date.now()/1000), payload = {iss:'tv-device',aud:'tv-content',sub:device.terminal_id,store:device.store_id,scope:['tv:content:read'],iat:now,exp:now+300,jti:crypto.randomUUID()};
     const head=b64url(enc.encode(JSON.stringify({alg:'HS256',typ:'JWT'}))), body=b64url(enc.encode(JSON.stringify(payload))), unsigned=`${head}.${body}`;
-    return json(200,{access_token:`${unsigned}.${await sign(unsigned,signingKey)}`,token_type:'Bearer',expires_in:300},origin);
+    return json(200,{access_token:`${unsigned}.${await sign(unsigned,signingKey)}`,token_type:'Bearer',expires_in:300,terminal_id:device.terminal_id,store_id:device.store_id},origin);
   } catch { return json(400,{error:'bad_request'},origin); }
 });

@@ -119,27 +119,5 @@ BEGIN
 END;
 $function$;
 
--- Rechecks active terminal, approval and entitlement on every content request.
--- Minimal allowlist intentionally excludes orders, customer data, private layouts,
--- license identifiers and arbitrary URLs; legacy endpoints remain unchanged.
-CREATE OR REPLACE FUNCTION public.tv_device_minimal_content(p_terminal_id uuid)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
-DECLARE v jsonb;
-BEGIN
- SELECT jsonb_build_object(
-   'store', jsonb_build_object('id',s.id,'name',s.name,'slug',s.slug,'logo_url',s.logo_path,'promo_text',s.promo_text),
-   'cards', COALESCE((SELECT jsonb_agg(jsonb_build_object('kind',c.kind,'title',c.title,'description',c.description,'image_url',c.image_path,'display_seconds',c.display_seconds) ORDER BY c.sort_order)
-     FROM public.storefront_cards c WHERE c.store_id=s.id AND c.is_active=true AND c.kind IN ('promotion','partnership')), '[]'::jsonb)
- ) INTO v
- FROM public.store_tv_terminals t JOIN public.stores s ON s.id=t.store_id
- WHERE t.id=p_terminal_id AND t.is_active=true AND t.paired_at IS NOT NULL
-   AND s.is_published=true AND s.approval_status='approved'
-   AND EXISTS (SELECT 1 FROM public.store_tv_licenses l WHERE l.id=t.license_id AND l.store_id=t.store_id AND l.status='active');
- IF v IS NOT NULL THEN UPDATE public.store_tv_terminals SET last_seen_at=now() WHERE id=p_terminal_id; END IF;
- RETURN v;
-END;
-$function$;
 REVOKE ALL ON FUNCTION public.tv_device_authenticate(uuid,text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.tv_device_minimal_content(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.tv_device_authenticate(uuid,text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.tv_device_minimal_content(uuid) TO service_role;
