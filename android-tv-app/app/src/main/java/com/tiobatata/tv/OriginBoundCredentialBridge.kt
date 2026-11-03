@@ -12,8 +12,9 @@ internal class OriginBoundCredentialBridge(context: Context) {
 
     fun install(webView: WebView) {
         WebViewCompat.addWebMessageListener(webView, "TvDevice", setOf(SecurityRules.ORIGIN)) { _, message, sourceOrigin, isMainFrame, reply ->
-            if (!isMainFrame || sourceOrigin.toString() != SecurityRules.ORIGIN ||
-                !SecurityRules.isTrustedSecretBridgeUrl(webView.url?.toString())) return@addWebMessageListener
+            if (!isMainFrame || sourceOrigin.toString() != SecurityRules.ORIGIN) return@addWebMessageListener
+            val requestedTerminal = try { JSONObject(message.data).optString("terminalId", "") } catch (_: Exception) { "" }
+            if (!SecurityRules.isTrustedSecretBridgeUrl(webView.url?.toString(), requestedTerminal)) return@addWebMessageListener
             reply.postMessage(handle(message.data))
         }
     }

@@ -27,6 +27,20 @@ internal object SecurityRules {
         } catch (_: RuntimeException) { false }
     }
 
+    /** Secret reads are scoped to the exact trusted player document and its terminal UUID. */
+    fun isTrustedSecretBridgeUrl(raw: String?, requestedTerminalId: String?): Boolean {
+        if (!isTrustedUrl(raw) || !isTerminalId(requestedTerminalId)) return false
+        return try {
+            val uri = URI(raw)
+            if (uri.rawPath != "/tv-screen.html") return false
+            val terminalValues = uri.rawQuery.orEmpty().split('&').mapNotNull { part ->
+                val pieces = part.split('=', limit = 2)
+                if (pieces.size == 2 && pieces[0] == "terminal") pieces[1] else null
+            }
+            terminalValues.size == 1 && terminalValues.single().equals(requestedTerminalId, ignoreCase = true)
+        } catch (_: RuntimeException) { false }
+    }
+
     fun isTerminalId(value: String?): Boolean {
         if (value == null) return false
         return try { UUID.fromString(value).toString() == value.lowercase() && value.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")) }

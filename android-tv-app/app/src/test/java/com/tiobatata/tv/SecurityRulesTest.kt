@@ -14,6 +14,26 @@ class SecurityRulesTest {
         assertFalse(SecurityRules.isAllowedEmbeddedMedia("https://youtube-nocookie.com.evil.example/embed/demo"))
         listOf("http://tio-batata-cardapio.netlify.app/", "https://sub.tio-batata-cardapio.netlify.app/", "https://tio-batata-cardapio.netlify.app.evil.example/", "https://user@tio-batata-cardapio.netlify.app/", "https://tio-batata-cardapio.netlify.app:444/").forEach { assertFalse(it, SecurityRules.isTrustedUrl(it)) }
     }
+    @Test fun secretBridgeIsRestrictedToExactTrustedPlayerAndMatchingTerminal() {
+        val terminal = "123e4567-e89b-42d3-a456-426614174000"
+        assertTrue(SecurityRules.isTrustedSecretBridgeUrl("https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$terminal&loja=demo", terminal))
+        assertTrue(SecurityRules.isTrustedSecretBridgeUrl("https://tio-batata-cardapio.netlify.app/tv-screen.html?loja=demo&terminal=$terminal", terminal))
+        listOf(
+            "https://tio-batata-cardapio.netlify.app/",
+            "https://tio-batata-cardapio.netlify.app/tv.html?terminal=$terminal",
+            "https://tio-batata-cardapio.netlify.app/tv-screen.html/extra?terminal=$terminal",
+            "https://sub.tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$terminal",
+            "http://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$terminal",
+            "https://tio-batata-cardapio.netlify.app:444/tv-screen.html?terminal=$terminal",
+            "https://user@tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$terminal",
+            "https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$terminal#fragment",
+            "https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$terminal&terminal=$terminal",
+            "https://tio-batata-cardapio.netlify.app/tv-screen.html"
+        ).forEach { assertFalse(it, SecurityRules.isTrustedSecretBridgeUrl(it, terminal)) }
+        assertFalse(SecurityRules.isTrustedSecretBridgeUrl("https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$terminal", "123e4567-e89b-42d3-a456-426614174001"))
+        assertFalse(SecurityRules.isTrustedSecretBridgeUrl("https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$terminal", "not-a-uuid"))
+    }
+
     @Test fun strictUuidAndSecretShapes() {
         assertTrue(SecurityRules.isTerminalId("123e4567-e89b-42d3-a456-426614174000"))
         assertFalse(SecurityRules.isTerminalId("123e4567-e89b-02d3-a456-426614174000"))
