@@ -12,14 +12,16 @@ internal class OriginBoundCredentialBridge(context: Context) {
 
     fun install(webView: WebView) {
         WebViewCompat.addWebMessageListener(webView, "TvDevice", setOf(SecurityRules.ORIGIN)) { _, message, sourceOrigin, isMainFrame, reply ->
-            if (!isMainFrame || sourceOrigin.toString() != SecurityRules.ORIGIN) return@addWebMessageListener
+            if (!isMainFrame || sourceOrigin.toString() != SecurityRules.ORIGIN ||
+                !SecurityRules.isTrustedSecretBridgeUrl(webView.url?.toString())) return@addWebMessageListener
             reply.postMessage(handle(message.data))
         }
     }
 
     internal fun handle(raw: String?): String {
         return try {
-            val input = JSONObject(raw ?: "")
+            if (raw.isNullOrEmpty() || raw.length > MAX_REQUEST_LENGTH) return "{\"ok\":false,\"error\":\"invalid_request\"}"
+            val input = JSONObject(raw)
             val requestId = input.optString("requestId", "").take(80)
             val terminalId = input.optString("terminalId", "")
             val action = input.optString("action", "")
@@ -31,24 +33,31 @@ internal class OriginBoundCredentialBridge(context: Context) {
                     response.put("ok", true)
                     if (secret == null) response.put("secret", JSONObject.NULL).put("provisioned", false)
                     else {
-                        response.put("secret", Base64.encodeToString(secret, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP))
-                            .put("provisioned", true)
-                        secret.fill(0)
+                        try {
+                            response.put("secret", Base64.encodeToString(secret, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP))
+                                .put("provisioned", true)
+                        } finally {
+                            secret.fill(0)
+                        }
                     }
                 }
                 "provisionDeviceSecret" -> {
-                    val rawSecret = input.optString("secret", "")
-                    val decoded = SecurityRules.decodeSecret(rawSecret)
-                    decoded?.fill(0)
-                    response.put("ok", false).put("error", if (decoded != null) "authenticated_pairing_ceremony_required" else "invalid_secret")
+                    // No native provisioning pathway until the one-use server ceremony is implemented and reviewed.
+                    response.put("ok", false).put("error", "authenticated_pairing_ceremony_required")
                 }
                 "revoke" -> {
-                    val revoked = vault.revoke(terminalId)
-                    response.put("ok", revoked).put("revoked", revoked)
+                    val deletedLocally = vault.revoke(terminalId)
+                    response.put("ok", deletedLocally)
+                        .put("localCredentialDeleted", deletedLocally)
+                        .put("serverRevocationRequested", false)
                 }
                 else -> response.put("ok", false).put("error", "unsupported_action")
             }
             response.toString()
         } catch (_: Exception) { "{\"ok\":false,\"error\":\"invalid_request\"}" }
+    }
+
+    private companion object {
+        const val MAX_REQUEST_LENGTH = 4096
     }
 }
