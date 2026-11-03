@@ -82,7 +82,7 @@ class MainActivity : Activity() {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
         WebViewCompat.addWebMessageListener(webView, "TvDevice", setOf(SecurityRules.ORIGIN)) { _, message, sourceOrigin, isMainFrame, replyProxy ->
             // Do not honor messages from subframes, opaque origins or unexpected ports.
-            if (!isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != SecurityRules.HOST || sourceOrigin.port != 443) return@addWebMessageListener
+            if (!isMainFrame || sourceOrigin.toString() != SecurityRules.ORIGIN) return@addWebMessageListener
             val result = try {
                 val input = JSONObject(message.data ?: "")
                 val requestId = input.optString("requestId", "")
@@ -105,7 +105,7 @@ class MainActivity : Activity() {
                         val valid = SecurityRules.isTerminalId(terminalId) && SecurityRules.decodeSecret(secret) != null
                         response.put("ok", false).put("error", if (valid) "authenticated_pairing_ceremony_required" else "invalid_input")
                     }
-                    "revokeDeviceSecret" -> {
+                    "revoke" -> {
                         val revoked = vault.revoke(terminalId)
                         response.put("ok", revoked).put("revoked", revoked)
                     }
