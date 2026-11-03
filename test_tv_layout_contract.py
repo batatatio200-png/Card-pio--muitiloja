@@ -2,7 +2,7 @@
 import json, unittest
 from pathlib import Path
 ROOT=Path(__file__).parent
-SQL=(ROOT/'062_terminal_layout_draft.sql').read_text(); ADMIN=(ROOT/'tv-terminal-composition-admin.js').read_text(); R=(ROOT/'tv-composition-renderer.js').read_text(); PLAYER=(ROOT/'tv-device-composition.js').read_text()
+SQL=(ROOT/'supabase/drafts/062_terminal_layout_draft.sql').read_text() if (ROOT/'supabase/drafts/062_terminal_layout_draft.sql').exists() else (ROOT/'062_terminal_layout_draft.sql').read_text(); ADMIN=(ROOT/'tv-terminal-composition-admin.js').read_text(); R=(ROOT/'tv-composition-renderer.js').read_text(); PLAYER=(ROOT/'tv-device-composition.js').read_text()
 def layout():
  b={'x':0,'y':0,'w':40,'h':30,'z':1}
  return {'version':1,'background':'#101827','textColor':'#f5f7fa','queueEnabled':False,'modules':[

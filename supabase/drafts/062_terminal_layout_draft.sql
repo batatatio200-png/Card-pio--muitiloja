@@ -74,7 +74,7 @@ BEGIN
         OR v_m->>'fit' NOT IN ('contain','cover') OR jsonb_typeof(v_m->'alt') <> 'string'
         OR length(v_m->>'alt') > 160 THEN RETURN false; END IF;
       v_src := v_m->>'src';
-      IF v_src !~* '^https://([a-z0-9-]+\.)*supabase\.(co|in)(/[^?#]*)?(\?[^#]*)?(#.*)?$' THEN RETURN false; END IF;
+      IF v_src !~* '^https://[a-z0-9]{20}\.supabase\.(co|in)(/[^?#]*)?(\?[^#]*)?(#.*)?$' THEN RETURN false; END IF;
     ELSIF v_type = 'video' THEN
       IF NOT (v_m ?& ARRAY['src','muted','controls']) OR jsonb_typeof(v_m->'src') <> 'string'
         OR length(v_m->>'src') > 2048 OR jsonb_typeof(v_m->'muted') <> 'boolean'
@@ -84,7 +84,7 @@ BEGIN
         v_src ~* '^https://(www\.|m\.)?youtube\.com/[^?#]*(\?[^#]*)?(#.*)?$'
         OR v_src ~* '^https://youtu\.be/[^?#]*(\?[^#]*)?(#.*)?$'
         OR v_src ~* '^https://(www\.)?vimeo\.com/[^?#]*(\?[^#]*)?(#.*)?$'
-        OR (v_src ~* '^https://([a-z0-9-]+\.)*supabase\.(co|in)/[^?#]+\.(mp4|webm|ogv|ogg)(\?[^#]*)?(#.*)?$')
+        OR (v_src ~* '^https://[a-z0-9]{20}\.supabase\.(co|in)/[^?#]+\.(mp4|webm|ogv|ogg)(\?[^#]*)?(#.*)?$')
       ) THEN RETURN false; END IF;
     END IF;
   END LOOP;
