@@ -21,9 +21,11 @@ Deno.serve(async req => {
   if (req.method !== 'POST' || origin !== corsOrigin || !corsOrigin) return json(403,{error:'forbidden'},origin);
   try {
     const {terminal_id,device_secret} = await req.json();
-    // Abuse controls derive the key from gateway-supplied client address; callers cannot choose it.
-    const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('cf-connecting-ip') || 'unknown';
-    const rateDigest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(forwarded)));
+    // Trust only the platform-injected Cloudflare client IP. Never consume
+    // caller-controlled forwarding headers: they can be spoofed to evade throttling.
+    const clientIp = req.headers.get('cf-connecting-ip')?.trim();
+    if (!clientIp || clientIp.length > 64 || /[^0-9a-fA-F:.]/.test(clientIp)) return json(503,{error:'unavailable'},origin);
+    const rateDigest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(clientIp)));
     const rateKey = [...rateDigest].map(x=>x.toString(16).padStart(2,'0')).join('');
     const windowCheck = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/tv_device_auth_rate_limit`, {method:'POST',headers:{apikey:Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,authorization:`Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!}`,'content-type':'application/json'},body:JSON.stringify({p_rate_key:rateKey})});
     if (!windowCheck.ok || await windowCheck.json() !== true) return json(429,{error:'rate_limited'},origin); 
