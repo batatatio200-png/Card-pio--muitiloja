@@ -71,7 +71,7 @@ class MainActivity : Activity() {
         val bootPreference = CheckBox(this).apply {
             text = getString(R.string.onboarding_boot)
             setTextColor(Color.WHITE)
-            isChecked = true
+            isChecked = false
             textSize = 18f
             isFocusable = true
             isFocusableInTouchMode = true
