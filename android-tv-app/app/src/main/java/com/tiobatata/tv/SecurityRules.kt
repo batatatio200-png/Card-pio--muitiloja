@@ -6,6 +6,17 @@ import java.util.UUID
 internal object SecurityRules {
     const val HOST = "tio-batata-cardapio.netlify.app"
     const val ORIGIN = "https://$HOST"
+    private val MEDIA_HOSTS = setOf("youtube-nocookie.com", "www.youtube-nocookie.com", "www.tiktok.com", "www.canva.com")
+
+    /** Restrictive HTTPS allowlist for the existing public video iframe providers only. */
+    fun isAllowedEmbeddedMedia(raw: String?): Boolean {
+        if (raw.isNullOrBlank()) return false
+        return try {
+            val uri = URI(raw)
+            uri.scheme.equals("https", ignoreCase = true) && uri.port.let { it == -1 || it == 443 } &&
+                uri.rawUserInfo == null && uri.host in MEDIA_HOSTS
+        } catch (_: RuntimeException) { false }
+    }
 
     fun isTrustedUrl(raw: String?): Boolean {
         if (raw.isNullOrBlank()) return false
@@ -26,7 +37,9 @@ internal object SecurityRules {
     fun decodeSecret(value: String?): ByteArray? {
         if (value == null || !value.matches(Regex("^[A-Za-z0-9_-]{43}$"))) return null
         return try {
-            android.util.Base64.decode(value, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP).takeIf { it.size == 32 }
+            java.util.Base64.getUrlDecoder().decode(value).takeIf { bytes ->
+                bytes.size == 32 && java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes) == value
+            }
         } catch (_: IllegalArgumentException) { null }
     }
 }

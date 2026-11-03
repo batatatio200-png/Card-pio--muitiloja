@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Tio Batata TV</string>
+    <string name="onboarding_title">Configuração da TV</string>
+    <string name="onboarding_message">Este aparelho usará o player da loja em modo tela cheia. O app mantém a tela ligada enquanto estiver aberto. A reprodução automática começa sem som quando necessário; você pode ativar o áudio nos controles do vídeo. A conexão só aceita o endereço HTTPS oficial.</string>
+    <string name="onboarding_boot">Tentar abrir este player automaticamente quando a TV iniciar (alguns fabricantes bloqueiam esse recurso)</string>
+    <string name="onboarding_continue">Continuar</string>
+    <string name="player_connecting">Conectando à tela da loja…</string>
+    <string name="player_retry">Tentar novamente</string>
+    <string name="player_retry_description">Recarregar o player confiável da TV</string>
+    <string name="player_unavailable">Não foi possível carregar a tela. Verifique a internet e tente novamente.</string>
+    <string name="mobile_unavailable">O gerenciamento das TVs e a edição de composição ainda não estão disponíveis neste app. O pareamento seguro e as APIs de gerenciamento precisam ser integrados e revisados primeiro.</string>
+</resources>

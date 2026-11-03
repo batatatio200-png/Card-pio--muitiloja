@@ -1,22 +1,40 @@
-# Tio Batata TV — Android source foundation
+# Tio Batata TV — Android foundation (phone/tablet + Android TV)
 
-An unshipped Android TV/WebView foundation for the existing legacy player at `https://tio-batata-cardapio.netlify.app/tv.html`. It keeps that legacy web playback as the fallback. TV composition, device pairing APIs, terminal provisioning, and server integration are **not active or complete**.
+One Android app project/package with two device profiles, not a deployed product integration. The current functionality is intentionally narrow: Android TV opens the existing legacy web player `https://tio-batata-cardapio.netlify.app/tv.html` in kiosk mode; phone/tablet shows a clear unavailable/integration-required state. **The mobile ADM, TV-management screens, pairing UI, composition editor and save/preview workflows are not implemented or accessible in this PR.** Do not interpret them as available just because related web drafts exist.
 
 ## Build
 
-Open `android-tv-app/` in Android Studio with JDK 17 and Android SDK 35, then run `:app:assembleDebug` (or `:app:testDebugUnitTest`). The debug APK is not signed for release and is not a release artifact. This source was not built in the editing environment if Java/Android SDK are unavailable.
+Open `android-tv-app/` in Android Studio with JDK 17 and Android SDK 35; run `:app:assembleDebug` and `:app:testDebugUnitTest`. Debug APK is not signed for release. The editing environment may lack Java/Gradle/Android SDK; in that case no Android build has been verified.
 
-## Security baseline
+## Device profile behavior
 
-- Only HTTPS on the exact `tio-batata-cardapio.netlify.app` host is navigable; HTTP, subdomains, other ports, popups and TLS errors are rejected. Cleartext is disabled, Safe Browsing is enabled, and WebView permissions are denied.
-- The bridge uses AndroidX WebMessageListener origin scoping and accepts main-frame messages only. Contract: JSON `{action, requestId, terminalId, secret?}`; responses echo `requestId`.
-- AES-GCM/AndroidKeyStore vault code stores only ciphertext in private app preferences; key material is non-exportable. Secret input is validated as exactly 32 bytes in unpadded base64url. No secrets are logged.
-- `provisionDeviceSecret` is deliberately denied, even for valid inputs. No existing server pairing response is currently securely bound to an expected terminal ID with a one-use authenticated ceremony. Do not enable it based on data supplied by the page. `getDeviceSecret` returns no credential until a separately reviewed provisioner exists. Revoke only clears the matching app-local record.
+- `android.software.leanback` is optional (`required=false`), so phones/tablets remain installable. The app advertises standard launcher and Leanback launcher entries.
+- The app detects a TV using the current UI mode or Leanback feature. Only the TV profile requests landscape, holds `FLAG_KEEP_SCREEN_ON` while active, enters immersive full-screen mode, suppresses app-level Back navigation, and renders the legacy player with D-pad-focusable onboarding/retry controls. No runtime permission is needed to keep the display awake; it is not held by phone/tablet profile.
+- First TV launch shows a D-pad-accessible onboarding with an opt-in for best-effort start after `BOOT_COMPLETED`. The manifest declares `RECEIVE_BOOT_COMPLETED` (no runtime permission dialog); it is not requested or activated on phones/tablets. Android TV/firmware/OEM may restrict background activity launches or expose proprietary autostart settings, so the receiver is best-effort and must be tested on each target device. It does not guarantee launch after power-on. There is no notifications feature in this foundation, so no Android 13+ notification permission is requested. No microphone, camera, location, or generic runtime permission is requested.
+- `WebSettings.mediaPlaybackRequiresUserGesture=false` only removes the WebView's user-gesture requirement; it cannot override browser/provider autoplay policies. Existing legacy player embeds request autoplay muted and expose provider controls. Native script also attempts muted autoplay for same-origin HTML5 `<video>` elements, retries after rejection, then shows a D-pad-accessible explicit retry. The user can unmute through the video provider's own controls; audible autoplay is not promised, and cross-origin embed play state is not observable to the app.
+- Full immersive mode and handling the app's Back key do not prevent the user from leaving with Home, Settings, or system controls. A stronger dedicated kiosk requires device-owner provisioning/lock-task allowlisting or a managed launcher configured on the device; this foundation does not force lock task or pretend a runtime permission can enable it. Physical target-TV validation is required.
+- On phone/tablet the intended future role is touch-first ADM/control of TVs and editing/previewing their composition. That role is a planned architecture, **not an implemented app feature** in this PR; its present screen states that secure integration is pending and has no fake save controls.
+- In a future mobile ADM profile, use touch-sized controls and responsive layouts; don't impose TV landscape/immersive policies on handhelds. TV playback remains a focused D-pad/kiosk experience. Both profiles must keep the same strict WebView/origin security policy when a WebView is used.
 
-## Before any integration/release
+## Layer boundaries and security baseline
 
-1. Define and implement server pairing endpoints that authenticate the responsible ADM, return a one-use expiring response bound to the exact expected terminal UUID, resist replay, and rotate/revoke credentials server-side.
-2. Bind provisioning to that verified response and expected terminal ID in native code; never trust a page-provided secret or terminal ID by itself. Add instrumentation/security tests and review origin-bound bridge behavior against supported Android System WebView versions.
-3. Wire the currently draft web auth/player interfaces only after reviewing their API contracts against server implementation. Keep composition disabled until reviewed end-to-end.
-4. Test on target Android TV devices, verify legacy fallback, remote-control focus, sleep/restart behavior, and safe recovery from offline/TLS errors.
-5. Configure release signing securely, verify dependency/build provenance, produce and test a signed APK; do not distribute this debug scaffold.
+`MainActivity` selects a presentation profile and hosts views; `PlayerViewModel` owns UI state/retry; `PlayerRepository` owns the fixed legacy entry URL and navigation decision; `PlayerWebViewClient` enforces WebView navigation/error behavior; `OriginBoundCredentialBridge` is the narrow origin-scoped message interface; `SecretVault` owns encrypted credential storage; `SecurityRules` validates exact URL/UUID/secret formats. TV composition APIs, pairing endpoints, and credentials are not active integrations.
+
+- Only exact HTTPS origin `https://tio-batata-cardapio.netlify.app` may navigate (port default/443 only). Cleartext is disabled; Safe Browsing on; mixed content/files/access/popups/WebView permissions denied; TLS failures cancel/fail closed.
+- The native bridge is installed only in TV WebView when AndroidX supports `WEB_MESSAGE_LISTENER`, scoped to the exact origin and main frame. Messages validate terminal UUID and 32-byte unpadded base64url secret format. Vault uses Android Keystore AES-GCM; preferences contain ciphertext only.
+- `provisionDeviceSecret` is denied even for valid-shaped data until a genuine, server-authenticated, one-use pairing proof bound to the expected terminal is implemented and verified. No page-provided value is proof. Revoke/get are local vault operations only; not server revocation.
+- The composition feature flag must remain `false`. Draft pairing/composition SQL, functions, APIs, UI adapters, PR #50 and PR #51 are **draft/non-deployed**; this Android PR does not call them. Do not enable integration based on local UI behavior.
+
+## Planned mobile ADM architecture (not present yet)
+
+When real backend contracts are deployed and reviewed, add a handheld navigation shell for authenticated ADM, terminal list/status, securely authenticated pairing, composition editor, responsive preview and explicit save/version-conflict handling. Keep data/repository/network code separate from touch UI and from TV player; expose capability states so absent APIs never appear as successful operations. The mobile editor must use server-authoritative permissions, store terminal credentials only via the native vault, and report saves only after verified server success. Composition remains feature-gated off until the real endpoint, schema, auth, revocation, and target-device end-to-end tests all pass.
+
+## Release gates
+
+1. Define/deploy reviewed server pairing endpoints authenticating the responsible ADM, issuing a one-use expiring proof bound to the expected terminal UUID, resistant to replay, plus server-side rotation/revocation. Implement verifier with a testable contract; do not bypass.
+2. Match API/bridge contracts against real implementations from PR #50; implement and test mobile ADM/pairing only after secure auth is deployed. Verify origin binding on supported Android System WebView versions.
+3. Integrate composition APIs and schemas from PR #51 only after review/deployment; keep feature flag false until end-to-end authorization, tenant/license gates, conflict behavior, privacy and rollback pass.
+4. Run unit/instrumentation tests and test phone, tablet, and target Android TV hardware (touch, focus/D-pad/back, reconnect/offline/TLS, rotation, sleep/restart, responsive display, remote playback).
+5. Configure signing/provenance securely and produce a signed release only after review. No APK is released by this foundation PR.
+
+No production deployment, migration application, terminal pairing, TV configuration changes, order changes, or database operations are part of this source foundation.

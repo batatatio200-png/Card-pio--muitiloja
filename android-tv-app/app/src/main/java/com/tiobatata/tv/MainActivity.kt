@@ -2,146 +2,193 @@ package com.tiobatata.tv
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.UiModeManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
-import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.webkit.SafeBrowsingResponseCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import androidx.webkit.WebViewAssetLoader
-import androidx.webkit.WebViewClientCompat
-import androidx.webkit.WebResourceErrorCompat
-import androidx.webkit.WebResourceRequestCompat
-import org.json.JSONObject
 
+/** One package, two profiles. Handhelds show a feature gate; TV runs a D-pad kiosk player. */
 class MainActivity : Activity() {
+    private lateinit var model: PlayerViewModel
     private lateinit var root: LinearLayout
-    private lateinit var webView: WebView
-    private lateinit var status: TextView
+    private lateinit var message: TextView
     private lateinit var retry: Button
-    private var pageLoaded = false
-    private val entryUrl = "${SecurityRules.ORIGIN}/tv.html"
+    private lateinit var webView: WebView
+    private var isTvProfile = false
+    private var playerStarted = false
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        enterImmersive()
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(16, 14, 13)); gravity = android.view.Gravity.CENTER }
-        status = TextView(this).apply { text = "Conectando à tela da loja…"; textSize = 22f; setTextColor(Color.WHITE); gravity = android.view.Gravity.CENTER }
-        retry = Button(this).apply { text = "Tentar novamente"; setOnClickListener { loadEntry() }; visibility = View.GONE }
-        root.addView(status, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(retry, LinearLayout.LayoutParams(-2, -2))
+        isTvProfile = isTelevision()
+        if (isTvProfile) {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            enterImmersive()
+        }
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(20), dp(28), dp(20))
+            setBackgroundColor(Color.rgb(16, 14, 13))
+        }
+        message = TextView(this).apply {
+            text = if (isTvProfile) getString(R.string.onboarding_title) else getString(R.string.mobile_unavailable)
+            textSize = if (isTvProfile) 22f else 20f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        root.addView(message, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
-        webView = WebView(this)
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            allowFileAccess = false
-            allowContentAccess = false
-            javaScriptCanOpenWindowsAutomatically = false
-            setSupportMultipleWindows(false)
-            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) safeBrowsingEnabled = true
+        if (!isTvProfile) return // No kiosk, autostart, or keep-screen-on policy on handheld devices.
+
+        model = ViewModelProvider(this)[PlayerViewModel::class.java]
+        if (getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ONBOARDED, false)) {
+            startPlayer()
+        } else {
+            showOnboarding()
+        }
+    }
+
+    private fun showOnboarding() {
+        message.text = getString(R.string.onboarding_message)
+        val bootPreference = CheckBox(this).apply {
+            text = getString(R.string.onboarding_boot)
+            setTextColor(Color.WHITE)
+            isChecked = true
+            textSize = 18f
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
+        val continueButton = Button(this).apply {
+            text = getString(R.string.onboarding_continue)
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
+        root.addView(bootPreference, LinearLayout.LayoutParams(-1, -2))
+        root.addView(continueButton, LinearLayout.LayoutParams(-2, -2))
+        continueButton.setOnClickListener {
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(KEY_ONBOARDED, true)
+                .putBoolean(KEY_BOOT_AUTOSTART, bootPreference.isChecked)
+                .apply()
+            setBootAutostartEnabled(bootPreference.isChecked)
+            startPlayer()
+        }
+        continueButton.requestFocus()
+    }
+
+    private fun setBootAutostartEnabled(enabled: Boolean) {
+        val state = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        packageManager.setComponentEnabledSetting(
+            ComponentName(this, BootAutostartReceiver::class.java), state, PackageManager.DONT_KILL_APP
+        )
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun startPlayer() {
+        if (playerStarted) return
+        playerStarted = true
+        root.removeAllViews()
+        root.addView(message, LinearLayout.LayoutParams(-1, 0, 1f))
+        message.text = getString(R.string.player_connecting)
+        retry = Button(this).apply {
+            text = getString(R.string.player_retry)
+            contentDescription = getString(R.string.player_retry_description)
+            setOnClickListener { model.retry() }
+            isFocusable = true
+            isFocusableInTouchMode = true
+            visibility = View.GONE
+        }
+        root.addView(retry, LinearLayout.LayoutParams(-2, -2))
+        webView = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.setSupportMultipleWindows(false)
+            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) settings.safeBrowsingEnabled = true
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
         webView.webChromeClient = object : WebChromeClient() {
-            override fun onPermissionRequest(request: android.webkit.PermissionRequest) { request.deny() }
+            override fun onPermissionRequest(request: android.webkit.PermissionRequest) = request.deny()
             override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?) = false
         }
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = !SecurityRules.isTrustedUrl(request.url.toString())
-            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
-                if (!SecurityRules.isTrustedUrl(url)) { view.stopLoading(); showError(); return }
-                showWeb()
-            }
-            override fun onPageFinished(view: WebView, url: String?) {
-                if (!SecurityRules.isTrustedUrl(url)) { view.stopLoading(); showError(); return }
-                pageLoaded = true
-            }
-            override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: android.net.http.SslError) { handler.cancel(); showError() }
-            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
-                if (request.isForMainFrame) showError()
+        webView.webViewClient = PlayerWebViewClient(model, ::showPage, ::showFailure)
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) OriginBoundCredentialBridge(applicationContext).install(webView)
+        root.addView(webView, 0, LinearLayout.LayoutParams(-1, 0, 1f))
+        model.state.observe(this) { state ->
+            when (state) {
+                PlayerState.Connecting -> { showConnecting(); webView.loadUrl(model.entryUrl()) }
+                PlayerState.Ready -> showPage()
+                is PlayerState.Failed -> showFailure(state.message)
             }
         }
-        installOriginBoundBridge()
-        loadEntry()
+        model.load()
     }
 
-    private fun installOriginBoundBridge() {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
-        WebViewCompat.addWebMessageListener(webView, "TvDevice", setOf(SecurityRules.ORIGIN)) { _, message, sourceOrigin, isMainFrame, replyProxy ->
-            // Do not honor messages from subframes, opaque origins or unexpected ports.
-            if (!isMainFrame || sourceOrigin.toString() != SecurityRules.ORIGIN) return@addWebMessageListener
-            val result = try {
-                val input = JSONObject(message.data ?: "")
-                val requestId = input.optString("requestId", "")
-                val terminalId = input.optString("terminalId", "")
-                val action = input.optString("action", "")
-                val vault = SecretVault(applicationContext)
-                val response = JSONObject().put("requestId", requestId)
-                when (action) {
-                    "getDeviceSecret" -> {
-                        if (!SecurityRules.isTerminalId(terminalId)) response.put("ok", false).put("error", "invalid_terminal_id")
-                        else {
-                            val secret = vault.read(terminalId)
-                            if (secret == null) response.put("ok", true).put("secret", JSONObject.NULL).put("provisioned", false)
-                            else response.put("ok", true).put("secret", android.util.Base64.encodeToString(secret, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)).put("provisioned", true)
-                            secret?.fill(0)
-                        }
-                    }
-                    "provisionDeviceSecret" -> {
-                        val secret = input.optString("secret", "")
-                        val valid = SecurityRules.isTerminalId(terminalId) && SecurityRules.decodeSecret(secret) != null
-                        response.put("ok", false).put("error", if (valid) "authenticated_pairing_ceremony_required" else "invalid_input")
-                    }
-                    "revoke" -> {
-                        val revoked = vault.revoke(terminalId)
-                        response.put("ok", revoked).put("revoked", revoked)
-                    }
-                    else -> response.put("ok", false).put("error", "unsupported_action")
-                }
-                response.toString()
-            } catch (_: Exception) { "{\"ok\":false,\"error\":\"invalid_request\"}" }
-            replyProxy.postMessage(result)
-        }
+    private fun isTelevision(): Boolean {
+        val uiMode = getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+        return DisplayProfile.isTelevision(uiMode.currentModeType, Configuration.UI_MODE_TYPE_TELEVISION,
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
     }
-
-    private fun loadEntry() {
-        pageLoaded = false
-        status.text = "Conectando à tela da loja…"
+    private fun showConnecting() {
+        message.text = getString(R.string.player_connecting)
+        message.visibility = View.VISIBLE
         retry.visibility = View.GONE
-        if (::webView.isInitialized) webView.loadUrl(entryUrl)
+        if (::webView.isInitialized) webView.visibility = View.GONE
     }
-    private fun showWeb() {
-        if (webView.parent == null) root.addView(webView, 0, LinearLayout.LayoutParams(-1, 0, 1f))
-        status.visibility = View.GONE
+    private fun showPage() {
+        message.visibility = View.GONE
         retry.visibility = View.GONE
         webView.visibility = View.VISIBLE
     }
-    private fun showError() {
+    private fun showFailure(text: String) {
         runOnUiThread {
-            if (::webView.isInitialized) webView.visibility = View.GONE
-            status.visibility = View.VISIBLE
-            status.text = "Não foi possível carregar a tela. Verifique a internet e tente novamente."
+            webView.visibility = View.GONE
+            message.text = text
+            message.visibility = View.VISIBLE
             retry.visibility = View.VISIBLE
+            retry.requestFocus()
         }
     }
     private fun enterImmersive() {
         @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
     }
-    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) enterImmersive() }
-    override fun onBackPressed() { /* TV player stays in kiosk mode; no WebView back-navigation. */ }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus && isTvProfile) enterImmersive() }
+    override fun onBackPressed() { if (!isTvProfile) super.onBackPressed() }
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (isTvProfile && keyCode == KeyEvent.KEYCODE_BACK) return true
+        return super.onKeyDown(keyCode, event)
+    }
     override fun onDestroy() { if (::webView.isInitialized) webView.destroy(); super.onDestroy() }
+
+    companion object {
+        private const val PREFS = "tv_onboarding_v1"
+        private const val KEY_ONBOARDED = "onboarded"
+        private const val KEY_BOOT_AUTOSTART = "boot_autostart"
+    }
 }

@@ -6,7 +6,6 @@ plugins {
 android {
     namespace = "com.tiobatata.tv"
     compileSdk = 35
-
     defaultConfig {
         applicationId = "com.tiobatata.tv"
         minSdk = 23
@@ -26,5 +25,7 @@ android {
 dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.8.7")
     testImplementation("junit:junit:4.13.2")
 }
