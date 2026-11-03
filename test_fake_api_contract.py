@@ -14,7 +14,7 @@ def fake_layout():
  ]}
 class FakeAPI:
  def __init__(self,auth=200,content=200,token=True,enabled=True,layout=True): self.auth,self.content,self.token,self.enabled,self.layout=auth,content,token,enabled,layout; self.calls=[]; self.version=0; self.saved=None
- def session(self,body): self.calls.append(('tv-device-session',body)); return self.auth==200 and self.token and len(body.get('device_secret',''))>=32
+ def session(self,body): self.calls.append(('tv-device-token',body)); return self.auth==200 and self.token and len(body.get('device_secret',''))>=32
  def read(self,bearer,body): self.calls.append(('tv-device-content',bearer,body)); return bool(bearer) and self.content==200 and self.enabled and self.layout
  def get_admin(self,terminal_id='synthetic-terminal'):
   self.calls.append(('get_tv_terminal_composition_admin',terminal_id));return {'version':self.version,'layout':fake_layout()}
@@ -25,7 +25,7 @@ class FakeAPI:
   self.saved=layout;self.version+=1;return {'version':self.version,'updated_at':'synthetic'}
 class Tests(unittest.TestCase):
  def test_success_two_hop(self):
-  a=FakeAPI();self.assertTrue(a.session({'terminal_id':'fake-tv','device_secret':'s'*40}));self.assertTrue(a.read('scoped-token',{'terminal_id':'fake-tv'}));self.assertEqual([x[0] for x in a.calls],['tv-device-session','tv-device-content'])
+  a=FakeAPI();self.assertTrue(a.session({'terminal_id':'fake-tv','device_secret':'s'*40}));self.assertTrue(a.read('scoped-token',{'terminal_id':'fake-tv'}));self.assertEqual([x[0] for x in a.calls],['tv-device-token','tv-device-content'])
  def test_fail_closed(self):
   for a in (FakeAPI(auth=503),FakeAPI(content=404),FakeAPI(token=False),FakeAPI(enabled=False),FakeAPI(layout=False)):
    secret=a.session({'terminal_id':'fake-tv','device_secret':'s'*40}); self.assertFalse(secret and a.read('scoped-token',{'terminal_id':'fake-tv'}))

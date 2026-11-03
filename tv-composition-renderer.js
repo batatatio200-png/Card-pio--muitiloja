@@ -119,7 +119,7 @@
           const card = makeElement(doc, 'div', 'tv-composition-product');
           card.style.cssText = 'padding:.55rem;border-radius:.5rem;background:#ffffff18;';
           const name = makeElement(doc, 'strong', '', safeText(p.name, 120));
-          const price = makeElement(doc, 'span', '', safeText(p.price, 40));
+          const price = makeElement(doc, 'span', '', safeText(String(p.price ?? ''), 40));
           price.style.cssText = 'display:block;margin-top:.25rem;';
           card.append(name, price);
           list.append(card);

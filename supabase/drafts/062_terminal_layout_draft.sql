@@ -145,3 +145,39 @@ END;
 $fn$;
 REVOKE ALL ON FUNCTION public.save_tv_terminal_composition_admin(uuid,bigint,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.save_tv_terminal_composition_admin(uuid,bigint,jsonb) TO authenticated;
+
+
+-- Secure TV player read contract paired with PR #50's tv-device-token/content
+-- Edge Functions. Service role only; every call revalidates terminal/store/license.
+CREATE OR REPLACE FUNCTION public.tv_device_minimal_content(p_terminal_id uuid,p_expected_store_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $fn$
+DECLARE v_version bigint; v_layout jsonb; v_products jsonb;
+BEGIN
+  IF p_terminal_id IS NULL OR p_expected_store_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.store_tv_terminals t
+    JOIN public.stores s ON s.id=t.store_id AND s.id=p_expected_store_id
+    JOIN public.store_tv_licenses l ON l.id=t.license_id AND l.store_id=t.store_id AND l.status='active'
+    WHERE t.id=p_terminal_id AND t.store_id=p_expected_store_id
+      AND t.is_active AND t.paired_at IS NOT NULL AND s.is_published AND s.approval_status='approved'
+  ) THEN RETURN NULL; END IF;
+  SELECT c.version,c.layout INTO v_version,v_layout FROM public.tv_terminal_compositions c
+    WHERE c.terminal_id=p_terminal_id AND c.store_id=p_expected_store_id;
+  IF v_version IS NULL THEN
+    RETURN jsonb_build_object('enabled',false,'terminal_id',p_terminal_id,'store_id',p_expected_store_id,
+      'version',0,'layout',jsonb_build_object('version',1,'modules','[]'::jsonb,
+        'background','#101827','textColor','#f5f7fa','queueEnabled',false),
+      'products','[]'::jsonb,'queue_enabled',false);
+  END IF;
+  IF NOT public.tv_layout_v1_is_valid(v_layout) THEN RETURN NULL; END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(v_layout->'modules') AS m WHERE m->>'type'='catalog') THEN
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('name',p.name,'price',p.price) ORDER BY p.sort_order,p.name),'[]'::jsonb)
+      INTO v_products FROM (SELECT name,price,sort_order FROM public.products
+        WHERE store_id=p_expected_store_id AND is_available=true ORDER BY sort_order,name LIMIT 100) p;
+  ELSE v_products := '[]'::jsonb; END IF;
+  UPDATE public.store_tv_terminals SET last_seen_at=now() WHERE id=p_terminal_id AND store_id=p_expected_store_id;
+  RETURN jsonb_build_object('enabled',true,'terminal_id',p_terminal_id,'store_id',p_expected_store_id,
+    'version',v_version,'layout',v_layout,'products',v_products,'queue_enabled',false);
+END;
+$fn$;
+REVOKE ALL ON FUNCTION public.tv_device_minimal_content(uuid,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.tv_device_minimal_content(uuid,uuid) TO service_role;
