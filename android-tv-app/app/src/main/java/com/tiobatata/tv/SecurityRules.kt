@@ -36,10 +36,24 @@ internal object SecurityRules {
     /** Accept exactly 32 bytes in unpadded base64url form. */
     fun decodeSecret(value: String?): ByteArray? {
         if (value == null || !value.matches(Regex("^[A-Za-z0-9_-]{43}$"))) return null
-        return try {
-            java.util.Base64.getUrlDecoder().decode(value).takeIf { bytes ->
-                bytes.size == 32 && java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes) == value
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+        val out = ByteArray(32)
+        var accumulator = 0
+        var bitCount = 0
+        var outIndex = 0
+        for (character in value) {
+            val digit = alphabet.indexOf(character)
+            if (digit < 0) return null
+            accumulator = (accumulator shl 6) or digit
+            bitCount += 6
+            if (bitCount >= 8) {
+                bitCount -= 8
+                if (outIndex >= out.size) return null
+                out[outIndex++] = ((accumulator shr bitCount) and 0xff).toByte()
+                accumulator = accumulator and ((1 shl bitCount) - 1)
             }
-        } catch (_: IllegalArgumentException) { null }
+        }
+        // 43 base64url characters encode 32 bytes; the final 2 padding bits must be zero.
+        return out.takeIf { outIndex == 32 && bitCount == 2 && accumulator == 0 }
     }
 }
