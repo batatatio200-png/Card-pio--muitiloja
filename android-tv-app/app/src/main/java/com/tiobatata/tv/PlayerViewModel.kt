@@ -29,10 +29,12 @@ class PlayerViewModel : ViewModel() {
         if (url == null || repository.mayNavigate(url)) mutableState.postValue(PlayerState.Failed("Player unavailable. Check the network and retry."))
     }
     fun onTlsFailure() { mutableState.postValue(PlayerState.Failed("Secure connection failed. Check the network and retry.")) }
-    fun entryUrl(): String = repository.entryUrl()
+    fun entryUrl(savedTerminalUrl: String? = null): String = repository.entryUrl(savedTerminalUrl)
 }
 
 internal class PlayerRepository {
-    fun entryUrl(): String = "${SecurityRules.ORIGIN}/tv.html"
+    fun entryUrl(savedTerminalUrl: String? = null): String =
+        if (SecurityRules.isTrustedLegacyPlayerUrl(savedTerminalUrl)) savedTerminalUrl!!
+        else "${SecurityRules.ORIGIN}/tv-pair.html"
     fun mayNavigate(url: String?): Boolean = SecurityRules.isTrustedUrl(url)
 }
