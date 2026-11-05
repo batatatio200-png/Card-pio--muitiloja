@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
             override fun onPermissionRequest(request: android.webkit.PermissionRequest) = request.deny()
             override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?) = false
         }
-        webView.webViewClient = PlayerWebViewClient(model, ::showPage, ::showFailure)
+        webView.webViewClient = PlayerWebViewClient(model, ::onPlayerPageReady, ::showFailure)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) OriginBoundCredentialBridge(applicationContext).install(webView)
         root.addView(webView, 0, LinearLayout.LayoutParams(-1, 0, 1f))
         model.state.observe(this) { state ->
@@ -166,6 +166,15 @@ class MainActivity : ComponentActivity() {
         message.visibility = View.VISIBLE
         retry.visibility = View.GONE
         if (::webView.isInitialized) webView.visibility = View.GONE
+    }
+    private fun onPlayerPageReady(url: String) {
+        // Persist only a strictly validated terminal route after the pairing page redirects.
+        // The server's legacy player still checks active pairing/license on each load.
+        if (SecurityRules.isTrustedLegacyPlayerUrl(url)) {
+            getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE).edit().putString(LEGACY_URL, url).apply()
+            playerEntryUrl = url
+        }
+        showPage()
     }
     private fun showPage() {
         message.visibility = View.GONE
