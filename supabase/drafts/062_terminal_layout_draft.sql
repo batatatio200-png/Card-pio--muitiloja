@@ -43,7 +43,7 @@ BEGIN
       OR (v_m->>'id') = ANY(v_ids)
       OR jsonb_typeof(v_m->'type') <> 'string' THEN RETURN false; END IF;
     v_type := v_m->>'type';
-    IF v_type NOT IN ('catalog','image','video','clock','text','queue') THEN RETURN false; END IF;
+    IF v_type NOT IN ('catalog','image','video','clock','text') THEN RETURN false; END IF;
     v_ids := array_append(v_ids,v_m->>'id');
 
     IF EXISTS (
