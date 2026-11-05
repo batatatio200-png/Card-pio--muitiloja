@@ -27,6 +27,11 @@ class CrossPR(unittest.TestCase):
  def test_no_orders_or_queue_data_and_selected_layout(self):
   self.assertIn('WHERE c.terminal_id=p_terminal_id AND c.store_id=p_expected_store_id',LAYOUT)
   self.assertIn("'queue_enabled',false",LAYOUT)
+  self.assertIn("p_layout->'queueEnabled' <> 'false'::jsonb",LAYOUT)
+ def test_adm_scripts_are_loaded_once(self):
+  admin=(R/'admin.html').read_text()
+  self.assertEqual(admin.count('tv-composition-renderer.js'),1)
+  self.assertEqual(admin.count('tv-terminal-composition-admin.js'),1)
   self.assertNotIn('public.orders',LAYOUT); self.assertNotIn('customer_name',LAYOUT)
   self.assertIn("WHERE store_id=p_expected_store_id AND is_available=true",LAYOUT)
  def test_all_auth_failures_closed_and_feature_gate_kept(self):
