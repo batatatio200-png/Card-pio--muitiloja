@@ -27,6 +27,24 @@ internal object SecurityRules {
         } catch (_: RuntimeException) { false }
     }
 
+    /** Existing paired TV URLs may be resumed after app update; never trust arbitrary saved URLs. */
+    fun isTrustedLegacyPlayerUrl(raw: String?): Boolean {
+        if (!isTrustedUrl(raw)) return false
+        return try {
+            val uri = URI(raw)
+            if (uri.rawPath != "/tv-screen.html" || uri.rawFragment != null) return false
+            val values = uri.rawQuery.orEmpty().split('&').mapNotNull { part ->
+                val pieces = part.split('=', limit = 2)
+                if (pieces.size == 2) pieces[0] to java.net.URLDecoder.decode(pieces[1], "UTF-8") else null
+            }.groupBy({ it.first }, { it.second })
+            val terminals = values["terminal"].orEmpty()
+            val stores = values["loja"].orEmpty()
+            terminals.size == 1 && isTerminalId(terminals.single()) &&
+                stores.size == 1 && stores.single().matches(Regex("^[a-z0-9][a-z0-9-]{0,62}$")) &&
+                values.keys.all { it == "terminal" || it == "loja" }
+        } catch (_: Exception) { false }
+    }
+
     /** Secret reads are scoped to the exact trusted player document and its terminal UUID. */
     fun isTrustedSecretBridgeUrl(raw: String?, requestedTerminalId: String?): Boolean {
         if (!isTrustedUrl(raw) || !isTerminalId(requestedTerminalId)) return false
