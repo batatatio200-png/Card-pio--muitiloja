@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private var isTvProfile = false
     private var playerStarted = false
+    private var playerEntryUrl: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +60,16 @@ class MainActivity : ComponentActivity() {
         if (!isTvProfile) return // No kiosk, autostart, or keep-screen-on policy on handheld devices.
 
         model = ViewModelProvider(this)[PlayerViewModel::class.java]
-        if (getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ONBOARDED, false)) {
+        // In-place update migration: the previous app stored the already-paired player URL
+        // in SharedPreferences("terminal", "url"). Reuse it only after strict validation.
+        val legacyUrl = getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE).getString(LEGACY_URL, null)
+        val hasTrustedLegacyTerminal = SecurityRules.isTrustedLegacyPlayerUrl(legacyUrl)
+        if (hasTrustedLegacyTerminal) {
+            playerEntryUrl = legacyUrl
+            // Do not interrupt the already-paired TV with a first-run onboarding screen.
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ONBOARDED, true).apply()
+            startPlayer()
+        } else if (getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ONBOARDED, false)) {
             startPlayer()
         } else {
             showOnboarding()
@@ -138,7 +148,7 @@ class MainActivity : ComponentActivity() {
         root.addView(webView, 0, LinearLayout.LayoutParams(-1, 0, 1f))
         model.state.observe(this) { state ->
             when (state) {
-                PlayerState.Connecting -> { showConnecting(); webView.loadUrl(model.entryUrl()) }
+                PlayerState.Connecting -> { showConnecting(); webView.loadUrl(model.entryUrl(playerEntryUrl)) }
                 PlayerState.Ready -> showPage()
                 is PlayerState.Failed -> showFailure(state.message)
             }
@@ -188,6 +198,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val PREFS = "tv_onboarding_v1"
+        private const val LEGACY_PREFS = "terminal"
+        private const val LEGACY_URL = "url"
         private const val KEY_ONBOARDED = "onboarded"
         private const val KEY_BOOT_AUTOSTART = "boot_autostart"
     }
