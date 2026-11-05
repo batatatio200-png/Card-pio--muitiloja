@@ -38,3 +38,8 @@ When real backend contracts are deployed and reviewed, add a handheld navigation
 5. Configure signing/provenance securely and produce a signed release only after review. No APK is released by this foundation PR.
 
 No production deployment, migration application, terminal pairing, TV configuration changes, order changes, or database operations are part of this source foundation.
+
+
+### Pairing integration is not enabled
+
+The PR #50 browser client draft expects `window.TV_DEVICE_CREDENTIALS.getDeviceSecret` and `.storeDeviceSecret`, but this app exposes only the distinct `window.TvDevice` message bridge. The bridge intentionally rejects `provisionDeviceSecret`, and `SecretVault.provision` always returns `false` until an authenticated, one-use server ceremony is reviewed and implemented. This app does not load the PR #50 helper or `tv-screen.html`; no pairing flow is integrated. Keep this boundary closed until the contracts, trusted page, server proof/replay protection and revocation path have been reconciled and tested.
