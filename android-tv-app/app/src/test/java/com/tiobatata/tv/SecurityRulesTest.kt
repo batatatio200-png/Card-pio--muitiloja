@@ -34,6 +34,16 @@ class SecurityRulesTest {
         assertFalse(SecurityRules.isTrustedSecretBridgeUrl("https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$terminal", "not-a-uuid"))
     }
 
+    @Test fun legacyTerminalRouteIsResumedOnlyWhenStrictlyValid() {
+        val id = "123e4567-e89b-42d3-a456-426614174000"
+        assertTrue(SecurityRules.isTrustedLegacyPlayerUrl("https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$id&loja=tio-batata"))
+        assertFalse(SecurityRules.isTrustedLegacyPlayerUrl("https://evil.example/tv-screen.html?terminal=$id&loja=tio-batata"))
+        assertFalse(SecurityRules.isTrustedLegacyPlayerUrl("https://tio-batata-cardapio.netlify.app/tv.html?terminal=$id&loja=tio-batata"))
+        assertFalse(SecurityRules.isTrustedLegacyPlayerUrl("https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$id&terminal=$id&loja=tio-batata"))
+        assertFalse(SecurityRules.isTrustedLegacyPlayerUrl("https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=bad&loja=tio-batata"))
+        assertFalse(SecurityRules.isTrustedLegacyPlayerUrl("https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=$id&loja=tio-batata#fragment"))
+    }
+
     @Test fun strictUuidAndSecretShapes() {
         assertTrue(SecurityRules.isTerminalId("123e4567-e89b-42d3-a456-426614174000"))
         assertFalse(SecurityRules.isTerminalId("123e4567-e89b-02d3-a456-426614174000"))
