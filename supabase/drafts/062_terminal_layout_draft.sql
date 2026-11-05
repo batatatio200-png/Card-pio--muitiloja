@@ -30,7 +30,8 @@ BEGIN
     OR (p_layout->>'background') !~ '^#[0-9A-Fa-f]{6}$'
     OR jsonb_typeof(p_layout->'textColor') <> 'string'
     OR (p_layout->>'textColor') !~ '^#[0-9A-Fa-f]{6}$'
-    OR jsonb_typeof(p_layout->'queueEnabled') <> 'boolean' THEN RETURN false; END IF;
+    OR jsonb_typeof(p_layout->'queueEnabled') <> 'boolean'
+    OR p_layout->'queueEnabled' <> 'false'::jsonb THEN RETURN false; END IF;
   IF EXISTS (SELECT 1 FROM jsonb_object_keys(p_layout) AS keys(key) WHERE key NOT IN ('version','modules','background','textColor','queueEnabled'))
     OR jsonb_array_length(p_layout->'modules') > 30 THEN RETURN false; END IF;
 
@@ -176,8 +177,7 @@ BEGIN
   ELSE v_products := '[]'::jsonb; END IF;
   UPDATE public.store_tv_terminals SET last_seen_at=now() WHERE id=p_terminal_id AND store_id=p_expected_store_id;
   RETURN jsonb_build_object('enabled',true,'terminal_id',p_terminal_id,'store_id',p_expected_store_id,
-    'version',v_version,'layout',v_layout,'products',v_products,
-    'queue_enabled',coalesce((v_layout->>'queueEnabled')::boolean,false));
+    'version',v_version,'layout',v_layout,'products',v_products,'queue_enabled',false);
 END;
 $fn$;
 REVOKE ALL ON FUNCTION public.tv_device_minimal_content(uuid,uuid) FROM PUBLIC, anon, authenticated;
