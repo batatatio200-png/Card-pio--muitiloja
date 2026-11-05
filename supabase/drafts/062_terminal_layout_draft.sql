@@ -176,7 +176,8 @@ BEGIN
   ELSE v_products := '[]'::jsonb; END IF;
   UPDATE public.store_tv_terminals SET last_seen_at=now() WHERE id=p_terminal_id AND store_id=p_expected_store_id;
   RETURN jsonb_build_object('enabled',true,'terminal_id',p_terminal_id,'store_id',p_expected_store_id,
-    'version',v_version,'layout',v_layout,'products',v_products,'queue_enabled',false);
+    'version',v_version,'layout',v_layout,'products',v_products,
+    'queue_enabled',coalesce((v_layout->>'queueEnabled')::boolean,false));
 END;
 $fn$;
 REVOKE ALL ON FUNCTION public.tv_device_minimal_content(uuid,uuid) FROM PUBLIC, anon, authenticated;
