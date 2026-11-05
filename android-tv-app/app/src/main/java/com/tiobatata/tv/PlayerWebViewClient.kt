@@ -9,7 +9,7 @@ import android.webkit.WebViewClient
 /** Navigation gate and fail-closed TLS/error handling for the sole trusted web player. */
 internal class PlayerWebViewClient(
     private val model: PlayerViewModel,
-    private val onReady: () -> Unit,
+    private val onReady: (String) -> Unit,
     private val onFailure: (String) -> Unit
 ) : WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -33,7 +33,7 @@ internal class PlayerWebViewClient(
             // The legacy player already requests muted autoplay for its cross-origin video embeds.
             // For any future same-origin HTML5 video, ask for muted playback and surface a retry on policy rejection.
             view.evaluateJavascript(TvAutoplayPolicy.INSTALL_SCRIPT, null)
-            onReady()
+            onReady(url.orEmpty())
         }
     }
     override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
