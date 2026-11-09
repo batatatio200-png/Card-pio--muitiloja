@@ -56,6 +56,18 @@ begin
  return query insert into tv_recovery_lab.challenges(terminal_id,store_id,code_hash,verifier_hash,expires_at)
  values(t.id,t.store_id,digest(v_code,'sha256'),p_verifier_hash,v_now+interval '5 minutes') returning id,v_code,tv_recovery_lab.challenges.expires_at;
 end $$;
+
+create or replace function tv_recovery_lab.digest_equal(p_a bytea,p_b bytea)
+returns boolean language plpgsql immutable strict set search_path=pg_catalog
+as $$
+declare i integer; v_diff integer:=0;
+begin
+ if octet_length(p_a)<>octet_length(p_b) then return false; end if;
+ for i in 0..octet_length(p_a)-1 loop v_diff:=v_diff | (get_byte(p_a,i) # get_byte(p_b,i)); end loop;
+ return v_diff=0;
+end $$;
+revoke all on function tv_recovery_lab.digest_equal(bytea,bytea) from public,anon,authenticated;
+
 create or replace function tv_recovery_lab.approve_recovery(p_challenge_id uuid,p_terminal_id uuid,p_display_code text)
 returns boolean language plpgsql security definer set search_path=pg_catalog,tv_recovery_lab,extensions
 as $$
@@ -68,11 +80,12 @@ begin
  if not found or not t.active or t.paired_at is null or t.store_id<>c.store_id or t.verifier_hash is not null then return false; end if;
  if not exists(select 1 from tv_recovery_lab.store_admins a where a.store_id=c.store_id and a.user_id=v_actor and a.role in ('owner','admin')) then return false; end if;
  if not exists(select 1 from tv_recovery_lab.licenses l where l.id=t.license_id and l.store_id=t.store_id and l.status='active') then return false; end if;
- if digest(p_display_code,'sha256')<>c.code_hash then update tv_recovery_lab.challenges set failed_attempts=failed_attempts+1 where id=c.id; return false; end if;
+ if not tv_recovery_lab.digest_equal(digest(p_display_code,'sha256'),c.code_hash) then update tv_recovery_lab.challenges set failed_attempts=failed_attempts+1 where id=c.id; return false; end if;
  update tv_recovery_lab.terminals set verifier_hash=c.verifier_hash where id=t.id;
  update tv_recovery_lab.challenges set consumed_at=v_now where id=c.id;
  return true;
 end $$;
+
 revoke all on function tv_recovery_lab.begin_recovery(uuid,text) from public,anon,authenticated;
 revoke all on function tv_recovery_lab.approve_recovery(uuid,uuid,text) from public,anon;
 grant execute on function tv_recovery_lab.begin_recovery(uuid,text) to service_role;
