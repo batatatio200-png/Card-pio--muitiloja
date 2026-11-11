@@ -24,11 +24,13 @@ class LiveTvDemoContract(unittest.TestCase):
         self.assertRegex(PLAYER, re.compile(r"if\(item\.item_type==='custom'&&item\.title===TV_LIVE_DEMO_TITLE&&item\.description===TV_LIVE_DEMO_TOKEN\)continue;playlist\.push", re.S))
         self.assertIn("x.title==='DEMONSTRAÇÃO INTERATIVA TV TIO BATATA'&&x.description==='__tio_batata_tv_live_order_demo_v1__'", ADMIN)
 
-    def test_demo_suppresses_only_real_order_poll_and_restores_it(self):
-        self.assertIn("if(active){if(orderPoll){clearInterval(orderPoll);orderPoll=null}", PLAYER)
-        self.assertIn("if(settings?.show_order_notifications&&!orderPoll){pollOrders();orderPoll=setInterval(pollOrders,10000)}", PLAYER)
-        self.assertIn("if(isLiveOrderDemo||!settings?.show_order_notifications)return", PLAYER)
-        self.assertIn("error||isLiveOrderDemo", PLAYER)
+    def test_real_order_poll_continues_during_demo_and_real_alerts_are_distinct(self):
+        self.assertNotIn("clearInterval(orderPoll)", PLAYER)
+        self.assertIn("if(!settings?.show_order_notifications)return", PLAYER)
+        self.assertNotIn("isLiveOrderDemo||!settings", PLAYER)
+        self.assertIn("PEDIDO REAL • NOVO", PLAYER)
+        self.assertIn("PEDIDO REAL • PRONTO", PLAYER)
+        self.assertIn("z-index:31", PLAYER)
 
     def test_synthetic_queue_is_dom_text_only_and_clearly_watermarked(self):
         self.assertIn("'RECEBIDO'", PLAYER)
@@ -41,15 +43,17 @@ class LiveTvDemoContract(unittest.TestCase):
         self.assertNotIn("db.", renderer)
         self.assertNotIn("fetch(", renderer)
 
-    def test_demo_poll_is_reversible_and_does_not_change_orientation(self):
+    def test_demo_poll_is_reversible_without_changing_real_poll_or_orientation(self):
         self.assertIn("liveDemoPoll=setInterval(syncLiveDemo,5000)", PLAYER)
+        self.assertIn("orderPoll=setInterval(pollOrders,10000)", PLAYER)
+        self.assertNotIn("resumeOrderPollQuietly", PLAYER)
         self.assertIn("document.body.classList.toggle('portrait',settings.orientation==='portrait')", PLAYER)
         self.assertIn(".portrait .live-demo-grid{grid-template-columns:1fr}", PLAYER)
         self.assertIn(".live-demo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))", PLAYER)
         self.assertNotIn("orientation:", PLAYER.split("async function syncLiveDemo()",1)[1].split("async function pollOrders()",1)[0])
 
     def test_default_settings_and_terminal_pairing_calls_remain(self):
-        self.assertIn("if(settings.show_order_notifications&&!isLiveOrderDemo){pollOrders();orderPoll=setInterval(pollOrders,10000)}", PLAYER)
+        self.assertIn("if(settings.show_order_notifications){pollOrders();orderPoll=setInterval(pollOrders,10000)}", PLAYER)
         self.assertIn("get_store_tv_terminal_content", PLAYER)
         self.assertIn("get_tv_order_notifications", PLAYER)
         self.assertIn("customer_tv_screens", PLAYER)
