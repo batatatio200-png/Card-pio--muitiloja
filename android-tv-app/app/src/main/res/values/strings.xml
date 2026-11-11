@@ -9,6 +9,4 @@
     <string name="player_retry_description">Recarregar o player confiável da TV</string>
     <string name="player_unavailable">Não foi possível carregar a tela. Verifique a internet e tente novamente.</string>
     <string name="mobile_unavailable">O gerenciamento das TVs e a edição de composição ainda não estão disponíveis neste app. O pareamento seguro e as APIs de gerenciamento precisam ser integrados e revisados primeiro.</string>
-    <string name="demo_mode_button">Demonstração interativa da TV</string>
-    <string name="demo_mode_description">Abrir ou fechar a demonstração local de pedidos fictícios</string>
 </resources>
