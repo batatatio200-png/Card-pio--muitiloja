@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
     private var isTvProfile = false
     private var playerStarted = false
     private var playerEntryUrl: String? = null
+    private var demoControl: Button? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +59,15 @@ class MainActivity : ComponentActivity() {
         root.addView(message, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         if (!isTvProfile) return // No kiosk, autostart, or keep-screen-on policy on handheld devices.
+        val demoButton = Button(this).apply {
+            text = getString(R.string.demo_mode_button)
+            contentDescription = getString(R.string.demo_mode_description)
+            isFocusable = true
+            isFocusableInTouchMode = true
+            setOnClickListener { toggleDemoMode() }
+        }
+        demoControl = demoButton
+        root.addView(demoButton, LinearLayout.LayoutParams(-2, -2))
 
         model = ViewModelProvider(this)[PlayerViewModel::class.java]
         // In-place update migration: the previous app stored the already-paired player URL
@@ -66,6 +76,8 @@ class MainActivity : ComponentActivity() {
         val hasTrustedLegacyTerminal = SecurityRules.isTrustedLegacyPlayerUrl(legacyUrl)
         if (hasTrustedLegacyTerminal) {
             playerEntryUrl = legacyUrl
+            val demoRequested = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DEMO_MODE, false)
+            if (demoRequested) playerEntryUrl = buildDemoUrl(legacyUrl!!)
             // Do not interrupt the already-paired TV with a first-run onboarding screen.
             getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ONBOARDED, true).apply()
             startPlayer()
@@ -77,6 +89,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showOnboarding() {
+        demoControl?.visibility = View.GONE
         message.text = getString(R.string.onboarding_message)
         val bootPreference = CheckBox(this).apply {
             text = getString(R.string.onboarding_boot)
@@ -104,6 +117,33 @@ class MainActivity : ComponentActivity() {
         continueButton.requestFocus()
     }
 
+    private fun buildDemoUrl(realUrl: String): String {
+        val uri = android.net.Uri.parse(realUrl)
+        return uri.buildUpon().appendQueryParameter("demo", "1").build().toString()
+    }
+
+    private fun toggleDemoMode() {
+        if (!::model.isInitialized) return
+        val current = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DEMO_MODE, false)
+        val next = !current
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DEMO_MODE, next).apply()
+        playerEntryUrl = if (next) {
+            val real = getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE).getString(LEGACY_URL, null)
+            if (SecurityRules.isTrustedLegacyPlayerUrl(real)) buildDemoUrl(real!!) else null
+        } else {
+            getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE).getString(LEGACY_URL, null)
+                ?.takeIf(SecurityRules::isTrustedLegacyPlayerUrl)
+        }
+        if (playerEntryUrl != null) model.retry()
+        else {
+            // Do not navigate or re-pair if the old, strictly validated terminal URL is absent.
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DEMO_MODE, false).apply()
+            playerEntryUrl = null
+            message.text = "Demonstração indisponível: não encontrei um terminal pareado salvo. Não foi feito novo pareamento."
+            message.visibility = View.VISIBLE
+        }
+    }
+
     private fun setBootAutostartEnabled(enabled: Boolean) {
         val state = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         packageManager.setComponentEnabledSetting(
@@ -115,6 +155,7 @@ class MainActivity : ComponentActivity() {
     private fun startPlayer() {
         if (playerStarted) return
         playerStarted = true
+        demoControl?.visibility = View.VISIBLE
         root.removeAllViews()
         root.addView(message, LinearLayout.LayoutParams(-1, 0, 1f))
         message.text = getString(R.string.player_connecting)
@@ -211,5 +252,6 @@ class MainActivity : ComponentActivity() {
         private const val LEGACY_URL = "url"
         private const val KEY_ONBOARDED = "onboarded"
         private const val KEY_BOOT_AUTOSTART = "boot_autostart"
+        private const val KEY_DEMO_MODE = "local_demo_mode"
     }
 }
