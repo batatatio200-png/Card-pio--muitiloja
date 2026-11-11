@@ -88,7 +88,6 @@ let customerProfile=null;function setCustomerAccountMessage(text,good=false){con
         if(payment.ticket_url){const ticket=document.createElement('a');ticket.href=payment.ticket_url;ticket.target='_blank';ticket.rel='noopener';ticket.textContent='Abrir página do Mercado Pago';ticket.style='display:block;margin-top:8px;color:#ffe39a';box.append(ticket)}
       }
       const tracking=document.createElement('a');tracking.href=link;tracking.textContent='Acompanhar pedido e consultar o Pix depois';tracking.style='display:block;margin-top:12px;color:#ffe39a';box.append(tracking);
-    }
     }else{
       const note=document.createElement('p');
       note.textContent=method==='card_machine'?'A loja levará a maquininha; o pagamento será confirmado após a transação.':'Pagamento em dinheiro na entrega/retirada.';
