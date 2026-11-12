@@ -25,7 +25,10 @@ create table public.store_trade_invites (
   created_at timestamptz not null default now(),
   claimed_at timestamptz,
   unique (store_id, id),
-  check ((status = 'claimed') = (claimed_by is not null and customer_id is not null and claimed_at is not null))
+  check (
+    (status = 'claimed' and claimed_by is not null and customer_id is not null and claimed_at is not null) or
+    (status <> 'claimed' and claimed_by is null and customer_id is null and claimed_at is null)
+  )
 );
 
 create table public.store_trade_customers (
