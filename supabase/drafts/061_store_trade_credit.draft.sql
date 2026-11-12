@@ -31,6 +31,7 @@ create table public.store_trade_invites (
   )
 );
 
+-- No client inserts: a future one-time invite claim RPC must provision the row.
 create table public.store_trade_customers (
   id uuid primary key default gen_random_uuid(),
   store_id uuid not null references public.stores(id) on delete cascade,
@@ -160,9 +161,10 @@ alter table public.store_trade_credit_terms enable row level security;
 alter table public.store_trade_catalog_items enable row level security;
 alter table public.store_trade_credit_ledger enable row level security;
 
-grant select, update, delete on
-  public.store_trade_customers, public.store_trade_credit_terms,
-  public.store_trade_catalog_items to authenticated;
+grant select, update, delete on public.store_trade_customers to authenticated;
+grant select, insert, update, delete on
+  public.store_trade_credit_terms, public.store_trade_catalog_items to authenticated;
+revoke insert on public.store_trade_customers from public, anon, authenticated;
 -- No direct customer-row inserts: customers are provisioned only by an atomic,
 -- one-time invitation claim RPC after verifying the invite and auth.uid().
 grant select on public.store_trade_credit_ledger to authenticated;

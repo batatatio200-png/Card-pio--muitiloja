@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portal privado de clientes</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
+<style>body{font:16px system-ui;background:#f5f6f8;color:#222;margin:0}.wrap{max-width:920px;margin:2rem auto;padding:1rem}.card{background:white;border-radius:14px;padding:1.2rem;margin:1rem 0;box-shadow:0 2px 10px #0001}input,button{padding:.75rem;border:1px solid #bbb;border-radius:8px;font:inherit;margin:.25rem}button{background:#163e2b;color:white;cursor:pointer}button:disabled{opacity:.5}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #ddd;padding:.65rem}.muted{color:#666}.warn{background:#fff3cd;padding:1rem;border-radius:8px}.hidden{display:none}</style></head>
+<body><main class="wrap"><h1>Portal privado</h1><p class="muted">Acesso individual para clientes aprovados. Este portal é separado do cardápio público.</p>
+<div id="status" class="warn">A compra a prazo está desativada enquanto a proteção transacional de crédito não estiver pronta.</div>
+<section id="login" class="card"><h2>Entrar</h2><p>Use o e-mail e a senha definidos no seu convite da loja. Não há cadastro público.</p><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail"><input id="password" type="password" autocomplete="current-password" placeholder="Senha"><button id="loginBtn">Entrar</button><p id="msg" role="status"></p></section>
+<section id="app" class="hidden"><div class="card"><button id="logout">Sair</button><h2>Minha conta</h2><div id="terms"></div></div><div class="card"><h2>Meu catálogo</h2><div id="catalog">Carregando…</div></div><div class="card"><h2>Movimentações da conta</h2><div id="ledger">Carregando…</div></div><div class="warn">Pedidos a prazo ainda não estão habilitados. Nenhum botão ou chamada de pedido é oferecido nesta versão.</div></section>
+</main><script>
+(() => {
+ const cfg=window.APP_CONFIG||{}; const client=window.supabase?.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
+ const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
+ if(!client){say('Configuração indisponível.');$('loginBtn').disabled=true;return;}
+ let storeId=null, profile=null;
+ async function init(){const {data:{session}}=await client.auth.getSession(); if(session) await load();}
+ $('loginBtn').onclick=async()=>{say('');const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){say('Não foi possível entrar. Confira seus dados ou fale com a loja.');return;}await load();};
+ $('logout').onclick=async()=>{await client.auth.signOut();location.reload();};
+ async function load(){
+  const {data:{user}}=await client.auth.getUser();if(!user)return;
+  const {data:store,error:se}=await client.from('stores').select('id,name').eq('slug',cfg.DEFAULT_STORE_SLUG).maybeSingle();
+  if(se||!store){say('Não foi possível localizar a loja para esta conta.');return;} storeId=store.id;
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  const {data:c,error}=await client.from('store_trade_customers').select('id,display_name,approval_status').eq('store_id',storeId).eq('user_id',user.id).maybeSingle();
+  if(error||!c){$('terms').textContent='Conta ainda não vinculada a uma aprovação da loja.';$('catalog').textContent='Sem acesso.';$('ledger').textContent='Sem acesso.';return;} profile=c;
+  if(c.approval_status!=='approved'){$('terms').textContent='Acesso pendente ou suspenso. Fale com a loja.';$('catalog').textContent='Acesso indisponível.';$('ledger').textContent='Acesso indisponível.';return;}
+  const [tr,items,led]=await Promise.all([
+   client.from('store_trade_credit_terms').select('overall_limit,weekly_limit,due_frequency,due_day,payment_term_days,enabled').eq('store_id',storeId).eq('customer_id',c.id).maybeSingle(),
+   client.from('store_trade_catalog_items').select('product_id,price_mode,fixed_price,discount_percent').eq('store_id',storeId).eq('customer_id',c.id).eq('is_visible',true),
+   client.from('store_trade_credit_ledger').select('entry_type,delta,created_at,memo').eq('store_id',storeId).eq('customer_id',c.id).order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(tr.error||items.error||led.error){$('terms').textContent='Não foi possível carregar os dados. Tente novamente mais tarde.';return;}
+  const t=tr.data;$('terms').textContent=t?`Cliente: ${c.display_name} · Limite total: R$ ${Number(t.overall_limit).toFixed(2)} · Limite semanal: R$ ${Number(t.weekly_limit).toFixed(2)} · Vencimento: ${t.due_frequency}${t.due_day?` (${t.due_day})`:''} · Prazo: ${t.payment_term_days} dias · Crédito ${t.enabled?'configurado':'desativado'}`:'Condições ainda não configuradas.';
+  if(!items.data?.length){$('catalog').textContent='Nenhum produto foi liberado para sua conta.';} else {
+   const ids=items.data.map(x=>x.product_id);const {data:products,error:pe}=await client.from('products').select('id,name,description,price,image_path').in('id',ids);
+   if(pe){$('catalog').textContent='Não foi possível carregar o catálogo.';return;}
+   const byId=new Map((products||[]).map(p=>[p.id,p]));const rows=items.data.map(x=>{const p=byId.get(x.product_id);if(!p)return '';const price=x.price_mode==='fixed'?Number(x.fixed_price):x.price_mode==='discount_percent'?Number(p.price)*(1-Number(x.discount_percent)/100):Number(p.price);return `<tr><td>${esc(p.name)}</td><td>${esc(p.description||'')}</td><td>R$ ${price.toFixed(2)}</td></tr>`}).join('');$('catalog').innerHTML=`<table><thead><tr><th>Produto</th><th>Descrição</th><th>Preço</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  $('ledger').innerHTML=led.data.length?`<table><tbody>${led.data.map(x=>`<tr><td>${new Date(x.created_at).toLocaleDateString('pt-BR')}</td><td>${esc(x.entry_type)}</td><td>R$ ${Number(x.delta).toFixed(2)}</td><td>${esc(x.memo||'')}</td></tr>`).join('')}</tbody></table>`:'Nenhuma movimentação.';
+ }
+ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ init();
+})();
+</script></body></html>
