@@ -130,6 +130,11 @@ create table public.store_trade_credit_ledger (
   check (week_start is null or extract(isodow from week_start) = 1)
 );
 
+-- Invitation hashes are private server-side data. They are created, claimed, and
+-- revoked only through reviewed SECURITY DEFINER RPCs; clients get no table access.
+alter table public.store_trade_invites enable row level security;
+revoke all on public.store_trade_invites from public, anon, authenticated;
+
 create index store_trade_customers_user_idx
   on public.store_trade_customers(user_id, store_id);
 create index store_trade_ledger_period_idx
@@ -155,18 +160,17 @@ alter table public.store_trade_credit_terms enable row level security;
 alter table public.store_trade_catalog_items enable row level security;
 alter table public.store_trade_credit_ledger enable row level security;
 
-grant select, insert, update, delete on
+grant select, update, delete on
   public.store_trade_customers, public.store_trade_credit_terms,
   public.store_trade_catalog_items to authenticated;
+-- No direct customer-row inserts: customers are provisioned only by an atomic,
+-- one-time invitation claim RPC after verifying the invite and auth.uid().
 grant select on public.store_trade_credit_ledger to authenticated;
 revoke insert, update, delete on public.store_trade_credit_ledger from anon, authenticated;
 
 create policy trade_customers_read_scoped on public.store_trade_customers
 for select to authenticated
 using (user_id = auth.uid() or public.is_store_admin(store_id));
-create policy trade_customers_self_register_pending on public.store_trade_customers
-for insert to authenticated
-with check (user_id = auth.uid() and approval_status = 'pending');
 create policy trade_customers_admin_update on public.store_trade_customers
 for update to authenticated
 using (public.is_store_admin(store_id))
@@ -198,7 +202,7 @@ using (public.is_approved_trade_customer(store_id) and exists (
   where c.id = store_trade_catalog_items.customer_id
     and c.store_id = store_trade_catalog_items.store_id
     and c.user_id = auth.uid()
-));
+) and is_visible = true);
 
 create policy trade_ledger_scoped_read on public.store_trade_credit_ledger
 for select to authenticated
