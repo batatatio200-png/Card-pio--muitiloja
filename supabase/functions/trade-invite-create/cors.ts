@@ -10,7 +10,7 @@ export function originPolicy(origin: string | null, rawAllowedOrigins: string | 
   const allowed = entries.map((value) => {
     try {
       const parsed = new URL(value);
-      if (!["http:", "https:"].includes(parsed.protocol) || parsed.origin !== value || parsed.username || parsed.password) return null;
+      if (parsed.protocol !== "https:" || parsed.origin !== value || parsed.username || parsed.password) return null;
       return parsed.origin;
     } catch {
       return null;
