@@ -25,6 +25,12 @@
 - Customer may open a print-friendly statement; it is explicitly labeled informational and not an invoice/tax document or payment receipt. No new invoice/payment data, provider integration, email, or production activity was added.
 - The statement reads existing customer-scoped orders, items, receivables and payments under RLS. Static UI checks pass; live browser/Auth validation remains pending.
 
+## Real Supabase Auth session smoke test (lab only; 2026-11-12)
+- A disposable email/password identity was created through the lab's Auth dashboard with auto-confirm enabled; no confirmation email was sent. After creation completed, Supabase Auth's password endpoint issued an actual access token for that synthetic user. A synthetic store, second store, owner, and hashed invitation were provisioned only in the isolated lab.
+- With the real access token through REST: matching-email invite claim succeeded once and replay failed; RLS returned the approved customer's own row only; credit terms were disabled; a direct attempted customer limit update affected no rows; account summary for the customer's own store returned zero; cross-store summary failed; direct invite-table read failed; and order reservation while credit disabled failed. Logout was requested.
+- Cleanup explicitly removed the synthetic stores, synthetic owner, and disposable Auth user. Post-cleanup queries returned zero matching users, stores, customers, and orders; production still had zero `store_trade_%` tables.
+- Limits: account was auto-confirmed in the dashboard rather than by email; signup, real email delivery and confirmation redirect, real admin session, nonzero-order flow and cross-transaction concurrency were not tested. This is not an independent security review and does not authorize production rollout.
+
 ## Server-side complete account summary (lab only)
 - Added draft 075 `trade_account_summary`, a read-only SECURITY DEFINER RPC restricted to the customer's own approved row or store admin. It computes remaining balance and counts/amounts for overdue and due-within-three-days receivables across the full history, not just the 50 latest orders.
 - Customer UI now uses this authoritative aggregate; if the RPC errors it displays no partial/local total and says the complete balance could not be calculated. The order list remains capped to recent records for browsing.
