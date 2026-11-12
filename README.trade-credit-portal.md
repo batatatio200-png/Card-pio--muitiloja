@@ -5,7 +5,7 @@
 ## Added in this draft follow-up
 - Store admin creates a customer invitation through a Supabase Edge Function, authenticated by the caller's JWT. The function uses only Supabase URL + anon/publishable key, verifies the caller via Auth, generates a cryptographically random token, stores only its SHA-256 hash via an auth-bound RPC, and returns a seven-day invitation URL for the admin to deliver manually to the exact recipient email. It has no service-role dependency or email provider integration.
 - Draft SQL checks `is_store_admin(store_id)` at the creation RPC; claim requires a verified Auth email matching the invitation, locks the invite row, provisions customer + default disabled terms, and atomically marks the invite claimed. Claim RPC can only be called by authenticated users; no direct invite/customer insert access. Reuse/expired/wrong-email claims reject.
-- Admin UI adds invite form; separate customer portal can create Auth account from invite, verify email, then claim the invite. Customer-facing credit order remains disabled.
+- Admin UI adds invite form; separate customer portal can create an Auth account from the invite, carry the invite through the email-confirmation redirect, then claim it on sign-in. The Auth confirmation redirect URL must be explicitly allow-listed on the Supabase project before any isolated test. Customer-facing credit order remains disabled.
 - Added static invitation contract checks. Earlier read-only portal/admin and schema tests retained.
 
 ## Still unimplemented / gates
