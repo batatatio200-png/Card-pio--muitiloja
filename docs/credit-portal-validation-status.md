@@ -25,6 +25,10 @@
 - Customer may open a print-friendly statement; it is explicitly labeled informational and not an invoice/tax document or payment receipt. No new invoice/payment data, provider integration, email, or production activity was added.
 - The statement reads existing customer-scoped orders, items, receivables and payments under RLS. Static UI checks pass; live browser/Auth validation remains pending.
 
+## Real admin Auth smoke test (lab only; 2026-11-12)
+- A disposable auto-confirmed lab administrator obtained a real Supabase Auth password session. With two synthetic stores, the administrator created, listed and revoked an invitation for their own store; attempts to create/list for the other store were rejected. List output did not include the token hash. An isolated cleanup removed users, stores and invitations; post-check counts were zero.
+- Auth URL configuration was inspected in the lab dashboard: Site URL remains `http://localhost:3000` and Redirect URLs list is empty. No setting was changed. A private reachable portal URL and proper allowlist are required for a real browser return-flow test.
+
 ## Email confirmation + real-session invite test (lab only; 2026-11-12)
 - Used the connected Gmail account only as the recipient of its own synthetic test signup. Supabase Auth sent a real confirmation email. The message's link used `redirect_to=http://localhost:3000`; we did not follow that redirect. Extracted the signup token from the email and called only the matching Supabase Auth verification endpoint with automatic redirects disabled; Supabase returned 303 to localhost and the email/password endpoint then issued a real access token.
 - With that Auth-issued session, a synthetic store-admin invite for the same verified address was claimed successfully exactly once. Replayed claim was rejected; real-session RLS returned only the one linked approved customer; own-store account summary worked; cross-store summary was rejected; direct customer limit update was blocked.
