@@ -40,3 +40,25 @@ def test_week_and_password_design_are_documented():
     assert "America/Sao_Paulo" in SQL
     assert "Monday" in DOC and "Sunday" in DOC
     assert "no shared password is stored" in DOC
+
+
+import unittest
+
+class TradeOrderSchemaDraftContract(unittest.TestCase):
+    def test_schema_is_separate_and_write_disabled(self):
+        order_sql = (ROOT / "supabase/drafts/063_trade_orders_reservations.draft.sql").read_text().lower()
+        for required in (
+            "create table public.store_trade_orders",
+            "create table public.store_trade_order_items",
+            "create table public.store_trade_receivables",
+            "unit_order_enabled boolean not null default false",
+            "trade_orders_read_scoped",
+            "trade_order_items_read_scoped",
+            "trade_receivables_read_scoped",
+            "revoke all on public.store_trade_orders",
+            "no rpc can create an order",
+        ):
+            self.assertIn(required, order_sql)
+        self.assertNotIn("trade_create_order", order_sql)
+        self.assertNotIn("create or replace function", order_sql)
+        self.assertNotIn("alter table public.orders", order_sql)

@@ -26,6 +26,6 @@ Deno.serve(async req => {
     if (error || !data) return reply({ error: 'invite_not_created' }, 403);
     // Caller is authenticated, but link remains a bearer secret. Admin must deliver
     // it only to the invited address. No mail provider or service-role operation.
-    return reply({ invite_url: `${portalBase.replace(/\/$/, '')}/trade-portal.html?invite=${encodeURIComponent(token)}`, expires_at: expires });
+    return reply({ invite_id: data, invite_url: `${portalBase.replace(/\/$/, '')}/trade-portal.html?invite=${encodeURIComponent(token)}`, expires_at: expires });
   } catch { return reply({ error: 'invalid_request' }, 400); }
 });
