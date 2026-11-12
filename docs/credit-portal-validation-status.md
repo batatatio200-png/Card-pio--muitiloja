@@ -25,6 +25,12 @@
 - Customer may open a print-friendly statement; it is explicitly labeled informational and not an invoice/tax document or payment receipt. No new invoice/payment data, provider integration, email, or production activity was added.
 - The statement reads existing customer-scoped orders, items, receivables and payments under RLS. Static UI checks pass; live browser/Auth validation remains pending.
 
+## Simultaneous reservation smoke test (lab only; 2026-11-12)
+- With a disposable confirmed lab user and a real Supabase Auth-issued session, launched two parallel REST reservations for R$ 60 each against an R$ 100 overall/weekly limit. Exactly one succeeded; the other was rejected by the overall limit. This covers one simultaneous same-customer race, not a load test or proof for all schedules.
+- Launched two parallel R$ 20 reservations with the same idempotency key and payload. Both returned the same order ID; exactly two total orders existed, with R$ 80 combined exposure, which matched the server account summary.
+- Synthetic orders, statements, ledger entries, products, customer, stores and Auth users were removed using an exclusively locked lab-only cleanup transaction that temporarily disabled the immutable statement trigger and re-enabled it before commit. Post-cleanup verified zero fixture users/stores/customers/orders/statements/ledger and the immutable trigger enabled. This cleanup procedure is not a production migration or retention policy.
+- Production was read-only checked and has zero `store_trade_%` tables; PR #61 remained Draft and unmerged. No real orders, payments, customers, or outbound messages were involved.
+
 ## Real Supabase Auth session smoke test (lab only; 2026-11-12)
 - A disposable email/password identity was created through the lab's Auth dashboard with auto-confirm enabled; no confirmation email was sent. After creation completed, Supabase Auth's password endpoint issued an actual access token for that synthetic user. A synthetic store, second store, owner, and hashed invitation were provisioned only in the isolated lab.
 - With the real access token through REST: matching-email invite claim succeeded once and replay failed; RLS returned the approved customer's own row only; credit terms were disabled; a direct attempted customer limit update affected no rows; account summary for the customer's own store returned zero; cross-store summary failed; direct invite-table read failed; and order reservation while credit disabled failed. Logout was requested.
