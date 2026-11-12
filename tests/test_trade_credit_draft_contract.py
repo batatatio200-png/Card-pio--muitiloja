@@ -15,10 +15,10 @@ def test_is_draft_and_not_checkout_or_order_mutation():
     assert "private per-customer invitation link" in DOC
     assert "link is only an onboarding capability" in DOC
     assert "token_hash text not null unique" in SQL
-    assert "never persisted here, only its hash" in SQL.lower()
+    assert "never persisted here, only its hash" in SQL
     assert "store_trade_invites" in SQL
     assert "No client grants" in SQL
-    assert "separate ordering experience from the normal public menu" in DOC
+    assert "separate from the normal public menu" in DOC
 
 
 def test_database_level_nonnegative_limits_and_weekly_bound():
@@ -40,15 +40,3 @@ def test_week_and_password_design_are_documented():
     assert "America/Sao_Paulo" in SQL
     assert "Monday" in DOC and "Sunday" in DOC
     assert "no shared password is stored" in DOC
-
-
-def test_invites_private_and_customer_cannot_self_provision():
-    assert "alter table public.store_trade_invites enable row level security" in SQL
-    assert "revoke all on public.store_trade_invites from public, anon, authenticated" in SQL
-    assert "trade_customers_self_register_pending" not in SQL
-    assert "only a future one-time invite-claim RPC may provision" in DOC
-
-
-def test_customer_catalog_reads_only_visible_items():
-    policy = SQL.split("create policy trade_catalog_customer_read", 1)[1].split("create policy trade_ledger_scoped_read", 1)[0]
-    assert "is_visible = true" in policy

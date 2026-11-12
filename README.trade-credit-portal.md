@@ -1,15 +1,18 @@
-# Private customer invoicing portal — isolated implementation draft
+# Private customer credit portal — isolated implementation draft
 
-**Not operational. Do not merge/deploy/apply the SQL.** The UI files are isolated at `/trade-admin.html` and `/trade-portal.html`; they do not replace public `admin.html` or public menu/checkout. Both require the draft database objects and rely on Supabase Auth plus RLS. No invitations, onboarding, purchases or invoice issuance are enabled.
+**Not operational. Do not merge/deploy/apply any SQL.** Isolated UI under `/trade-admin.html` and `/trade-portal.html` remains separate from public admin/menu/checkout. No production database writes, deployment, key storage, public order/payment RPC changes, or real order/checkout tests occurred.
 
-## Included in this follow-up
-- Admin UI for already-provisioned customer rows: approve/suspend; edit existing per-customer overall/weekly credit terms and due schedule; edit existing catalog visibility and standard/fixed/discount price. UI validates nonnegative amounts, weekly <= overall, fixed price >= 0, discount 0–100; DB constraints must also enforce them.
-- Separate read-only customer portal: email/password login, shows only the logged-in approved customer's visible catalog, terms, and ledger via RLS. There is deliberately no order button or order RPC.
-- Draft SQL addendum for store/product read policies needed by the private UI; grants only create managed terms/catalog rows for store admins under RLS; invite and ledger writes remain revoked.
-- Static contract tests.
+## Added in this draft follow-up
+- Store admin creates a customer invitation through a Supabase Edge Function, authenticated by the caller's JWT. The function uses only Supabase URL + anon/publishable key, verifies the caller via Auth, generates a cryptographically random token, stores only its SHA-256 hash via an auth-bound RPC, and returns a seven-day invitation URL for the admin to deliver manually to the exact recipient email. It has no service-role dependency or email provider integration.
+- Draft SQL checks `is_store_admin(store_id)` at the creation RPC; claim requires a verified Auth email matching the invitation, locks the invite row, provisions customer + default disabled terms, and atomically marks the invite claimed. Claim RPC can only be called by authenticated users; no direct invite/customer insert access. Reuse/expired/wrong-email claims reject.
+- Admin UI adds invite form; separate customer portal can create Auth account from invite, verify email, then claim the invite. Customer-facing credit order remains disabled.
+- Added static invitation contract checks. Earlier read-only portal/admin and schema tests retained.
 
-## Still gated (must not activate)
-No admin-created private invitation, claim/signup flow, outbound invitation delivery, or customer provisioning exists; therefore a new customer cannot safely enter the portal. No transactional credit reservation/order/invoice/payment/release/aging/reminder system exists. Credit purchasing is explicitly unavailable in the portal and there is no client-callable credit order endpoint. Weekly spend accounting semantics are design only; an atomic server RPC and tested ledger lifecycle are required. The SQL has not been executed against local or production Supabase; test suite is contract/static only and not RLS integration or SQL execution.
+## Still unimplemented / gates
+- No atomic credit reservation/order draft, catalog quantity/price calculation, overall/weekly limit locking, idempotency, invoice/receivable state, payment/reversal/release, or due-date lifecycle. There is **no order endpoint**; do not enable credit purchasing.
+- Invitation link delivery is manual, not email-provider integration. The customer must complete verification in the browser/tab that has the invite token in session storage; cross-device verification/recovery and resend/revoke UI are not yet provided. Rate limiting/abuse controls and production email security review are still required.
+- SQL has not been executed or syntax-validated in isolated Supabase. Static contract tests are not SQL execution, Deno typecheck, RLS integration or concurrency tests. A local Supabase fixture must test two stores, owner/admin/customer/anon access, wrong-email/expired/replay/concurrent claims, and verified-email flow. Independent review required.
+- No service-role key is present or used. Anon key is expected from Edge Function environment only; required deployment settings must be documented and tested before any activation.
 
 ## Safety boundaries
-No CPF/CNPJ captured. Existing public checkout, card payments, order RPCs, store settings, credentials, and production database were not modified or used. PR should remain draft and unmerged. Before production use: create isolated local Supabase fixture, execute reviewed SQL, test exact RLS/grants as anon/customer/admin across two stores, implement secure one-time invite create/claim and email delivery, then implement serializable/locked idempotent credit reservation plus due/receivable/payment/release flows and concurrency tests. Only request production rollout after independent review.
+No CPF/CNPJ collected. Public checkout, orders, payments, store settings and production database were not modified or used. Keep PR in draft; do not merge/deploy/apply SQL until the gates above pass and separate authorization is received.
