@@ -1,6 +1,7 @@
 -- DRAFT / isolated-lab only. Add after server gate 076.
 -- Keep the credit-only eligibility marker aligned with products.sale_type where
--- that column exists. Unknown values remain ineligible; public checkout unchanged.
+-- that column exists. Unknown/null values remain ineligible; public checkout is
+-- not changed by this migration.
 alter table public.products
   add column if not exists trade_sale_type text
     check (trade_sale_type is null or trade_sale_type in ('unit','weight'));
@@ -18,11 +19,20 @@ returns trigger
 language plpgsql
 set search_path = ''
 as $$
-declare v_sale_type text;
+declare
+  v_row jsonb;
+  v_sale_type text;
 begin
-  v_sale_type := to_jsonb(new)->>'sale_type';
-  if v_sale_type is not null then
-    new.trade_sale_type := case when v_sale_type in ('unit','weight') then v_sale_type else null end;
+  v_row := to_jsonb(new);
+  if v_row ? 'sale_type' then
+    v_sale_type := v_row->>'sale_type';
+    new.trade_sale_type := case
+      when v_sale_type in ('unit','weight') then v_sale_type
+      else null
+    end;
+  else
+    -- Legacy lab schema without canonical sale_type must fail closed.
+    new.trade_sale_type := null;
   end if;
   return new;
 end;

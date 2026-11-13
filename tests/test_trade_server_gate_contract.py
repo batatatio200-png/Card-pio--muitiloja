@@ -24,4 +24,8 @@ class GateContract(unittest.TestCase):
   self.assertIn("sale_type in ('unit','weight')",compat)
   self.assertIn('else null',compat)
   self.assertIn('trade_sale_type',compat)
+  sync=compat.split('create or replace function public.trade_sync_sale_type_marker',1)[1].split('$$;',1)[0]
+  self.assertIn("if v_row ? 'sale_type'",sync)
+  self.assertIn("new.trade_sale_type := case",sync)
+  self.assertIn("else null",sync)
 if __name__=='__main__':unittest.main()
