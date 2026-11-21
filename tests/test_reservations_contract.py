@@ -71,6 +71,10 @@ class ReservationsContractTests(unittest.TestCase):
         self.assertIn('30 minutes', fn)
         self.assertIn('set_store_table_reservation_status', ADMIN)
 
+    def test_admin_displays_slot_times_in_store_timezone(self):
+        self.assertIn("timeZone:el('timezone').value||'America/Sao_Paulo'", ADMIN)
+        self.assertIn('timeLabel(r.slot_end)', ADMIN)
+
     def test_customer_form_and_admin_map_are_real_rpc_integrations(self):
         for field in ['id="day"', 'id="party"', 'id="slot"', 'id="name"', 'id="phone"', 'id="notes"']:
             self.assertIn(field, PUBLIC)
