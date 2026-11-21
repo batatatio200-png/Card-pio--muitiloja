@@ -4,7 +4,7 @@
 
 This change adds a real Supabase-backed reservation request flow to the multi-store app. A customer chooses a local date, party size, server-returned available time, name, telephone and optional note; the server rechecks the request and stores it as `pending`. The store dashboard shows a table-card map, each table's existing service occupancy and reservation schedule, capacity, requests, contact details, and merchant actions to confirm, decline, or mark arrival. The storefront link is shown only when a store has explicitly enabled reservations.
 
-It is **not** a generic mockup. The two HTML pages call the migration's RPCs and use the connected Supabase project. The migration remains a reviewed draft in this PR and is **not applied**. Until the user separately approves this exact migration for a controlled test and it is applied to the test/production project as appropriate, the new data/RPCs do not exist and the customer link will stay hidden (or the admin page will show a backend error).
+It is **not** a generic mockup. The two HTML pages call the migration's RPCs and use the connected Supabase project. The migration remains a reviewed draft in this PR; after the user's explicit authorization, it was applied **only to the isolated Supabase test project** `ejsiymcevzdxeefptvmq` (test migration records `table_reservations_stage1_test` and `table_reservations_actor_fk_indexes_test`). Production project `ghwzufzxshigdglyqksj` was not touched. Reservations remain off by default and no schedule/settings rows were seeded.
 
 ## Defaults / opt-in
 
