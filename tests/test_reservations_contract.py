@@ -21,6 +21,10 @@ class ReservationsContractTests(unittest.TestCase):
         self.assertNotRegex(SQL, r'insert\s+into\s+public\.store_reservation_hours\s*\([^;]*values\s*\([^;]*true')
         self.assertIn('DRAFT ONLY — do not apply', SQL)
 
+    def test_reservation_actor_foreign_keys_are_indexed(self):
+        for index_name in ['store_reservation_settings_updated_by_idx', 'store_reservation_hours_updated_by_idx', 'store_table_reservations_handled_by_idx']:
+            self.assertIn(f'create index if not exists {index_name}', SQL)
+
     def test_private_contact_data_and_admin_rls(self):
         self.assertIn('customer_name text not null', SQL)
         self.assertIn('customer_phone text not null', SQL)

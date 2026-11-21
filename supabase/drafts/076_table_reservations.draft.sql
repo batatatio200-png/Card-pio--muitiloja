@@ -65,6 +65,13 @@ create index if not exists store_table_reservations_lookup_idx
 create index if not exists store_table_reservations_table_time_idx
   on public.store_table_reservations(store_id, table_id, slot_start, slot_end)
   where status in ('pending','confirmed','arrived');
+-- Cover the nullable actor foreign keys as well as the reservation lookup paths.
+create index if not exists store_reservation_settings_updated_by_idx
+  on public.store_reservation_settings(updated_by);
+create index if not exists store_reservation_hours_updated_by_idx
+  on public.store_reservation_hours(updated_by);
+create index if not exists store_table_reservations_handled_by_idx
+  on public.store_table_reservations(handled_by);
 
 alter table public.store_reservation_settings enable row level security;
 alter table public.store_reservation_hours enable row level security;
