@@ -518,7 +518,33 @@ revoke all on function public.set_store_table_reservation_status(uuid,text) from
 grant execute on function public.set_store_table_reservation_status(uuid,text) to authenticated;
 
 -- The existing orders trigger still owns physical table status and payment release.
+-- Acquire the per-store lock BEFORE orders_validate_service_mode can lock/update a
+-- table row; otherwise reservation creation (lock, then table row) and an order
+-- insert (table row, then lock) could deadlock. Trigger names determine execution
+-- order for same-event, same-timing triggers, so this aa_ trigger precedes the
+-- existing orders_validate_service_mode trigger.
+create or replace function public.lock_order_store_for_table_reservation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if new.fulfillment = 'table' and new.store_id is not null then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.store_id::text,0));
+  end if;
+  return new;
+end;
+$fn$;
+revoke all on function public.lock_order_store_for_table_reservation() from public, anon, authenticated;
+drop trigger if exists aa_orders_reservation_store_lock on public.orders;
+create trigger aa_orders_reservation_store_lock
+before insert on public.orders
+for each row execute function public.lock_order_store_for_table_reservation();
+
 -- This guard runs after orders_validate_service_mode has resolved table_id/status.
+-- It takes the same transaction lock before checking reservations (the earlier
+-- trigger holds it already, making the repeated acquisition transaction-safe).
 -- It only blocks new dine-in orders that would overlap a pending/confirmed booking;
 -- an arrived booking can proceed through the existing order flow unchanged.
 create or replace function public.guard_order_against_table_reservation()
@@ -530,7 +556,8 @@ as $fn$
 declare
   v_duration integer;
 begin
-  if new.fulfillment <> 'table' or new.table_id is null then return new; end if;
+  if new.fulfillment is distinct from 'table' or new.table_id is null then return new; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.store_id::text,0));
   select coalesce(s.duration_minutes,90) into v_duration
   from public.store_reservation_settings s where s.store_id=new.store_id;
   if exists (

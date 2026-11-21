@@ -51,6 +51,17 @@ class ReservationsContractTests(unittest.TestCase):
         self.assertIn("r.status in ('pending','confirmed')", SQL)
         self.assertIn('an arrived booking can proceed through the existing order flow unchanged', SQL)
 
+    def test_order_and_reservation_share_store_lock_without_lock_order_deadlock(self):
+        lock_expr = 'pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.store_id::text,0))'
+        early_lock_fn = SQL.split('create or replace function public.lock_order_store_for_table_reservation', 1)[1].split('$fn$;', 1)[0]
+        guard_fn = SQL.split('create or replace function public.guard_order_against_table_reservation', 1)[1].split('$fn$;', 1)[0]
+        reservation_fn = SQL.split('create or replace function public.create_public_table_reservation', 1)[1].split('$fn$;', 1)[0]
+        self.assertIn(lock_expr, early_lock_fn)
+        self.assertIn(lock_expr, guard_fn)
+        self.assertIn('pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_store_id::text,0))', reservation_fn)
+        self.assertLess(SQL.index('create trigger aa_orders_reservation_store_lock'), SQL.index('create trigger zz_orders_reservation_conflict_guard'))
+        self.assertIn('BEFORE orders_validate_service_mode can lock/update a', SQL)
+
     def test_transitions_are_merchant_only_and_limited(self):
         fn = SQL.split('create or replace function public.set_store_table_reservation_status',1)[1].split('$fn$;',1)[0]
         self.assertIn('public.is_store_admin(v_store_id)', fn)
