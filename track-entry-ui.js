@@ -55,7 +55,7 @@
     let orderPartners = [];
     try { if (typeof partners !== 'undefined' && Array.isArray(partners)) orderPartners = partners; } catch (_) {}
     const combined = [...platformOffers,
-      ...orderPartners.filter(card => card && card.is_active === true).map(card => ({ ...card, kind: 'partnership' }))];
+      ...orderPartners.filter(card => card && card.is_active !== false).map(card => ({ ...card, kind: 'partnership', is_active: true }))];
     const normalized = window.OfferCarousel.uniqueActiveCards(combined);
     const key = JSON.stringify(normalized.map(card => [card.id, card.title, card.description, card.link_url, card.image_path || card.image_url, card.platform_banner]));
     if (key !== renderedKey) { renderedKey = key; window.OfferCarousel.mount(rail, normalized); }
