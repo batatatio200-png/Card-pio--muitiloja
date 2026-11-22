@@ -13,7 +13,7 @@
 - `partner-guide-test-config.js` contém uma configuração pública isolada apontando exclusivamente ao projeto de teste `ejsiymcevzdxeefptvmq` (`https://ejsiymcevzdxeefptvmq.supabase.co`). Não importa, copia ou altera `config.js` nem o projeto de produção `ghwzufzxshigdglyqksj`.
 - `supabase/drafts/078_partner_guide_context_api.draft.sql` estende o perfil opt-in de 077 com contextos do QR, campos de curadoria reservados ao Painel Mestre e RPCs públicas de leitura com projeção limitada. A ficha é visível apenas quando ativa e a loja está aprovada/publicada; a tabela não pode ser lida anonimamente. A função de leitura de destaque não significa que ocorreu um pedido.
 - No projeto de teste existe apenas uma ficha sintética para a loja `Reserva Demo — Ambiente isolado`; não há perfil real de parceiro, cliente, catálogo ativo, link de catálogo, imagem ou contato. `catalog_url` e capa estão nulos. A loja existente não foi modificada.
-- API pública testada com sucesso para localidade, categoria, capacidade, orçamento e contexto; contexto não listado retorna vazio; RPC de destaque retorna vazio enquanto não há seleção autorizada de Painel Mestre. Leitura anônima direta da tabela foi negada.
+- API pública testada com sucesso para localidade, categoria, capacidade, orçamento e contexto; contexto não listado retorna vazio. Desativei temporariamente apenas a ficha sintética e confirmei resposta vazia, depois restaurei o opt-in; a loja sintética permaneceu intacta. RPC de destaque retorna vazio enquanto não há seleção autorizada de Painel Mestre. Leitura anônima direta da tabela e chamada anônima ao predicado antigo de elegibilidade foram negadas.
 
 ## Segurança e limites
 
