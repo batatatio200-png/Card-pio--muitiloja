@@ -160,8 +160,8 @@
 .origin-order-number { color: #ffc247; font-size: 11px; font-weight: 900; }
 .origin-order-status { color: #fff1d9; font-size: 12px; font-weight: 800; }
 #homeView, #partnerView, #menuView { scroll-margin-top: 155px; }
-.home-brand { display: none !important; }
-#partnerFeatureArea { display: none !important; }
+html.origin-ui-active .home-brand { display: none !important; }
+html.origin-ui-active #partnerFeatureArea { display: none !important; }
 
 .tracking-origin {
   width: auto;

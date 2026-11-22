@@ -114,6 +114,7 @@
     });
     rail.append(label, cards, directoryButton);
     header.append(rail);
+    document.documentElement.classList.add('origin-ui-active');
 
     const cardsSource = typeof storefrontCards !== 'undefined' && Array.isArray(storefrontCards) ? storefrontCards : [];
     const deduped = removeDuplicateStorePartners(cardsSource);

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acompanhar pedido — teste</title><link rel="stylesheet" href="../origin-ui.css">
+<style>body{margin:0;background:#11100f;color:#fff;font:16px Arial,sans-serif}.box{width:min(760px,92%);margin:5vh auto;padding:23px;background:#1c1a18;border:1px solid #49331d;border-radius:16px;min-height:1500px}.brand{font-weight:900}.muted{color:#c5bbb0}.status{font-size:24px;color:#ffbf48}.detail{padding:12px;background:#141210;border-radius:9px;margin:10px 0}.thanks{margin-top:22px;padding:18px;border:1px solid #49331d;border-radius:15px;background:#171412}.thanks h2{color:#ffc247}.test-banner{padding:9px;border:1px solid #bd8d36;border-radius:8px;color:#ffe5ad;text-align:center;font-size:12px}</style></head>
+<body><main class="box"><p class="test-banner">PRÉVIA DE TESTE — pedido #42 e parceiros fictícios; nenhum pedido ou pagamento real.</p><div class="brand">CARDÁPIO MULTILOJA</div><h1>Acompanhar pedido</h1><div id="message" class="status">Pedido recebido</div><div id="details" class="detail"><p>Loja: Tio Batata</p><p>Pedido: #42</p><p>Recebimento: Mesa 7</p><p>Pagamento: Pendente</p></div><section id="thanks" class="thanks"><h2>Obrigado pelo seu pedido!</h2><p>Este texto comprido de confirmação pode ser rolado para testar se o cabeçalho com loja, número/status e faixa de parceiros permanece visível durante toda a página. Não há cobrança ou pedido real neste teste.</p><h2>Parceiros</h2><div id="partnerImageCarousel"></div><div id="partnerHero"></div><div class="partner-controls"></div><button id="directoryToggle">Conheça</button><div id="partnerDirectory"></div></section><p class="muted">Não compartilhe o link de rastreio.</p><div style="height:1100px;padding:20px 0">Conteúdo rolável de confirmação do pedido (mock).</div></main>
+<script>
+  let partners=[
+    {title:'Parceiro da loja (mock)',description:'Card fictício.',image_path:null,link_url:'https://example.com/parceiro',sort_order:1},
+    {title:'Duplicado (deve ser removido)',image_path:null,link_url:'https://example.com/parceiro',sort_order:2}
+  ];
+  const sb={from(){return{select(){return this},eq(){return this},order(){return this},then(resolve){resolve({data:[{id:'banner-1',title:'Oferta central (mock)',image_url:null,link_url:'https://example.com/oferta',is_active:true,sort_order:1}],error:null})}}}};
+</script>
+<script src="../track-entry-ui.js"></script>
+</body></html>

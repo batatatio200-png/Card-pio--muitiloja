@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tio Batata — Cardápio</title><link rel="stylesheet" href="../origin-ui.css">
+  <style>
+    body{margin:0;background:#100e0d;color:#fff;font:16px Arial,sans-serif}.wrap{width:min(1050px,94%);margin:auto}.header{text-align:center;padding:24px 0 12px}.logo{display:none}.tag{display:inline-block}.home-view{min-height:1800px;padding:14px 0}.home-heading{padding:30px 0}.home-heading-top{display:flex;justify-content:space-between}.open-pill{background:#173a28;padding:8px;border-radius:20px}.home-brand{display:flex;gap:10px}.home-logo{width:40px;height:40px}.feature-area{height:250px;background:#633b16;border-radius:20px;padding:20px}.partner-view,.menu-view{min-height:1200px}.hidden{display:none!important}.message{padding:12px;background:#211b17}
+    .test-banner{margin:12px auto;padding:9px;border:1px solid #bd8d36;border-radius:8px;color:#ffe5ad;text-align:center;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="test-banner">PRÉVIA DE TESTE — dados fictícios; nenhuma consulta ao Supabase, pedido ou pagamento.</div>
+  <header class="wrap header"><img id="logo" class="logo" alt="Logo da loja"><div id="wordmark" class="wordmark"><span>Meu</span>Tio Batata</div><div class="tag">Cardápio digital</div><img id="banner" class="banner" alt="Banner da loja"></header>
+  <main class="wrap">
+    <section id="homeView" class="home-view">
+      <div class="home-heading"><div class="home-heading-top"><div class="home-brand"><img id="homeLogo" class="home-logo" alt="Logo da loja"><div><span class="eyebrow">BEM-VINDO À</span><h1 id="homeTitle">Tio Batata</h1></div></div><span class="open-pill" id="storeStatus">● Aberto</span></div><p>Entrada de teste: loja <strong>tio-batata</strong>, QR de mesa <strong>7</strong>. Role a página: origem e parceiros devem continuar visíveis.</p></div>
+      <section class="feature-area">Conteúdo longo da vitrine e do cardápio (mock)</section>
+      <section id="partnerFeatureArea" class="hidden"></section>
+      <button id="showPartners" type="button">Ver parceiros (mock)</button><button id="showMenu" type="button">Ver cardápio (mock)</button>
+      <div style="height:1300px;padding:20px 0">Conteúdo rolável de teste. O cabeçalho sticky e a faixa de parceiros devem permanecer visíveis sem cobrir este conteúdo.</div>
+    </section>
+    <section id="partnerView" class="hidden"><h2>Parceiros do teste</h2></section><section id="menuView" class="hidden"></section>
+  </main>
+  <script>
+    let store={id:'fixture-store',name:'Tio Batata',logo_path:null};
+    let storefrontCards=[
+      {id:'partner-1',kind:'partnership',title:'Parceiro de teste',description:'Cartão fictício para validar o link.',image_path:null,link_url:'https://example.com/parceiro',is_active:true},
+      {id:'partner-duplicate',kind:'partnership',title:'Duplicado (deve ser removido)',image_path:null,link_url:'https://example.com/parceiro',is_active:true},
+      {id:'offer-1',kind:'promotion',platform_banner:true,title:'Oferta central de teste',image_path:null,link_url:'https://example.com/oferta',is_active:true}
+    ];
+    document.getElementById('homeTitle').textContent=store.name;
+    document.getElementById('storeStatus').textContent='● Aberto';
+    document.getElementById('showPartners').addEventListener('click',()=>{document.getElementById('homeView').classList.add('hidden');document.getElementById('partnerView').classList.remove('hidden');document.getElementById('partnerView').scrollIntoView()});
+  </script>
+  <script src="../web-entry-ui.js"></script>
+</body>
+</html>
