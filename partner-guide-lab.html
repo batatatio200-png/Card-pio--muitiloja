@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Guia de parceiros — protótipo privado</title>
+  <style>
+    :root{color-scheme:dark;--bg:#11110f;--panel:#1c1b18;--line:#35332e;--text:#f7f2e9;--muted:#b6afa2;--accent:#f2a93b;--green:#b8dd9a}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#342717 0,transparent 45%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    .wrap{width:min(1120px,calc(100% - 32px));margin:auto}.top{padding:26px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}.mark{font-weight:800;letter-spacing:.02em}.badge{border:1px solid #80623b;color:#ffd99a;border-radius:999px;padding:5px 10px;font-size:12px;white-space:nowrap}
+    h1{font-size:clamp(30px,6vw,54px);line-height:1.05;margin:12px 0}.lead{color:var(--muted);max-width:740px;margin:0}.hero{padding:36px 0 25px}.eyebrow{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+    .notice{border:1px solid #79613a;background:#281f13;color:#ffe0a7;border-radius:12px;padding:13px 15px;margin:14px 0 25px;font-size:14px}.filters{display:grid;grid-template-columns:1.3fr 1.25fr .9fr .9fr auto;align-items:end;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px}
+    label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:0 0 6px}input,select,button{font:inherit}input,select{width:100%;min-height:44px;background:#11110f;color:var(--text);border:1px solid #4b4942;border-radius:9px;padding:9px 11px}input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid #f2a93b;outline-offset:2px}.reset{min-height:44px;background:transparent;border:1px solid #68645b;border-radius:9px;color:var(--text);padding:9px 13px;cursor:pointer}.results{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px;margin:14px 2px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}.cover{height:144px;display:grid;place-items:center;background:linear-gradient(135deg,#574124,#211c15);font-size:42px}.card:nth-child(3n+2) .cover{background:linear-gradient(135deg,#265047,#172923)}.card:nth-child(3n) .cover{background:linear-gradient(135deg,#453b67,#201d2d)}.card-body{padding:16px;display:flex;flex-direction:column;flex:1}.type{color:var(--green);font-size:12px;font-weight:800}.card h2{font-size:20px;line-height:1.2;margin:7px 0}.card p{color:var(--muted);font-size:14px;margin:0 0 12px}.meta{display:grid;gap:5px;color:#e6e0d5;font-size:13px;margin:auto 0 15px}.price{font-size:15px;font-weight:800}.button{border:0;background:var(--accent);color:#211606;border-radius:9px;padding:11px 13px;font-weight:800;cursor:pointer}.empty{grid-column:1/-1;padding:30px;text-align:center;border:1px dashed #615c51;border-radius:14px;color:var(--muted)}.foot{color:var(--muted);font-size:13px;padding:24px 0 50px}.dialog-backdrop{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:20px;z-index:5}.dialog{max-width:460px;width:100%;background:#1c1b18;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 20px 60px #0009}.dialog h2{margin-top:0}.dialog p{color:var(--muted)}.dialog-actions{display:flex;justify-content:flex-end}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:850px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){.wrap{width:min(100% - 22px,520px)}.filters{grid-template-columns:1fr 1fr;gap:10px;padding:12px}.filters .wide{grid-column:1/-1}.grid{grid-template-columns:1fr}.cover{height:125px}.hero{padding:27px 0 17px}.top{padding-top:17px}}
+  </style>
+</head>
+<body>
+  <header class="wrap top"><div class="mark">GUIA DE PARCEIROS</div><span class="badge">Protótipo privado • dados fictícios</span></header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="page-title"><span class="eyebrow">Descubra opções perto de você</span><h1 id="page-title">Encontre parceiros para o seu passeio</h1><p class="lead">Uma ideia de guia central para reunir hospedagem, camping, barracas, beleza e lazer em um só lugar.</p></section>
+    <p class="notice"><strong>Prévia demonstrativa:</strong> todos os parceiros e valores abaixo são fictícios. Esta tela ainda não consulta lojas, catálogos ou disponibilidade reais, não faz reservas e não envia pedidos.</p>
+    <section aria-label="Filtros do guia">
+      <div class="filters">
+        <div class="wide"><label for="where">Cidade ou bairro</label><input id="where" type="search" placeholder="Ex.: Centro" autocomplete="off"></div>
+        <div><label for="category">Tipo de parceiro</label><select id="category"><option value="">Todos os tipos</option><option value="hospedagem">Hospedagem</option><option value="camping">Camping</option><option value="barraca">Barraca de praia</option><option value="beleza">Beleza</option><option value="lazer">Lazer</option><option value="mesa">Aluguel de mesa</option></select></div>
+        <div><label for="capacity">Pessoas no grupo</label><input id="capacity" type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="Qualquer grupo"></div>
+        <div><label for="budget">Até quanto (R$)</label><input id="budget" type="number" min="0" step="10" inputmode="decimal" placeholder="Sem limite"></div>
+        <button class="reset" id="clear" type="button">Limpar filtros</button>
+      </div>
+      <p class="foot" style="padding:2px 2px 0;margin:0">Datas e horários ainda não são filtrados: dependem de cadastro e disponibilidade reais, que serão uma etapa posterior.</p>
+    </section>
+    <div class="results"><span id="count" aria-live="polite">Carregando exemplos…</span><span>Valores ilustrativos</span></div>
+    <section id="cards" class="grid" aria-label="Parceiros de demonstração"></section>
+    <p class="foot">Nesta fase, o guia e os filtros visuais são demonstrativos. As fichas reais deverão apontar para o catálogo de cada parceiro, sem alterar os cartões promocionais atuais da loja.</p>
+  </main>
+  <div id="dialogRoot"></div>
+  <script>
+    // Fixture local desta página de laboratório; não é enviada nem gravada em qualquer serviço.
+    const examples = [
+      {name:'Pousada Horizonte (exemplo)',category:'hospedagem',label:'Hospedagem',city:'Bertioga',neighborhood:'Centro',capacity:4,min:280,max:520,icon:'⌂',description:'Exemplo fictício de hospedagem para pequenos grupos.'},
+      {name:'Camping da Mata (exemplo)',category:'camping',label:'Camping',city:'Bertioga',neighborhood:'Boraceia',capacity:8,min:45,max:90,icon:'⌁',description:'Exemplo fictício de área de camping com estrutura básica.'},
+      {name:'Barraca Sol & Mar (exemplo)',category:'barraca',label:'Barraca de praia',city:'Bertioga',neighborhood:'Centro',capacity:6,min:80,max:160,icon:'☂',description:'Exemplo fictício de locação de barraca para um grupo.'},
+      {name:'Studio Brisa (exemplo)',category:'beleza',label:'Beleza',city:'Bertioga',neighborhood:'Indaiá',capacity:2,min:70,max:180,icon:'✿',description:'Exemplo fictício de serviços de beleza.'},
+      {name:'Passeio Trilha Azul (exemplo)',category:'lazer',label:'Lazer',city:'Bertioga',neighborhood:'Guaratuba',capacity:10,min:60,max:140,icon:'↗',description:'Exemplo fictício de atividade de lazer em grupo.'},
+      {name:'Mesas da Orla (exemplo)',category:'mesa',label:'Aluguel de mesa',city:'Bertioga',neighborhood:'Centro',capacity:12,min:50,max:120,icon:'▤',description:'Exemplo fictício de locação de mesas para grupo.'}
+    ];
+    const $ = id => document.getElementById(id);
+    const norm = value => String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
+    function render(){
+      const query=norm($('where').value), category=$('category').value, group=Number($('capacity').value)||0, budget=Number($('budget').value)||0;
+      const shown=examples.filter(x=>(!query||norm(x.city+' '+x.neighborhood).includes(query))&&(!category||x.category===category)&&(!group||x.capacity>=group)&&(!budget||x.min<=budget));
+      $('count').textContent=`${shown.length} ${shown.length===1?'exemplo encontrado':'exemplos encontrados'}`;
+      const root=$('cards'); root.replaceChildren();
+      if(!shown.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='Nenhum exemplo combina com esses filtros. Tente ajustar a busca.';root.append(empty);return}
+      shown.forEach(x=>{const article=document.createElement('article');article.className='card';const cover=document.createElement('div');cover.className='cover';cover.setAttribute('aria-hidden','true');cover.textContent=x.icon;const body=document.createElement('div');body.className='card-body';const type=document.createElement('span');type.className='type';type.textContent=x.label+' · exemplo';const title=document.createElement('h2');title.textContent=x.name;const desc=document.createElement('p');desc.textContent=x.description;const meta=document.createElement('div');meta.className='meta';const place=document.createElement('span');place.textContent=x.neighborhood+', '+x.city;const cap=document.createElement('span');cap.textContent='Capacidade ilustrativa: até '+x.capacity+' pessoas';const price=document.createElement('span');price.className='price';price.textContent=`Faixa ilustrativa: R$ ${x.min} a R$ ${x.max}`;meta.append(place,cap,price);const button=document.createElement('button');button.type='button';button.className='button';button.textContent='Ver ficha de demonstração';button.onclick=()=>openDemo(x);body.append(type,title,desc,meta,button);article.append(cover,body);root.append(article)});
+    }
+    function openDemo(x){const root=$('dialogRoot'),back=document.createElement('div');back.className='dialog-backdrop';back.setAttribute('role','presentation');const dialog=document.createElement('section');dialog.className='dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','demo-title');const title=document.createElement('h2');title.id='demo-title';title.textContent=x.name;const p=document.createElement('p');p.textContent='Esta ficha é somente um exemplo visual. O cadastro real, o catálogo do parceiro e a consulta de disponibilidade ainda não estão conectados.';const actions=document.createElement('div');actions.className='dialog-actions';const close=document.createElement('button');close.type='button';close.className='button';close.textContent='Fechar';close.onclick=()=>root.replaceChildren();actions.append(close);dialog.append(title,p,actions);back.append(dialog);back.addEventListener('click',e=>{if(e.target===back)root.replaceChildren()});root.replaceChildren(back);close.focus()}
+    ['where','category','capacity','budget'].forEach(id=>$(id).addEventListener(id==='where'?'input':'change',render));
+    $('clear').addEventListener('click',()=>{$('where').value='';$('category').value='';$('capacity').value='';$('budget').value='';render();$('where').focus()});
+    render();
+  </script>
+</body>
+</html>
