@@ -8,7 +8,7 @@ let partners=[
 {title:'Parceiro inativo',link_url:'https://example.com/inativo',is_active:false}
 ];
 const sb={from(){return{select(){return this},eq(){return this},order(){return this},then(resolve){resolve({data:[{id:'banner-1',title:'Oferta central (fixture)',description:'Banner central mock.',image_url:null,link_url:'https://example.com/oferta',is_active:true,sort_order:1}],error:null})}}}};
-</script><script src="../track-entry-ui.js?rev=4"></script><script>
+</script><script src="../track-entry-ui.js?rev=5"></script><script>
 (async()=>{const results=document.getElementById('results'),checks=[];const assert=(n,ok)=>checks.push({name:n,ok});
 for(let i=0;i<100&&!window.OfferCarousel;i++)await new Promise(r=>setTimeout(r,50));
 for(let i=0;i<100&&!document.querySelector('#trackingPartnerBar .hero-card');i++)await new Promise(r=>setTimeout(r,50));
