@@ -22,12 +22,12 @@ const rail=document.getElementById('originPartnerBar'); const card=rail&&rail.qu
 assert('Título/origem da loja acima do painel',!!document.getElementById('originStoreName')&&document.getElementById('originStoreName').textContent==='Tio Batata');
 assert('Painel ativo e um único cartão visível',!!card&&!rail.classList.contains('hidden')&&rail.querySelectorAll('.hero-card').length===1);
 assert('Duplicata e criativo inativo removidos',rail&&rail.querySelectorAll('.hero-card').length===1&&window.OfferCarousel.uniqueActiveCards(storefrontCards).length===2);
-assert('Destino correto do cartão inicial',card&&card.href==='https://example.com/parceiro/');
+assert('Destino correto do cartão inicial',card&&card.href===new URL('https://example.com/parceiro').href);
 const next=rail&&rail.querySelector('.hero-arrow.next'); next&&next.click(); await new Promise(r=>setTimeout(r,100));
-let changed=rail&&rail.querySelector('.hero-card'); assert('Seta manual troca cartão e mantém destino',changed&&changed.href==='https://example.com/oferta/');
+let changed=rail&&rail.querySelector('.hero-card'); assert('Seta manual troca cartão e mantém destino',changed&&changed.href===new URL('https://example.com/oferta').href);
 const prev=rail&&rail.querySelector('.hero-arrow.prev'); prev&&prev.focus(); assert('Seta acessível por foco de teclado',document.activeElement===prev&&!!prev.getAttribute('aria-label')); prev&&prev.click(); await new Promise(r=>setTimeout(r,100));
-assert('Seta anterior retorna ao destino correto',rail.querySelector('.hero-card').href==='https://example.com/parceiro/');
-await new Promise(r=>setTimeout(r,6200)); assert('Rotação automática muda o cartão',rail.querySelector('.hero-card').href==='https://example.com/oferta/');
+assert('Seta anterior retorna ao destino correto',rail.querySelector('.hero-card').href===new URL('https://example.com/parceiro').href);
+await new Promise(r=>setTimeout(r,6200)); assert('Rotação automática muda o cartão',rail.querySelector('.hero-card').href===new URL('https://example.com/oferta').href);
 const scratch=document.createElement('section'); scratch.className='sticky-partner-bar';document.body.append(scratch);window.OfferCarousel.mount(scratch,[]);assert('Estado vazio fica oculto',scratch.classList.contains('hidden')&&!scratch.firstChild);scratch.remove();
 window.scrollTo(0,700);await new Promise(r=>setTimeout(r,150));assert('Cabeçalho + carrossel sticky durante scroll',Math.abs(document.getElementById('originHeader').getBoundingClientRect().top)<2);
 const failures=checks.filter(x=>!x.ok);results.innerHTML='<b>'+ (failures.length?'FALHOU':'PASSOU') +'</b><br>'+checks.map(x=>'<span class="'+(x.ok?'pass':'fail')+'">'+(x.ok?'✓ ':'✗ ')+x.name+'</span>').join('<br>');
