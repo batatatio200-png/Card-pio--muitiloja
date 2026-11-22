@@ -20,6 +20,12 @@ assert len(guide(p_group_size=8))==1 and guide(p_group_size=9)==[]
 assert guide(p_max_price=49)==[] and len(guide(p_max_price=50))==1
 assert len(guide(p_context='table'))==1 and guide(p_context='lodging')==[]
 assert call('get_featured_partner_for_entry',{'p_context':'table'})==(200,[])
+# The obsolete predicate is not an anonymous store-status oracle.
+try:
+    call('is_partner_store_public',{'p_store_id':'32dcb4aa-6198-415c-87d8-9007939330ef'})
+    raise AssertionError('obsolete predicate unexpectedly executable by anon')
+except HTTPError as e:
+    assert e.code in (401,403,404), (e.code,e.read().decode())
 # The anonymous client must use the allowlisted RPC and may not read the profile table directly.
 req=Request(URL+'/rest/v1/partner_profiles?select=*',headers={'apikey':KEY,'Authorization':'Bearer '+KEY})
 try:

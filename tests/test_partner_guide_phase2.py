@@ -19,6 +19,8 @@ assert all(x in html for x in ('p_place:$(', 'p_category:$(', 'p_group_size:$(',
 assert "if(!cfg||cfg.PROJECT_REF!=='ejsiymcevzdxeefptvmq'" in html
 assert 'entry_contexts text[]' in sql and 'welcome_featured boolean' in sql
 assert 'public.is_platform_admin()' in sql and 'get_public_partner_guide' in sql and 'get_featured_partner_for_entry' in sql
+assert 'revoke all on function public.is_partner_store_public(uuid) from public, anon, authenticated' in sql
+assert 'revoke select on public.partner_profiles from public, anon' in sql and 'drop policy if exists partner_profiles_public_read' in sql
 assert "pp.is_active is true" in sql and "s.is_published is true" in sql and "s.approval_status = ''approved''" in sql
 assert "btrim(p_context) = any(pp.entry_contexts)" in sql
 assert 'checkout' in docs.lower() and 'não há integração de catálogo' in docs.lower()
