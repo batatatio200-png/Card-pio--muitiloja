@@ -30,3 +30,13 @@ The customer-facing experience should have a separate area for nearby partners b
 ## Out of scope for PR #69
 
 No plan purchase, partner login/panel, partner permissions, proximity search, geolocation, regional distribution, or campaign targeting is implemented or tested by this PR. The current carousel is a UI presentation layer over the existing data sources only.
+
+## Regional campaign targeting and ad-only partner panel (future, not implemented)
+
+- An eligible partner first has an active subscription and explicit platform-owner approval. Neither subscribing nor panel access publishes an ad automatically.
+- The future partner panel is ad-only: its owner may edit only the partner's own image, title, text/offer, and permitted CTA destination. The partner must never edit campaign activation, subscription/approval status, audiences, regions, or placements.
+- The platform owner/master chooses the geographic campaign region and explicitly selects one audience mode: **all eligible stores in that region**, or **only the stores explicitly toggled on**. In targeted mode, stores are opt-in one by one; no implicit expansion to all stores. Enforce the final audience and active/approved state server-side when serving creative, not just in the panel UI.
+- A partner that is already a hosted-catalog member receives an automatic CTA to its own published catalog, derived from a verified partner-to-store identity and published state. It cannot substitute another store's slug. An external partner without a hosted catalog may supply its own validated contact or destination URL (such as HTTPS or WhatsApp).
+- The advertisement carousel is a platform-curated paid/selected placement; the nearby-partner directory is a separate discovery feature with independent rules and data. Nearby results must not alter campaign audience, ordering, or billing.
+- The partner account has no tenant/store ADM, catalog editing, customer, order, payment, other-partner, or platform/Master access. Require server-enforced row/object isolation and negative authorization tests for every forbidden surface before launch.
+- No plan, approval workflow, ad-only panel, targeting controls, location support, hosted-catalog routing, or persistence is built by PR #69. `tests/partner-nearby-demo.html` is a static isolated mock using synthetic data and manual filters only; it must not call geolocation or the production database.

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste isolado — anúncios e parceiros próximos</title>
+<style>
+:root{color-scheme:dark;--bg:#100e0d;--panel:#201a16;--line:#61411f;--gold:#ffc247;--muted:#d8cec2}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:#fff;font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{width:min(1020px,calc(100% - 32px));margin:0 auto}.test-ribbon{padding:8px 12px;background:#4a2600;color:#ffe3aa;text-align:center;font-size:12px;font-weight:800;letter-spacing:.04em}.sticky-ad{position:sticky;top:0;z-index:5;background:#12100ff2;border-bottom:1px solid var(--line);padding:12px 0;backdrop-filter:blur(12px)}.ad-heading{display:flex;align-items:center;gap:9px;margin:0 0 8px;color:#ffe0a5;font-size:13px}.ad-tag,.mock-tag{border:1px solid #956522;border-radius:999px;padding:3px 8px;color:#ffd889;font-size:10px;font-weight:800;white-space:nowrap}.ad-card{min-height:138px;border:1px solid #805724;border-radius:16px;background:linear-gradient(110deg,#5b3515,#24180f 70%);display:flex;align-items:center;justify-content:space-between;gap:15px;padding:20px 22px}.ad-card h1{font-size:clamp(19px,4vw,26px);line-height:1.15;margin:5px 0}.ad-card p{margin:0;color:#e8d6bd;font-size:13px}.ad-controls{display:flex;align-items:center;gap:8px;flex:0 0 auto}.ad-controls button{width:42px;height:42px;border-radius:50%;border:1px solid #b78950;background:#1b1510;color:white;font-size:24px;cursor:pointer}.ad-controls button:focus-visible,.filter:focus-visible,.simulate:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.ad-count{font-size:12px;white-space:nowrap}.content{padding:24px 0 80px}.intro h2{font-size:clamp(22px,5vw,32px);margin:5px 0}.intro p,.section-note{color:var(--muted);margin:0 0 18px}.catalog-placeholder{min-height:270px;padding:20px;border:1px dashed #695844;border-radius:16px;background:#181512}.catalog-placeholder h3{margin:0 0 8px}.catalog-placeholder p{max-width:65ch;color:var(--muted)}.nearby{margin-top:32px;padding:20px;border:1px solid #80602f;border-radius:18px;background:linear-gradient(145deg,#211b17,#151210)}.nearby-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.nearby-head h2{margin:0;font-size:clamp(20px,4.4vw,28px)}.nearby-head p{margin:5px 0 14px;color:var(--muted);font-size:13px}.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}.filter,.simulate{border:1px solid #78552d;border-radius:999px;padding:9px 13px;background:#16120e;color:#fff;font:inherit;font-size:13px;font-weight:750;cursor:pointer}.filter[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#211507}.simulate{border-radius:10px;background:#302216;color:#ffe4b5}.demo-state{min-height:46px;margin:10px 0 14px;padding:10px 12px;border-left:3px solid var(--gold);background:#15120f;color:#f2e2cd;font-size:13px}.partner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.partner-card{min-width:0;display:flex;gap:12px;padding:14px;border:1px solid #ffffff20;border-radius:14px;background:#171411}.partner-avatar{flex:0 0 56px;height:56px;border-radius:12px;display:grid;place-items:center;background:#603a18;color:#ffe0a5;font-size:23px;font-weight:900}.partner-card h3{margin:0 0 3px;font-size:16px;overflow-wrap:anywhere}.partner-card p{margin:0;color:var(--muted);font-size:12px}.partner-card .distance{display:block;margin-top:7px;color:#ffcf77;font-size:11px;font-weight:800}.empty{color:var(--muted);padding:18px;border:1px dashed #665744;border-radius:12px}.footnote{margin:14px 0 0;color:#c1b5a8;font-size:11px}.divider{height:1px;margin:18px 0;background:#5e462b}.demo-only{margin-top:20px;color:#bdb1a4;font-size:12px}
+@media(max-width:600px){.wrap{width:calc(100% - 20px)}.sticky-ad{padding:8px 0 9px}.ad-heading{margin-bottom:6px;font-size:12px}.ad-card{min-height:110px;padding:13px 12px;border-radius:13px;gap:8px}.ad-card h1{font-size:18px;margin:4px 0}.ad-card p{font-size:12px;line-height:1.35}.ad-controls{gap:4px}.ad-controls button{width:36px;height:36px;font-size:21px}.ad-count{font-size:10px}.content{padding-top:18px}.catalog-placeholder{min-height:210px;padding:15px}.nearby{padding:14px;margin-top:22px}.nearby-head{display:block}.nearby-head .mock-tag{display:inline-block;margin-bottom:8px}.filters{gap:6px}.filter,.simulate{padding:8px 10px;font-size:12px}.partner-grid{grid-template-columns:1fr;gap:8px}.partner-card{padding:11px;gap:10px}.partner-avatar{flex-basis:48px;height:48px}.footnote{font-size:10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="test-ribbon">TESTE ISOLADO · DADOS 100% SINTÉTICOS · NÃO É FUNCIONALIDADE PUBLICADA</div>
+<header class="sticky-ad" aria-label="Demonstração de carrossel publicitário fixo">
+  <div class="wrap">
+    <p class="ad-heading"><span class="ad-tag">MOCK · ANÚNCIO</span><span>Carrossel de anúncios da loja (área fixa)</span></p>
+    <section class="ad-card" aria-live="polite">
+      <div><span class="mock-tag">POSICIONAMENTO DA PLATAFORMA</span><h1 id="adTitle">Oferta demonstrativa da plataforma</h1><p id="adText">Exemplo visual de campanha no carrossel. Não é anúncio ativo.</p></div>
+      <div class="ad-controls"><button id="adPrev" type="button" aria-label="Anúncio anterior">‹</button><span class="ad-count" id="adCount">1 / 2</span><button id="adNext" type="button" aria-label="Próximo anúncio">›</button></div>
+    </section>
+  </div>
+</header>
+<main class="wrap content">
+  <section class="intro"><span class="mock-tag">LOJA DE EXEMPLO</span><h2>Cardápio demonstrativo</h2><p>Este bloco representa o conteúdo da loja abaixo do carrossel fixo.</p></section>
+  <section class="catalog-placeholder"><h3>Catálogo ilustrativo</h3><p>Os anúncios permanecem no carrossel superior. A descoberta por região aparece em uma área separada, não muda nem controla a campanha do topo.</p><div class="divider"></div><p>Conteúdo fictício de produtos para ilustrar a rolagem. Nenhum dado do catálogo real é consultado.</p></section>
+  <section class="nearby" aria-labelledby="nearbyTitle">
+    <div class="nearby-head"><div><span class="mock-tag">MOCK · DIRETÓRIO SEPARADO</span><h2 id="nearbyTitle">Parceiros perto de você</h2><p>Filtro manual ilustrativo; sem GPS, sem permissão de localização e sem cálculo real de distância.</p></div></div>
+    <div class="filters" role="group" aria-label="Filtrar parceiros por localidade demonstrativa">
+      <button class="filter" type="button" data-area="all" aria-pressed="true">Todas as localidades</button>
+      <button class="filter" type="button" data-area="suzano" aria-pressed="false">Suzano</button>
+      <button class="filter" type="button" data-area="mogidascruzes" aria-pressed="false">Mogi das Cruzes</button>
+      <button class="filter" type="button" data-area="poa" aria-pressed="false">Poá</button>
+      <button id="simulateLocation" class="simulate" type="button">Simular localidade (sem GPS)</button>
+    </div>
+    <p id="demoState" class="demo-state" aria-live="polite">Demonstração: escolha manualmente uma localidade. Os nomes e distâncias abaixo são fictícios.</p>
+    <div id="partnerGrid" class="partner-grid" aria-live="polite"></div>
+    <p class="footnote">Todos os parceiros e distâncias são sintéticos. A opção “Simular localidade” seleciona apenas Suzano neste mock; ela não solicita nem lê a localização do aparelho.</p>
+  </section>
+  <p class="demo-only">Protótipo visual e temporário para validar separação entre publicidade e diretório. Sem autenticação, persistência, perfil, localização, geocodificação, dados de parceiros, links comerciais ou integração com o banco.</p>
+</main>
+<script>
+(() => {
+  'use strict';
+  const ads = [
+    { title: 'Oferta demonstrativa da plataforma', text: 'Exemplo visual de campanha no carrossel. Não é anúncio ativo.' },
+    { title: 'Parceiro patrocinado de exemplo', text: 'Este cartão também é sintético e não representa uma parceria real.' }
+  ];
+  const partners = [
+    { name: 'Café do Bairro (exemplo)', area: 'suzano', place: 'Suzano · Centro', distance: '1,2 km (ilustrativo)', mark: 'C' },
+    { name: 'Horta da Praça (exemplo)', area: 'suzano', place: 'Suzano · Jardim Modelo', distance: '3,8 km (ilustrativo)', mark: 'H' },
+    { name: 'Ateliê das Flores (exemplo)', area: 'mogidascruzes', place: 'Mogi das Cruzes · Centro', distance: '2,1 km (ilustrativo)', mark: 'F' },
+    { name: 'Bicicletaria Veloz (exemplo)', area: 'poa', place: 'Poá · Centro', distance: '0,9 km (ilustrativo)', mark: 'V' }
+  ];
+  let adIndex = 0;
+  const adTitle = document.getElementById('adTitle');
+  const adText = document.getElementById('adText');
+  const adCount = document.getElementById('adCount');
+  function renderAd() { adTitle.textContent = ads[adIndex].title; adText.textContent = ads[adIndex].text; adCount.textContent = `${adIndex + 1} / ${ads.length}`; }
+  function moveAd(delta) { adIndex = (adIndex + delta + ads.length) % ads.length; renderAd(); }
+  document.getElementById('adPrev').addEventListener('click', () => moveAd(-1));
+  document.getElementById('adNext').addEventListener('click', () => moveAd(1));
+  const grid = document.getElementById('partnerGrid');
+  const state = document.getElementById('demoState');
+  let selectedArea = 'all';
+  function renderPartners() {
+    const shown = selectedArea === 'all' ? partners : partners.filter(partner => partner.area === selectedArea);
+    grid.replaceChildren();
+    if (!shown.length) { const empty = document.createElement('p'); empty.className = 'empty'; empty.textContent = 'Nenhum parceiro sintético nesta localidade de demonstração.'; grid.append(empty); return; }
+    shown.forEach(partner => {
+      const card = document.createElement('article'); card.className = 'partner-card';
+      const avatar = document.createElement('span'); avatar.className = 'partner-avatar'; avatar.setAttribute('aria-hidden', 'true'); avatar.textContent = partner.mark;
+      const copy = document.createElement('div'); const title = document.createElement('h3'); title.textContent = partner.name;
+      const place = document.createElement('p'); place.textContent = partner.place + ' · fictício';
+      const distance = document.createElement('span'); distance.className = 'distance'; distance.textContent = partner.distance;
+      copy.append(title, place, distance); card.append(avatar, copy); grid.append(card);
+    });
+  }
+  document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
+    selectedArea = button.dataset.area;
+    document.querySelectorAll('.filter').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    state.textContent = selectedArea === 'all' ? 'Demonstração: todas as localidades selecionadas; os registros são sintéticos.' : `Demonstração manual: ${button.textContent} selecionada. Nenhuma localização foi lida do dispositivo.`;
+    renderPartners();
+  }));
+  document.getElementById('simulateLocation').addEventListener('click', () => {
+    const suzano = document.querySelector('.filter[data-area="suzano"]');
+    suzano.click();
+    state.textContent = 'Simulação local: Suzano selecionada por este botão de teste. O navegador não pediu permissão e nenhuma API de localização foi chamada.';
+  });
+  renderAd(); renderPartners();
+})();
+</script>
+</body>
+</html>
