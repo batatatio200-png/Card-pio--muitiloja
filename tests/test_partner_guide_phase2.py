@@ -14,7 +14,9 @@ assert 'Simular pedido concluído (somente demonstração)' in html
 assert 'classList.remove(\'hidden\')' in html and 'postOrderFeature' in html
 assert all(w in html for w in ('Mesa','Restaurante','Hospedagem','Praia','Entrada geral'))
 assert 'fetch(cfg.SUPABASE_URL+\'/rest/v1/rpc/get_public_partner_guide\'' in html
-assert "p_context:ctx.value" in html and "if(!cfg||cfg.PROJECT_REF!=='ejsiymcevzdxeefptvmq'" in html
+assert all(f'id="{i}"' in html for i in ('guidePlace','guideCategory','guideGroup','guideBudget'))
+assert all(x in html for x in ('p_place:$(', 'p_category:$(', 'p_group_size:$(', 'p_max_price:$(', 'p_context:ctx.value'))
+assert "if(!cfg||cfg.PROJECT_REF!=='ejsiymcevzdxeefptvmq'" in html
 assert 'entry_contexts text[]' in sql and 'welcome_featured boolean' in sql
 assert 'public.is_platform_admin()' in sql and 'get_public_partner_guide' in sql and 'get_featured_partner_for_entry' in sql
 assert "pp.is_active is true" in sql and "s.is_published is true" in sql and "s.approval_status = ''approved''" in sql
