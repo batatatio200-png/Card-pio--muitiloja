@@ -2,7 +2,7 @@
   const scriptUrl = document.currentScript && document.currentScript.src;
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = scriptUrl ? new URL('origin-ui.css', scriptUrl).href : 'origin-ui.css';
+  stylesheet.href = scriptUrl ? new URL('origin-ui.css' + new URL(scriptUrl).search, scriptUrl).href : 'origin-ui.css';
   document.head.append(stylesheet);
 
   function welcomePrefix(name) {
