@@ -36,6 +36,7 @@ create policy partner_profiles_master_manage on public.partner_profiles for all 
 -- Remove any earlier broad table grant/policy; public access is through the RPC projection only.
 revoke select on public.partner_profiles from public, anon;
 drop policy if exists partner_profiles_public_read on public.partner_profiles;
+revoke all on function public.is_partner_store_public(uuid) from public, anon, authenticated;
 
 -- Filterable public API; callers receive a limited projection, never store IDs or contacts.
 create or replace function public.get_public_partner_guide(p_place text default null, p_category text default null, p_group_size integer default null, p_max_price numeric default null, p_context text default null)
