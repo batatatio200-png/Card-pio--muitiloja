@@ -12,6 +12,17 @@
 
 A partner who contracts a plan may receive a separate, narrowly scoped mini-panel after platform approval. It may edit only that partner's own carousel creative: offer text, image, and destination link. It must not expose store ADM, platform/master controls, audience targeting, campaign activation/placement, other partners' records, customer/order data, or billing outside the plan-specific flow. Server-side authorization and negative access tests are required before describing or enabling this feature.
 
+## Partner CTA destination rules (future; not implemented by this PR)
+
+- For a partner who already has a subscribed store/catalog on this platform, the carousel CTA should automatically resolve to that partner's own published catalog/menu using the platform store identity/slug. Do not require the partner to paste an external URL for this case.
+- For an external partner without a platform catalog, the CTA should use the external contact/destination URL entered for that creative (for example, WhatsApp or the partner website), subject to URL safety validation.
+- These two types must remain distinct in data and editing UX. The partner mini-panel may edit only its own allowed creative/content/image/offer text and external destination where applicable; platform/store-owner approval continues to govern placement/activation.
+- This PR uses existing `link_url` values and has not verified a partner-to-store relationship or automatic published-catalog routing. The synthetic test fixtures can demonstrate intended routing, but that is not implementation evidence.
+
+### Synthetic UX fixture routing examples
+
+The synthetic preview fixtures should demonstrate two expected links: a platform partner's CTA resolves from its store slug to that store's published catalog URL; an external partner's CTA uses its entered HTTPS or WhatsApp destination. These are illustrative mock cases only until the real schema exposes a verified partner-to-store relation and published-state routing.
+
 ## Nearby-partner discovery (separate future client area)
 
 The customer-facing experience should have a separate area for nearby partners based on customer location. It is not the ad carousel and must not silently change carousel campaign selection. Design the location request with explicit permission, a graceful location-denied state, privacy-minimal handling, and clear distinction between nearby discovery results and paid/curated campaign placement. Geographic eligibility and ranking require an architecture/data source and tests; this PR does not implement them.
