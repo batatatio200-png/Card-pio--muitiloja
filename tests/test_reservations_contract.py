@@ -47,6 +47,9 @@ class ReservationsContractTests(unittest.TestCase):
         self.assertIn('slot_end > slot_start', SQL)
         self.assertIn('get_public_reservation_slots', PUBLIC)
         self.assertIn('create_public_table_reservation', PUBLIC)
+        create_fn = SQL.split('create or replace function public.create_public_table_reservation', 1)[1].split('$fn$;', 1)[0]
+        self.assertIn('v_local + make_interval(mins => v_duration) > v_local::date + v_close', create_fn)
+        self.assertNotIn('v_local::time + make_interval(mins => v_duration)', create_fn)
 
     def test_no_unpaid_order_or_legacy_table_status_mutation(self):
         self.assertNotRegex(SQL, r'update\s+public\.store_tables\s+set\s+status')
@@ -63,6 +66,13 @@ class ReservationsContractTests(unittest.TestCase):
         self.assertIn(lock_expr, early_lock_fn)
         self.assertIn(lock_expr, guard_fn)
         self.assertIn('pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_store_id::text,0))', reservation_fn)
+        status_fn = SQL.split('create or replace function public.set_store_table_reservation_status', 1)[1].split('$fn$;', 1)[0]
+        store_lookup = status_fn.index('select r.store_id into v_store_id')
+        advisory_lock = status_fn.index('perform pg_catalog.pg_advisory_xact_lock')
+        row_lock = status_fn.index('for update of r')
+        self.assertLess(store_lookup, advisory_lock)
+        self.assertLess(advisory_lock, row_lock)
+        self.assertNotIn('for update', status_fn[store_lookup:advisory_lock].lower())
         self.assertLess(SQL.index('create trigger aa_orders_reservation_store_lock'), SQL.index('create trigger zz_orders_reservation_conflict_guard'))
         self.assertIn('BEFORE orders_validate_service_mode can lock/update a', SQL)
 
