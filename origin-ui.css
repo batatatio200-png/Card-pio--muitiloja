@@ -32,12 +32,12 @@
 .origin-order-summary { display:grid; justify-items:end; gap:2px; max-width:45%; text-align:right; }
 .origin-order-number { color:#ffc247; font-size:11px; font-weight:900; }
 .origin-order-status { color:#fff1d9; font-size:12px; font-weight:800; }
-#homeView, #partnerView, #menuView { scroll-margin-top:300px; }
+#homeView, #partnerView, #menuView { scroll-margin-top:360px; }
 html.origin-ui-active .home-brand { display:none !important; }
 html.origin-ui-active #partnerFeatureArea { display:none !important; }
 .tracking-origin { width:auto; margin:-23px -23px 12px; padding:10px 17px; border-radius:15px 15px 0 0; }
 .tracking-origin .origin-main, .tracking-origin .sticky-partner-bar { max-width:none; }
-.tracking-origin + h1 { scroll-margin-top:300px; }
+.tracking-origin + h1 { scroll-margin-top:360px; }
 @media (max-width:600px) {
   .origin-sticky { padding:7px 12px 10px; }
   .origin-main { min-height:42px; gap:9px; }
@@ -52,7 +52,7 @@ html.origin-ui-active #partnerFeatureArea { display:none !important; }
   .origin-order-summary { max-width:48%; }
   .origin-order-number { font-size:10px; } .origin-order-status { font-size:11px; }
   .tracking-origin { margin:-17px -17px 12px; padding:9px 12px; }
-  #homeView, #partnerView, #menuView, .tracking-origin + h1 { scroll-margin-top:290px; }
+  #homeView, #partnerView, #menuView, .tracking-origin + h1 { scroll-margin-top:340px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
