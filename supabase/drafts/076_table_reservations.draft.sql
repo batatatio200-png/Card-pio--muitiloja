@@ -386,10 +386,11 @@ begin
   select h.opens_at,h.closes_at into v_open,v_close
   from public.store_reservation_hours h
   where h.store_id=v_store_id and h.weekday_iso=extract(isodow from v_local::date)::integer and h.is_open;
-  if v_open is null or v_local::time < v_open
-     or v_local::time + make_interval(mins => v_duration) > v_close
-     or mod(extract(epoch from ((v_local::time - v_open)))::integer,v_interval*60) <> 0
-     or extract(second from v_local::time) <> 0 then
+  if v_open is null
+     or v_local < v_local::date + v_open
+     or v_local + make_interval(mins => v_duration) > v_local::date + v_close
+     or mod(extract(epoch from (v_local - (v_local::date + v_open)))::integer,v_interval*60) <> 0
+     or extract(second from v_local) <> 0 then
     raise exception 'Esse horário não corresponde à agenda da loja. Atualize a disponibilidade.';
   end if;
   if p_party_size > coalesce((
@@ -452,6 +453,16 @@ declare
   v_new_table_id uuid;
 begin
   if auth.uid() is null then raise exception 'Entre no painel da loja.'; end if;
+  -- Read the store scope without a row lock, then take the shared store lock
+  -- before locking the reservation row. Creation and table orders use this same
+  -- store-lock-first order, avoiding a row/advisory-lock inversion.
+  select r.store_id into v_store_id
+  from public.store_table_reservations r
+  where r.id=p_reservation_id;
+  if v_store_id is null or not public.is_store_admin(v_store_id) then
+    raise exception 'Reserva não encontrada ou sem permissão para esta loja.';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_store_id::text,0));
   select r.store_id,r.table_id,r.status,r.slot_start,r.slot_end,r.party_size,s.timezone
   into v_store_id,v_table_id,v_status,v_slot_start,v_slot_end,v_party_size,v_timezone
   from public.store_table_reservations r
@@ -461,7 +472,6 @@ begin
   if v_store_id is null or not public.is_store_admin(v_store_id) then
     raise exception 'Reserva não encontrada ou sem permissão para esta loja.';
   end if;
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_store_id::text,0));
   if v_status='pending' and p_new_status='declined' then
     update public.store_table_reservations set status='declined',handled_at=now(),handled_by=auth.uid()
     where id=p_reservation_id and store_id=v_store_id;
