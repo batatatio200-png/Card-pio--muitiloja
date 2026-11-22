@@ -1,37 +1,35 @@
 <!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Tio Batata — Cardápio</title><link rel="stylesheet" href="../origin-ui.css?rev=3">
-  <style>
-    *{box-sizing:border-box}body{margin:0;background:#100e0d;color:#fff;font:16px Arial,sans-serif}.wrap{width:min(1050px,94%);margin:auto}.header{text-align:center;padding:24px 0 12px}.logo{display:none}.banner{display:none;max-width:100%}.tag{display:inline-block}.home-view{min-height:1800px;padding:14px 0}.home-heading{padding:30px 0}.home-heading-top{display:flex;justify-content:space-between}.open-pill{background:#173a28;padding:8px;border-radius:20px}.home-brand{display:flex;gap:10px}.home-logo{width:40px;height:40px}.feature-area{height:250px;background:#633b16;border-radius:20px;padding:20px}.partner-view,.menu-view{min-height:1200px}.hidden{display:none!important}.message{padding:12px;background:#211b17}
-    .test-banner{margin:12px auto;padding:9px;border:1px solid #bd8d36;border-radius:8px;color:#ffe5ad;text-align:center;font-size:12px}
-  </style>
-</head>
-<body>
-  <div class="test-banner">PRÉVIA DE TESTE — dados fictícios; nenhuma consulta ao Supabase, pedido ou pagamento.</div>
-  <header class="wrap header"><img id="logo" class="logo" alt="Logo da loja"><div id="wordmark" class="wordmark"><span>Meu</span>Tio Batata</div><div class="tag">Cardápio digital</div><img id="banner" class="banner" alt="Banner da loja"></header>
-  <main class="wrap">
-    <section id="homeView" class="home-view">
-      <div class="home-heading"><div class="home-heading-top"><div class="home-brand"><img id="homeLogo" class="home-logo" alt="Logo da loja"><div><span class="eyebrow">BEM-VINDO À</span><h1 id="homeTitle">Tio Batata</h1></div></div><span class="open-pill" id="storeStatus">● Aberto</span></div><p>Entrada de teste: loja <strong>tio-batata</strong>, QR de mesa <strong>7</strong>. Role a página: origem e parceiros devem continuar visíveis.</p></div>
-      <section class="feature-area">Conteúdo longo da vitrine e do cardápio (mock)</section>
-      <section id="partnerFeatureArea" class="hidden"></section>
-      <button id="showPartners" type="button">Ver parceiros (mock)</button><button id="showMenu" type="button">Ver cardápio (mock)</button>
-      <div style="height:1300px;padding:20px 0">Conteúdo rolável de teste. O cabeçalho sticky e a faixa de parceiros devem permanecer visíveis sem cobrir este conteúdo.</div>
-    </section>
-    <section id="partnerView" class="hidden"><h2>Parceiros do teste</h2></section><section id="menuView" class="hidden"></section>
-  </main>
-  <script>
-    let store={id:'fixture-store',name:'Tio Batata',logo_path:null};
-    let storefrontCards=[
-      {id:'partner-1',kind:'partnership',title:'Parceiro de teste',description:'Cartão fictício para validar o link.',image_path:null,link_url:'https://example.com/parceiro',is_active:true},
-      {id:'partner-duplicate',kind:'partnership',title:'Duplicado (deve ser removido)',image_path:null,link_url:'https://example.com/parceiro',is_active:true},
-      {id:'offer-1',kind:'promotion',platform_banner:true,title:'Oferta central de teste',image_path:null,link_url:'https://example.com/oferta',is_active:true}
-    ];
-    document.getElementById('homeTitle').textContent=store.name;
-    document.getElementById('storeStatus').textContent='● Aberto';
-    document.getElementById('showPartners').addEventListener('click',()=>{document.getElementById('homeView').classList.add('hidden');document.getElementById('partnerView').classList.remove('hidden');document.getElementById('partnerView').scrollIntoView()});
-  </script>
-  <script src="../web-entry-ui.js?rev=3"></script>
-</body>
-</html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tio Batata — Cardápio</title>
+<link rel="stylesheet" href="../origin-ui.css?rev=4"><style>*{box-sizing:border-box}body{margin:0;background:#100e0d;color:#fff;font:16px Arial,sans-serif}.wrap{width:min(1050px,94%);margin:auto}.header{text-align:center;padding:24px 0 12px}.logo,.banner{display:none}.tag{display:inline-block}.home-view{min-height:1800px;padding:14px 0}.home-heading{padding:25px 0}.home-brand{display:flex;gap:10px}.home-logo{width:40px;height:40px}.open-pill{background:#173a28;padding:8px;border-radius:20px}.feature-area,.partner-view{min-height:1200px}.feature-area{padding:20px;background:#261b12;border-radius:15px}.hidden{display:none!important}.test-banner,.test-results{margin:12px auto;padding:9px;border:1px solid #bd8d36;border-radius:8px;color:#ffe5ad;text-align:center;font-size:12px}.test-results{position:fixed;right:8px;bottom:8px;z-index:2000;background:#111;max-width:300px;text-align:left}.pass{color:#9f9}.fail{color:#f99}</style></head>
+<body><div class="test-banner">PRÉVIA DE TESTE — fixtures fictícias, sem consulta ao Supabase/pedidos/pagamentos.</div>
+<header class="wrap header"><img id="logo" class="logo"><div id="wordmark">Tio Batata</div><div class="tag">Cardápio digital</div><img id="banner" class="banner"></header>
+<main class="wrap"><section id="homeView" class="home-view"><div class="home-heading"><div class="home-brand"><img id="homeLogo" class="home-logo"><div><span>BEM-VINDO À</span><h1 id="homeTitle">Tio Batata</h1></div></div><p>Fixture da loja tio-batata / mesa 7. Role para testar o sticky.</p></div><section class="feature-area">Conteúdo do cardápio rolável (fixture).</section><section id="partnerFeatureArea" class="hidden"></section><button id="showPartners">Ver parceiros</button><div style="height:1300px;padding:20px 0">Área longa da página de cardápio.</div></section><section id="partnerView" class="hidden">Diretório separado de parceiros.</section></main>
+<div id="results" class="test-results">Executando testes…</div>
+<script>
+let store={id:'fixture-store',name:'Tio Batata',logo_path:null};
+let storefrontCards=[
+{id:'p1',kind:'partnership',title:'Parceiro próximo (fixture)',description:'Criativo fictício do parceiro.',image_path:null,link_url:'https://example.com/parceiro',is_active:true},
+{id:'p1-dup',kind:'partnership',title:'Duplicado (deve sumir)',image_path:null,link_url:'https://example.com/parceiro',is_active:true},
+{id:'o1',kind:'promotion',title:'Oferta da plataforma (fixture)',description:'Campanha de teste controlada pela plataforma.',image_path:null,link_url:'https://example.com/oferta',is_active:true,platform_banner:true},
+{id:'inactive',kind:'partnership',title:'Inativa',link_url:'https://example.com/inativa',is_active:false}
+];
+</script><script src="../web-entry-ui.js?rev=4"></script>
+<script>
+(async()=>{const results=document.getElementById('results'), checks=[]; const assert=(name,ok)=>checks.push({name,ok});
+for(let i=0;i<100&&!window.OfferCarousel;i++)await new Promise(r=>setTimeout(r,50));
+for(let i=0;i<100&&!document.querySelector('#originPartnerBar .hero-card');i++)await new Promise(r=>setTimeout(r,50));
+const rail=document.getElementById('originPartnerBar'); const card=rail&&rail.querySelector('.hero-card');
+assert('Título/origem da loja acima do painel',!!document.getElementById('originStoreName')&&document.getElementById('originStoreName').textContent==='Tio Batata');
+assert('Painel ativo e um único cartão visível',!!card&&!rail.classList.contains('hidden')&&rail.querySelectorAll('.hero-card').length===1);
+assert('Duplicata e criativo inativo removidos',rail&&rail.querySelectorAll('.hero-card').length===1&&window.OfferCarousel.uniqueActiveCards(storefrontCards).length===2);
+assert('Destino correto do cartão inicial',card&&card.href==='https://example.com/parceiro/');
+const next=rail&&rail.querySelector('.hero-arrow.next'); next&&next.click(); await new Promise(r=>setTimeout(r,100));
+let changed=rail&&rail.querySelector('.hero-card'); assert('Seta manual troca cartão e mantém destino',changed&&changed.href==='https://example.com/oferta/');
+const prev=rail&&rail.querySelector('.hero-arrow.prev'); prev&&prev.focus(); assert('Seta acessível por foco de teclado',document.activeElement===prev&&!!prev.getAttribute('aria-label')); prev&&prev.click(); await new Promise(r=>setTimeout(r,100));
+assert('Seta anterior retorna ao destino correto',rail.querySelector('.hero-card').href==='https://example.com/parceiro/');
+await new Promise(r=>setTimeout(r,6200)); assert('Rotação automática muda o cartão',rail.querySelector('.hero-card').href==='https://example.com/oferta/');
+const scratch=document.createElement('section'); scratch.className='sticky-partner-bar';document.body.append(scratch);window.OfferCarousel.mount(scratch,[]);assert('Estado vazio fica oculto',scratch.classList.contains('hidden')&&!scratch.firstChild);scratch.remove();
+window.scrollTo(0,700);await new Promise(r=>setTimeout(r,150));assert('Cabeçalho + carrossel sticky durante scroll',Math.abs(document.getElementById('originHeader').getBoundingClientRect().top)<2);
+const failures=checks.filter(x=>!x.ok);results.innerHTML='<b>'+ (failures.length?'FALHOU':'PASSOU') +'</b><br>'+checks.map(x=>'<span class="'+(x.ok?'pass':'fail')+'">'+(x.ok?'✓ ':'✗ ')+x.name+'</span>').join('<br>');
+document.documentElement.dataset.tests=failures.length?'fail':'pass';})();
+</script></body></html>
