@@ -31,8 +31,10 @@
   }
 
   function safeHttpsUrl(raw) {
+    const value = String(raw || '').trim();
+    if (!/^https:\/\//i.test(value)) return '';
     try {
-      const url = new URL(String(raw || ''), location.href);
+      const url = new URL(value);
       return url.protocol === 'https:' ? url.href : '';
     } catch (_) {
       return '';
