@@ -4,7 +4,7 @@ const fixtureCatalogUrl = slug => new URL('/web.html?loja='+encodeURIComponent(s
 let partners=[
 {kind:'partnership',title:'Duplicata da oferta da plataforma',description:'Mesmo destino, deve ser deduplicada.',image_path:null,link_url:'https://example.com/oferta'},
 {kind:'partnership',title:'Parceiro com catálogo próprio (fixture)',description:'Rota montada em mock pelo slug.',image_path:null,link_url:fixtureCatalogUrl('parceiro-da-regiao')},
-{kind:'partnership',title:'Parceiro externo (fixture)',description:'Usa destino externo fornecido.',image_path:null,link_url:'https://wa.me/5511999999999'}
+{kind:'partnership',title:'Parceiro externo (fixture)',description:'Usa destino externo fornecido.',image_path:null,link_url:'https://wa.me/5511999999999'},
 {kind:'partnership',title:'Parceiro inativo',link_url:'https://example.com/inativo',is_active:false}
 ];
 const sb={from(){return{select(){return this},eq(){return this},order(){return this},then(resolve){resolve({data:[{id:'banner-1',title:'Oferta central (fixture)',description:'Banner central mock.',image_url:null,link_url:'https://example.com/oferta',is_active:true,sort_order:1}],error:null})}}}};
