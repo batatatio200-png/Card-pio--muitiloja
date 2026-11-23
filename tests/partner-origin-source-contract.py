@@ -38,7 +38,10 @@ nearby_web = web[web.find('async function loadQrNearbyPartners'):web.find('async
 nearby_track = track[track.find('async function loadQrNearbyPartners'):track.find('async function refresh')]
 assert 'navigator.geolocation' not in nearby_web and 'navigator.geolocation' not in nearby_track
 assert 'p_latitude' not in client and 'p_longitude' not in client
-assert "table: params.get('mesa')" in client and 'table:' in client
+assert "const rawTable = String(params.get('mesa') || '').trim()" in client
+assert "return { context, partners: result.partners }" in client
+assert "const table = /^[0-9]{1,3}$/.test(rawTable) ? rawTable : null" in client
+assert 'table:' in client and 'mesa' in client
 assert "url.protocol === 'https:'" in client
 
 # Location writes are owner/admin-only; RPC output omits exact coordinates and owner ids.

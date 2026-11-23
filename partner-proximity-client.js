@@ -10,7 +10,9 @@
     const slug = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/.test(rawSlug) ? rawSlug : '';
     const originValid = !originProvided || /^[a-z0-9][a-z0-9-]{0,49}$/.test(rawOrigin);
     const originKey = originProvided && originValid ? rawOrigin : null;
-    return { storeSlug: slug, originKey, invalidOrigin: !originValid, table: params.get('mesa') || null };
+    const rawTable = String(params.get('mesa') || '').trim();
+    const table = /^[0-9]{1,3}$/.test(rawTable) ? rawTable : null;
+    return { storeSlug: slug, originKey, invalidOrigin: !originValid, table };
   }
 
   async function loadNearbyForStore(db, storeSlug, originKey, options) {
@@ -37,7 +39,9 @@
     const context = readQrContext(search);
     if (!context.storeSlug || context.invalidOrigin) return { context, partners: [] };
     const result = await loadNearbyForStore(db, context.storeSlug, context.originKey, options);
-    return { context: Object.assign({}, result.context, context), partners: result.partners };
+    // The nearby RPC context contains only store/origin; keep the full QR context
+    // (including mesa) from the URL as the authoritative client context.
+    return { context, partners: result.partners };
   }
 
   function trackingPath(search, token) {
