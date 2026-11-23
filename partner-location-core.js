@@ -35,14 +35,14 @@
     return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
   }
 
-  function rankPartners(partners, stores, visitorCoordinates) {
-    if (!validCoordinates(visitorCoordinates)) return [];
+  function rankPartners(partners, stores, originCoordinates) {
+    if (!validCoordinates(originCoordinates)) return [];
     return (Array.isArray(partners) ? partners : [])
       .filter(partner => partner && partner.is_active === true && partner.approved === true)
       .map(partner => {
         const resolved = resolvePartnerLocation(partner, stores);
         if (!resolved) return null;
-        const distance = distanceKm(visitorCoordinates, resolved.coordinates);
+        const distance = distanceKm(originCoordinates, resolved.coordinates);
         if (!Number.isFinite(distance)) return null;
         return { partner, distance_km: distance, location_source: resolved.source };
       })
