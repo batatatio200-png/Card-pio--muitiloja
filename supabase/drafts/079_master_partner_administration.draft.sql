@@ -1,5 +1,5 @@
 -- 079: Master-only partner administration, opt-in rollout, and safe defaults.
--- Draft only: apply to an isolated test project after schema/auth review. Do not apply to production.
+-- Apply only after isolated runtime/security tests. Rollout remains disabled until the Master explicitly configures and enables it.
 
 DO $preflight$
 BEGIN
