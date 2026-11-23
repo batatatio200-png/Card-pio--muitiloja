@@ -73,10 +73,24 @@ Deno.serve(async (req) => {
     const payment = await mpResponse.json().catch(() => ({}));
     if (String(payment.id) !== paymentId) return respond({ received: true });
 
-    const orderId = String(payment.external_reference || "");
-    if (!uuidPattern.test(orderId) || payment.payment_method_id !== "pix" || payment.currency_id !== "BRL") {
-      return respond({ received: true });
+    const externalReference = String(payment.external_reference || "");
+    if (payment.payment_method_id !== "pix" || payment.currency_id !== "BRL") return respond({ received: true });
+    const tableBillMatch = externalReference.match(/^table-bill:([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+    if (tableBillMatch) {
+      const tx = payment.point_of_interaction?.transaction_data || {};
+      const providerStatus = String(payment.status || "pending");
+      const { data: billResult, error: billApplyError } = await admin.rpc("apply_table_bill_pix_webhook", {
+        p_bill_id: tableBillMatch[1], p_store_id: storeId, p_provider_payment_id: paymentId,
+        p_provider_status: providerStatus, p_amount: Number(payment.transaction_amount),
+        p_qr_code: tx.qr_code || null, p_qr_code_base64: tx.qr_code_base64 || null,
+        p_ticket_url: tx.ticket_url || null,
+        p_expires_at: payment.date_of_expiration ? new Date(payment.date_of_expiration).toISOString() : null,
+      });
+      if (billApplyError) return respond({ received: false }, 500);
+      return respond({ received: true, accepted: !!billResult?.accepted });
     }
+    const orderId = externalReference;
+    if (!uuidPattern.test(orderId)) return respond({ received: true });
 
     const { data: order, error: orderError } = await admin
       .from("orders")

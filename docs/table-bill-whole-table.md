@@ -1,0 +1,5 @@
+# Fechamento integral da comanda da mesa
+
+O garçom pede o fechamento e o servidor congela a lista dos pedidos ainda não pagos e a soma integral. Enquanto a cobrança fica pendente, um trigger impede novos pedidos nessa mesa; só uma comanda ativa por mesa. O QR Mercadopago usa um único pagamento no total do grupo; o webhook consulta o Mercado Pago, valida valor e loja e dá baixa em todos os pedidos do grupo numa transação. Sem credencial Mercado Pago validada, Pix é cobrado externamente pela maquininha e o ADM confirma manualmente; cartão e dinheiro também dependem de baixa manual. A confirmação é individual por comanda e o ADM confere o total antes de confirmar. A mesa continua ocupada até o garçom/ADM liberá-la após todos os pedidos pagos.
+
+Supabase TEST rollback valida: soma só os pedidos pendentes, fecha uma comanda por mesa, bloqueia pedidos concorrentes, confirma baixa manual em lote, e simula a liquidação do webhook usando somente credenciais/IDs fictícios dentro de transação revertida. Não cria cobrança real nem modifica pedidos da Tio Batata.
