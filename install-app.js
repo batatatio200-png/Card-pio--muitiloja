@@ -3,6 +3,12 @@
   const query=new URLSearchParams(location.search);
   const invite=query.get('acesso');
   const isWaiter=location.pathname.endsWith('/waiter.html');
+  const isPublicMenu=location.pathname.endsWith('/web.html');
+  const storeSlug=(query.get('loja')||'').trim().toLowerCase();
+  const accessStorageKey='zapia_waiter_access:'+storeSlug;
+  const eligibleIdentity=(!isWaiter&&!isPublicMenu)||(storeSlug==='tio-batata'&&(!isPublicMenu||(!query.has('mesa')&&!query.has('comanda'))));
+  if(!eligibleIdentity){document.querySelector('link[rel=manifest]')?.remove();return}
+  let installAllowed=!isPublicMenu;
   let promptEvent=null;
   const button=document.createElement('button');
   button.type='button';button.id='pwaInstallButton';button.textContent='⬇ Instalar no celular';
@@ -15,11 +21,12 @@
   dialog.querySelector('#pwaInstallClose').onclick=()=>dialog.close();
   const help=html=>{dialog.querySelector('#pwaInstallHelp').innerHTML=html;dialog.showModal()};
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  const refresh=()=>{button.hidden=isStandalone();};refresh();
-  window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;button.hidden=isStandalone()});
+  const refresh=()=>{button.hidden=isStandalone()||!installAllowed};refresh();
+  if(isPublicMenu){try{const db=window.supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.SUPABASE_PUBLISHABLE_KEY);db.from('stores').select('delivery_enabled,pickup_enabled').eq('slug',storeSlug).eq('is_published',true).maybeSingle().then(({data,error})=>{installAllowed=!error&&!!data&&(!!data.delivery_enabled||!!data.pickup_enabled);if(!installAllowed)document.querySelector('link[rel=manifest]')?.remove();refresh()}).catch(()=>{document.querySelector('link[rel=manifest]')?.remove()})}catch{document.querySelector('link[rel=manifest]')?.remove()}}
+  window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;refresh()});
   window.addEventListener('appinstalled',()=>{promptEvent=null;button.hidden=true});
   button.addEventListener('click',async()=>{
-    if(isWaiter&&invite){try{localStorage.setItem('zapia_waiter_access',invite)}catch{}}
+    if(isWaiter&&invite){try{localStorage.setItem(accessStorageKey,invite)}catch{}}
     if(isStandalone()){button.hidden=true;return}
     if(promptEvent){promptEvent.prompt();try{await promptEvent.userChoice}catch{}promptEvent=null;refresh();return}
     if(ios){help('<p>No iPhone/iPad, toque em <b>Compartilhar</b> no Safari e escolha <b>Adicionar à Tela de Início</b>. Depois abra pelo ícone criado para permitir notificações quando essa opção estiver disponível.</p>');return}
