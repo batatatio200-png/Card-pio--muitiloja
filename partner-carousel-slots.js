@@ -24,9 +24,9 @@
     const id = String(card.id || '').match(/^paid-(home-featured-[1-5])$/);
     return id ? id[1] : null;
   }
-  function invitationCard(slot) {
+  function invitationCard(slot, availabilityUnknown = false) {
     return {
-      id: `invite-${slot.slot_key}`, kind: 'partnership', is_active: true, paid_placement: false,
+      id: `invite-${slot.slot_key}`, kind: 'partnership', is_active: true, paid_placement: false, availability_unknown: availabilityUnknown,
       application_slot_key: slot.slot_key, application_title: slot.title,
       title: slot.title, description: slot.description, image_path: null, video_url: null, link_url: null,
       display_seconds: 15, advance_on_video_end: false, sort_order: 0
@@ -44,12 +44,13 @@
     if (!targetStoreEnabled) return active.sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0)).slice(0, 5);
     const paid = new Map(active.map(x => [paidSlotKey(x), x]).filter(([key]) => !!key));
     const regular = active.filter(x => !x.paid_placement).sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0)).slice(0, 5);
-    if (!occupancyKnown) return [...regular, ...FEATURED.map(slot => paid.get(slot.slot_key)).filter(Boolean)];
+    if (!occupancyKnown) return [...regular, ...FEATURED.map(slot => paid.get(slot.slot_key) || invitationCard(slot, true))];
     const placements = FEATURED.map(slot => paid.get(slot.slot_key) || (occupiedSlotKeys.has(slot.slot_key) ? null : invitationCard(slot))).filter(Boolean);
     return [...regular, ...placements];
   }
   function invitationSlots(storeSlug, nearbyPartners) {
-    if (norm(storeSlug) !== 'tio-batata' || !occupancyKnown) return [];
+    if (norm(storeSlug) !== 'tio-batata') return [];
+    if (!occupancyKnown) return SLOTS;
     const real = Array.isArray(nearbyPartners) ? nearbyPartners.filter(p => p && (p.partner_type === 'hosted_store' || p.partner_type === 'external')) : [];
     // The production inventory has one unique nearby-highlight slot, not one slot per category.
     // A published paid nearby placement suppresses all nearby invitation cards.
@@ -63,13 +64,14 @@
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="r"><stop stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="760" height="420" fill="url(#g)"/><circle cx="600" cy="100" r="250" fill="url(#r)"/><path d="M0 350 Q190 240 380 350 T760 330 V420 H0Z" fill="#120f18" fill-opacity=".28"/><circle cx="590" cy="200" r="92" fill="#fff" fill-opacity=".12"/><text x="590" y="232" text-anchor="middle" font-size="92" fill="#fff" fill-opacity=".92">${xml(slot.icon)}</text><text x="45" y="90" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="4" fill="#fff" fill-opacity=".8">ESPAÇO DEMONSTRATIVO</text><text x="45" y="145" font-family="Arial,sans-serif" font-size="25" font-weight="800" fill="#fff">${xml(slot.label)}</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
-  function addCta(parent, slotKey, category, label) {
+  function addCta(parent, slotKey, category, label, unavailable = false) {
     const button = root.document.createElement('button');
-    button.type = 'button'; button.className = 'secondary-cta partner-slot-cta'; button.textContent = 'Anuncie aqui';
+    button.type = 'button'; button.className = 'secondary-cta partner-slot-cta'; button.textContent = unavailable ? 'Disponibilidade indisponível' : 'Anuncie aqui';
     button.dataset.adSlotKey = slotKey;
     button.dataset.adCategory = category || '';
     button.dataset.adPlacementLabel = label || slotKey;
-    button.setAttribute('aria-label', `Anuncie aqui — ${label || slotKey}`);
+    if (unavailable) button.dataset.adUnavailable = 'true';
+    button.setAttribute('aria-label', unavailable ? `Disponibilidade indisponível — ${label || slotKey}` : `Anuncie aqui — ${label || slotKey}`);
     button.style.cssText = 'margin-top:12px;min-height:42px';
     parent.append(button);
   }
@@ -84,7 +86,7 @@
       const match = heading && heading.textContent.match(/destaque\s+([1-5])$/i);
       if (!match || !heading.textContent.toLowerCase().startsWith('espaço demonstrativo')) return;
       const copy = slide.querySelector('.promo-copy');
-      if (copy) addCta(copy, `home-featured-${match[1]}`, '', `destaque da tela inicial ${match[1]}`);
+      if (copy) addCta(copy, `home-featured-${match[1]}`, '', `destaque da tela inicial ${match[1]}`, !occupancyKnown);
     });
   }
   function render(anchor, storeSlug, nearbyPartners) {
@@ -92,6 +94,7 @@
     targetStoreEnabled = true;
     const existing = root.document.getElementById('partnerInvitationSlots'); if (existing) existing.remove();
     const slots = invitationSlots(storeSlug, nearbyPartners);
+    const unavailable = !occupancyKnown;
     if (!slots.length) return null;
     const section = root.document.createElement('section'); section.id = 'partnerInvitationSlots'; section.className = 'partner-invitation-area';
     section.setAttribute('aria-labelledby', 'partnerInvitationTitle');
@@ -100,7 +103,7 @@
     const eyebrow = root.document.createElement('span'); eyebrow.className = 'eyebrow'; eyebrow.textContent = 'ESPAÇOS DEMONSTRATIVOS';
     const title = root.document.createElement('h2'); title.id = 'partnerInvitationTitle'; title.textContent = 'Sua empresa pode aparecer aqui';
     titleWrap.append(eyebrow, title); heading.append(titleWrap);
-    const note = root.document.createElement('p'); note.className = 'partner-invitation-note'; note.textContent = 'Convites ilustrativos — não são empresas ou anúncios reais. A posição anunciada só será confirmada após consulta à disponibilidade e aprovação.';
+    const note = root.document.createElement('p'); note.className = 'partner-invitation-note'; note.textContent = unavailable ? 'Convites ilustrativos — não são empresas ou anúncios reais. A consulta de disponibilidade falhou; os botões abaixo apenas informam que não é possível enviar uma proposta agora.' : 'Convites ilustrativos — não são empresas ou anúncios reais. A posição anunciada só será confirmada após consulta à disponibilidade e aprovação.';
     const grid = root.document.createElement('div'); grid.className = 'partner-invitation-grid';
     slots.forEach((slot, index) => {
       const card = root.document.createElement('article'); card.className = 'partner-invitation-card';
@@ -113,8 +116,8 @@
       body.append(badge, h, p, fine);
       // These cards share the single Master inventory key nearby-highlight. Category is context only,
       // never a second slot or a price; the server's locked approval is the occupancy authority.
-      if (index === 0) addCta(body, 'nearby-highlight', slot.category, 'parceiros próximos');
-      else { const single = root.document.createElement('small'); single.className = 'partner-invitation-single-slot-note'; single.textContent = 'A posição de parceiros próximos é única; solicite pelo primeiro convite disponível.'; body.append(single); }
+      addCta(body, 'nearby-highlight', slot.category, 'parceiros próximos', unavailable);
+      const single = root.document.createElement('small'); single.className = 'partner-invitation-single-slot-note'; single.textContent = 'Todos estes convites usam a mesma posição única de parceiros próximos. Se ela estiver ocupada ou indisponível, nenhuma proposta será enviada.'; body.append(single);
       card.append(img, body); grid.append(card);
     });
     section.append(heading, note, grid); anchor.insertAdjacentElement('afterend', section); return section;
@@ -123,7 +126,7 @@
     const box = root.document.getElementById('partnerCarousel');
     if (box) new root.MutationObserver(decorateFeaturedCarousel).observe(box, { childList: true, subtree: true });
   }
-  const api = { eligibleFeatured, invitationSlots, render, setOccupiedSlots, slots: SLOTS.map(({id,category,title}) => ({id,category,title})), featured: FEATURED.map(x => ({slot_key:x.slot_key,position:x.position,title:x.title})) };
+  const api = { eligibleFeatured, invitationSlots, render, setOccupiedSlots, isOccupancyKnown: () => occupancyKnown, slots: SLOTS.map(({id,category,title}) => ({id,category,title})), featured: FEATURED.map(x => ({slot_key:x.slot_key,position:x.position,title:x.title})) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PartnerCarouselSlots = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

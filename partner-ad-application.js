@@ -5,15 +5,16 @@ function el(tag,attrs={},text=''){const n=document.createElement(tag);for(const 
 function parseRows(value){if(Array.isArray(value))return value;if(typeof value==='string'){try{const parsed=JSON.parse(value||'[]');return Array.isArray(parsed)?parsed:[]}catch(_){return []}}return []}
 function init({db,slug}){
  if(slug!=='tio-batata'||!db)return null;
- async function open(slotKey,category,placementLabel){
+ async function open(slotKey,category,placementLabel,forceUnavailable=false){
   const key=String(slotKey||'');
   if(!/^home-featured-[1-5]$/.test(key)&&key!=='nearby-highlight')return null;
   const modal=el('dialog',{'aria-labelledby':'adApplyTitle'});modal.style.cssText='border:0;border-radius:18px;width:min(620px,calc(100% - 28px));max-height:90vh;overflow:auto;padding:24px;box-shadow:0 20px 70px #0005;color:#241b14';
   const close=el('button',{type:'button','aria-label':'Fechar'},'Fechar');close.style.cssText='float:right';close.onclick=()=>modal.close();
   const h=el('h2',{id:'adApplyTitle'},'Anuncie aqui');
-  const intro=el('p',{},`Posição solicitada: ${placementLabel||key}. A proposta fica privada; a publicação depende de disponibilidade, confirmação manual do pagamento e aprovação do Painel Mestre.`);
+  const intro=el('p',{},key==='nearby-highlight'?`Posição solicitada: ${placementLabel||key}. Todos os convites de parceiros próximos usam esta mesma posição única; se estiver ocupada ou indisponível, nenhuma proposta será enviada.`:`Posição solicitada: ${placementLabel||key}. A proposta fica privada; a publicação depende de disponibilidade, confirmação manual do pagamento e aprovação do Painel Mestre.`);
   const msg=el('p',{'aria-live':'polite'});
   modal.append(close,h,intro,msg);document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});modal.addEventListener('close',()=>modal.remove());modal.showModal();
+  if(forceUnavailable){msg.textContent='A consulta de disponibilidade falhou. Esta posição está indisponível no momento; nenhuma proposta foi enviada.';return modal}
   let choices;
   try{choices=await db.rpc('get_public_partner_ad_slots',{p_store_slug:'tio-batata'})}catch(error){choices={error}}
   const match=!choices.error?parseRows(choices.data).find(x=>x.slot_key===key&&Number.isFinite(Number(x.asking_price))&&Number(x.asking_price)>=0):null;
@@ -31,7 +32,7 @@ function init({db,slug}){
   form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;msg.textContent='Enviando proposta…';let path=null;try{const d=Object.fromEntries(new FormData(form).entries()),f=file.files?.[0];if(!f||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size<1||f.size>5242880)throw new Error('Selecione JPG, PNG ou WebP de até 5 MB; SVG não é aceito.');const bitmap=await createImageBitmap(f);if(bitmap.width*bitmap.height>20000000){bitmap.close();throw new Error('A imagem excede 20 megapixels.')}const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close();const safeBlob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Falha ao validar a imagem.')),'image/webp',0.9));if(safeBlob.size<1||safeBlob.size>5242880)throw new Error('A imagem convertida excede 5 MB.');path='tio-batata/'+crypto.randomUUID()+'.webp';const uploaded=await db.storage.from('partner-ad-pending').upload(path,safeBlob,{contentType:'image/webp',upsert:false});if(uploaded.error)throw uploaded.error;const {error}=await db.rpc('submit_partner_ad_application',{p_store_slug:'tio-batata',p_slot_key:key,p_email:d.email,p_business_name:d.business_name,p_category:d.category,p_city:d.city,p_area:d.area||null,p_ad_title:d.ad_title,p_description:d.description,p_promo_text:d.promo_text||null,p_creative_url:null,p_creative_path:path});if(error)throw error;msg.textContent='Proposta recebida para análise. Nenhum anúncio ficará público até confirmação manual do pagamento e aprovação.';form.reset();preview.hidden=true;submit.disabled=true}catch(err){msg.textContent='Não foi possível enviar: '+(err.message||'tente novamente mais tarde.');submit.disabled=false}};
   modal.addEventListener('close',()=>{if(objectUrl)URL.revokeObjectURL(objectUrl)});return modal;
  }
- if(!root.__partnerAdClickBinding){root.__partnerAdClickBinding=true;document.addEventListener('click',event=>{const cta=event.target&&event.target.closest?event.target.closest('[data-ad-slot-key]'):null;if(cta){event.preventDefault();open(cta.dataset.adSlotKey,cta.dataset.adCategory,cta.dataset.adPlacementLabel)}})}
+ if(!root.__partnerAdClickBinding){root.__partnerAdClickBinding=true;document.addEventListener('click',event=>{const cta=event.target&&event.target.closest?event.target.closest('[data-ad-slot-key]'):null;if(cta){event.preventDefault();open(cta.dataset.adSlotKey,cta.dataset.adCategory,cta.dataset.adPlacementLabel,cta.dataset.adUnavailable==='true')}})}
  const api={open};root.PartnerAdApplication=api;return api;
 }
 const api={init};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.PartnerAdApplication=api;
