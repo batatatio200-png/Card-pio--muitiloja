@@ -24,6 +24,8 @@ require(sql.split('function public.regional_master_create_store',1)[1].split('$$
 require(sql, 'stores_consumed >= v_grant.store_license_quota', 'quota exhaustion refusal')
 require(sql, "set_config('app.regional_store_create'", 'guarded regional store path')
 require(sql, 'guard_regional_store_insert', 'direct insert and request_store bypass guard')
+guard_body = sql.split('function public.guard_regional_store_insert', 1)[1].split('$$;', 1)[0]
+require(guard_body, 'where g.regional_user_id=auth.uid()) then', 'revoked/suspended identities stay quota-guarded')
 require(sql, "'catalog_store'=any(v_grant.capabilities)", 'capability enforcement')
 require(sql, 'p_store_id is null or exists', 'store-scoped module check')
 require(sql, "'base_store'", 'base menu license is separate')
