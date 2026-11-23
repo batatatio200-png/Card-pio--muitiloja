@@ -1,29 +1,34 @@
-# Limite geográfico regional — rascunho
+# Limite geográfico regional — rascunho PR #84
 
-## Etapa atual
+## Escolha do dono da plataforma
 
-Cada delegação regional pode usar uma de duas formas, escolhida pelo dono:
+Cada delegação pode usar uma das opções:
 
-- **Raio:** marcar um centro no mapa e definir o raio em metros.
-- **Área desenhada:** marcar vértices no mapa para formar um polígono.
+- **Raio:** escolher um centro no mapa e definir o raio em metros.
+- **Área desenhada:** marcar vértices no mapa para formar um polígono simples.
 
-A região é salva no servidor. O dono precisa configurá-la antes de ativar a delegação. O painel regional mostra a área e exige que a loja informe um ponto dentro dela. O servidor valida a localização na criação e impede que lojas delegadas sejam movidas para fora depois. A aprovação/publicação da loja continua manual e pertence ao dono da plataforma.
+O dono define a região antes de ativar. O painel regional exibe o limite escolhido e exige uma localização para cada loja nova. A loja continua não publicada e pendente de aprovação; o dono deve verificar o endereço/localização antes de liberar.
 
-## Limites e segurança
+## Validações e segurança no servidor
 
-- Geometria é verificada no servidor, não só no mapa do navegador.
-- A criação de loja e a alteração da região travam o registro da delegação; duas operações concorrentes não podem ignorar uma à outra.
-- Uma região não pode ser alterada para deixar uma loja já licenciada fora do limite.
-- A migration é draft e só foi exercitada no projeto TEST. Não está aplicada em produção.
-- Coordenadas informadas no mapa são uma alegação de localização, não prova de endereço. O dono continua responsável por verificar a localização durante a aprovação antes de publicar.
-- O desenho é um único círculo ou polígono simples, sem múltiplas áreas separadas ou limites administrativos oficiais.
+- Geometria verificada no PostgreSQL, não confiada ao JavaScript.
+- Polígonos nulos, repetidos, colineares, auto-intersectantes ou que cruzem o antimeridiano são recusados.
+- Criação de loja e edição da fronteira se sincronizam pelo lock da delegação.
+- A região não pode mudar se excluir uma loja licenciada já cadastrada; localização de loja regional não pode ser movida para fora.
+- Delegação não ativa sem fronteira; a RPC antiga de criação sem coordenadas é removida.
+- RLS habilitado e sem acesso direto do cliente à tabela geográfica; alterações ficam em trilha de auditoria privada.
+- Uma localização marcada no mapa é declaração, não prova do endereço. A aprovação manual continua necessária.
 
-## Validação de teste
+## Testes concluídos em TEST
 
-- Raio: pontos dentro e fora foram classificados corretamente.
-- Polígono: ponto interno e externo foram classificados corretamente.
-- Loja de teste dentro da área foi criada; criação fora, mudança de local para fora e alteração de região que excluiria loja foram recusadas.
-- Ativação antes de configurar a região foi recusada; depois de configurar, ativou no teste; a conta regional viu apenas a própria região e não pôde alterá-la.
-- Fixture transacional foi revertida. Nenhuma conta, região, grant ou loja fictícia ficou salva.
+- Raio e polígono: pontos dentro/fora classificados; criação dentro aceita e fora recusada.
+- Movimento de localização para fora e edição de área que exclua loja existente recusados.
+- Ativação antes de configurar área recusada; depois aceita; só o dono configura a região; conta regional vê sua própria região e não pode editá-la.
+- Geometrias auto-intersectantes, repetidas, colineares, nulas e com cruzamento internacional recusadas.
+- Auditoria registra a mudança pelo ator correto, sem leitura por anon/authenticated.
+- Testes transacionais revertidos; fixtures removidas e contagens finais zeradas.
+- Interface interativa dos painéis verificada em prévia privada com backend fictício. Sem sessão real autenticada e sem persistência de dados.
 
-A interface usa mapa do OpenStreetMap via Leaflet/CDN. Teste visual com conta real autenticada e revisão antes de merge/publicação ainda são necessários.
+## Ainda não publicado
+
+PR #84 está em draft. A migration `064_regional_geographic_scope.sql` foi aplicada apenas ao projeto TEST para validar; não foi aplicada à produção. Falta revisão final antes de merge/publicação. A interface usa Leaflet e tiles OpenStreetMap via CDN.
