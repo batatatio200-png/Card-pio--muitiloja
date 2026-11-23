@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.mercadopago-webhook]
 verify_jwt = false
+
+[functions.push-notifications]
+verify_jwt = false
