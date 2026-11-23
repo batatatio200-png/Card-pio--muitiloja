@@ -4,30 +4,44 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 JS = (ROOT / 'partner-carousel-slots.js').read_text()
+APP = (ROOT / 'partner-ad-application.js').read_text()
 WEB = (ROOT / 'web.html').read_text()
 
 class PartnerInvitationContract(unittest.TestCase):
-    def test_store_scope_originless_fallback_and_category_replacement(self):
-        categories = re.findall(r"\{ id: '[^']+', category: '([^']+)'", JS)
-        self.assertEqual(len(categories), 5)
-        self.assertIn("if (norm(storeSlug) !== 'tio-batata') return []", JS)
-        # With no origin or no partner results, all defined invitation slots remain visible.
-        self.assertIn('return SLOTS.filter(slot => !categories.has(norm(slot.category)))', JS)
-        self.assertRegex(WEB, r"if\s*\(slug\s*!==\s*'tio-batata'\s*\|\|\s*!window\.PartnerCarouselSlots\)")
-        self.assertIn("p_store_slug:'tio-batata'", WEB)
-        self.assertRegex(WEB, r"PartnerCarouselSlots\.render\(document\.getElementById\('partnerFeatureArea'\),slug,\[\]\);start\(\)")
-        # The existing safe public RPC is the only source used for replacing a placeholder.
-        self.assertIn("db.rpc('get_qr_nearby_partners'", WEB)
-        self.assertIn("p.partner_type === 'hosted_store' || p.partner_type === 'external'", JS)
-        self.assertIn("const xml = value => String(value).replace(/&/g, '&amp;')", JS)
-        self.assertIn('${xml(slot.label)}', JS)
-        # No city, distance, contacts, fabricated partner names, or CTAs in synthetic creatives.
-        for forbidden in ['distance_km', 'telefone', 'whatsapp', 'cidade', 'Garantimos', 'Acessar parceiro']:
-            self.assertNotIn(forbidden.lower(), JS.lower())
+    def test_each_top_slot_has_exact_keyed_invitation_and_paid_slot_suppression(self):
+        self.assertIn("slot_key: `home-featured-${i + 1}`", JS)
+        self.assertIn("id: `invite-${slot.slot_key}`", JS)
+        self.assertIn("paid.get(slot.slot_key) || (occupiedSlotKeys.has(slot.slot_key) ? null : invitationCard(slot))", JS)
+        self.assertIn("/^paid-(home-featured-[1-5])$/", JS)
+        self.assertIn("button.dataset.adSlotKey = slotKey", JS)
+        self.assertIn("`home-featured-${match[1]}`", JS)
+        self.assertIn("new root.MutationObserver(decorateFeaturedCarousel)", JS)
+        self.assertIn("eligibleFeatured(storefrontCards)", WEB)
 
-    def test_featured_real_carousel_stays_capped_at_five(self):
-        self.assertIn('.slice(0, 5)', JS)
-        self.assertIn('eligibleFeatured(storefrontCards)', WEB)
+    def test_each_nearby_invitation_uses_single_nearby_inventory_with_category_context(self):
+        self.assertIn("addCta(body, 'nearby-highlight', slot.category", JS)
+        self.assertIn("const categories = new Set(real.map(p => norm(p.category)))", JS)
+        self.assertIn("real.some(p => p.slot_key === 'nearby-highlight' || p.paid_placement === true)", JS)
+        self.assertIn('single Master inventory key nearby-highlight', JS)
+        self.assertIn("db.rpc('get_qr_nearby_partners'", WEB)
+
+    def test_application_has_no_global_cta_and_preselects_exact_slot_or_explains_closed(self):
+        self.assertNotIn("textContent='Anuncie aqui';cta.style", APP)
+        self.assertNotIn("anchor.insertAdjacentElement('afterend',cta)", APP)
+        self.assertIn("document.addEventListener('click'", APP)
+        self.assertIn("cta.dataset.adSlotKey", APP)
+        self.assertIn("get_public_partner_ad_slots", APP)
+        self.assertIn("x.slot_key===key", APP)
+        self.assertIn("p_slot_key:key", APP)
+        self.assertIn('Esta posição está fechada ou indisponível no momento', APP)
+        self.assertIn("if(!match){msg.textContent", APP)
+
+    def test_invitations_are_tio_batata_only_and_no_inventory_or_pricing_is_seeded(self):
+        self.assertIn("if (norm(storeSlug) !== 'tio-batata' || !occupancyKnown) return []", JS)
+        self.assertIn("if (!targetStoreEnabled) return active", JS)
+        self.assertNotRegex(JS, r'asking_price\s*[:=]\s*\d')
+        self.assertNotRegex(JS, r'is_available\s*[:=]\s*true')
+        self.assertNotIn('Anuncie aqui', WEB)
 
 if __name__ == '__main__':
     unittest.main()
