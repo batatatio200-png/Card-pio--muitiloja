@@ -38,6 +38,11 @@ VALUES
   ('77000000-0000-4000-8000-000000000005','test-beach-pin','Synthetic beach pin',-23.854000,-46.138000,'Bertioga','Praia',true),
   ('77000000-0000-4000-8000-000000000001','test-no-coordinate-pin','Synthetic unconfigured pin',NULL,NULL,NULL,NULL,true);
 
+-- Exercise both store owner and explicit admin membership; a partner/nonmember must remain denied.
+INSERT INTO public.store_members(store_id,user_id,role) VALUES
+  ('77000000-0000-4000-8000-000000000001','77000000-0000-4000-8000-000000000099','owner'),
+  ('77000000-0000-4000-8000-000000000001','77000000-0000-4000-8000-000000000098','admin');
+
 DO $test$
 DECLARE
   v_count integer;
@@ -45,7 +50,8 @@ DECLARE
   v_city text;
   v_distance numeric;
   v_owner uuid := '77000000-0000-4000-8000-000000000099';
-  v_other uuid := '77000000-0000-4000-8000-000000000098';
+  v_admin uuid := '77000000-0000-4000-8000-000000000098';
+  v_other uuid := '77000000-0000-4000-8000-000000000097';
   v_denied boolean := false;
   v_origin_id uuid;
   v_profile_status text;
@@ -116,6 +122,19 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.get_store_qr_origins_for_owner('77000000-0000-4000-8000-000000000001') WHERE origin_key='test-saved-pin') THEN
     RAISE EXCEPTION 'Store owner could not save/read a QR pin';
   END IF;
+  PERFORM set_config('request.jwt.claim.sub',v_admin::text,true);
+  PERFORM public.set_store_location('77000000-0000-4000-8000-000000000001',-23.852,-46.136,'Bertioga','Admin point');
+  IF NOT EXISTS (SELECT 1 FROM public.get_store_location_for_owner('77000000-0000-4000-8000-000000000001') WHERE neighborhood='Admin point') THEN
+    RAISE EXCEPTION 'Authorized store admin could not edit/read store location';
+  END IF;
+  v_origin_id := public.save_store_qr_origin(
+    '77000000-0000-4000-8000-000000000001','test-admin-pin','Admin synthetic QR pin',
+    -23.852,-46.136,'Bertioga','Admin point',true
+  );
+  IF NOT EXISTS (SELECT 1 FROM public.get_store_qr_origins_for_owner('77000000-0000-4000-8000-000000000001') WHERE origin_key='test-admin-pin') THEN
+    RAISE EXCEPTION 'Authorized store admin could not save/read a QR pin';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub',v_owner::text,true);
   v_profile_status := public.update_external_partner_profile(
     '77000000-0000-4000-8000-000000000201','External synthetic partner','Own location changed in test',
     'outro','Bertioga','Praia',-23.857,-46.140,NULL,'Synthetic promotion','https://example.com/synthetic'
