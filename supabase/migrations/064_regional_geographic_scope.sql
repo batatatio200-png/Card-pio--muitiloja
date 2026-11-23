@@ -71,7 +71,10 @@ create or replace function public.owner_set_regional_region(
   p_center_longitude double precision default null,p_radius_meters integer default null,p_polygon_lat_lon jsonb default null
 )
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_row public.regional_master_grants%rowtype; v_point jsonb; v_idx integer; v_lat double precision; v_lon double precision;
+declare
+  v_row public.regional_master_grants%rowtype; v_point jsonb; v_idx integer; v_j integer; v_next integer; v_jnext integer;
+  v_lat double precision; v_lon double precision; v_lat_next double precision; v_lon_next double precision;
+  v_area double precision := 0; v_n integer;
 begin
   if auth.uid() is null or not public.is_platform_admin() then raise exception 'Somente o dono da plataforma pode configurar a região.'; end if;
   select * into v_row from public.regional_master_grants where id=p_grant_id for update;
@@ -91,8 +94,30 @@ begin
       if jsonb_typeof(v_point)<>'array' or jsonb_array_length(v_point)<>2 then raise exception 'Cada ponto deve conter latitude e longitude.'; end if;
       begin v_lat := (v_point->>0)::double precision; v_lon := (v_point->>1)::double precision;
       exception when others then raise exception 'Coordenadas inválidas no ponto %.',v_idx+1; end;
-      if v_lat not between -90 and 90 or v_lon not between -180 and 180 then raise exception 'Coordenadas fora do mapa.'; end if;
+      if v_lat is null or v_lon is null or v_lat not between -90 and 90 or v_lon not between -180 and 180 then raise exception 'Coordenadas fora do mapa.'; end if;
     end loop;
+    -- Refuse duplicate points, zero-area and self-intersecting shapes: ambiguity
+    -- in an invalid polygon could otherwise grant an unintended area.
+    v_n := jsonb_array_length(p_polygon_lat_lon);
+    for v_idx in 0..v_n-1 loop
+      v_next := (v_idx+1) % v_n;
+      v_lat := (p_polygon_lat_lon->v_idx->>0)::double precision;
+      v_lon := (p_polygon_lat_lon->v_idx->>1)::double precision;
+      v_lat_next := (p_polygon_lat_lon->v_next->>0)::double precision;
+      v_lon_next := (p_polygon_lat_lon->v_next->>1)::double precision;
+      if abs(v_lon-v_lon_next)>180 then raise exception 'A área não pode cruzar o limite internacional de longitude.'; end if;
+      v_area := v_area + v_lon*v_lat_next-v_lon_next*v_lat;
+      for v_j in (v_idx+1)..v_n-1 loop
+        if (p_polygon_lat_lon->v_idx) = (p_polygon_lat_lon->v_j) then raise exception 'Não repita pontos no desenho.'; end if;
+        v_jnext := (v_j+1) % v_n;
+        if v_j <> v_next and v_jnext <> v_idx and
+          pg_catalog.lseg(pg_catalog.point(v_lon,v_lat),pg_catalog.point(v_lon_next,v_lat_next)) ?#
+          pg_catalog.lseg(pg_catalog.point((p_polygon_lat_lon->v_j->>1)::double precision,(p_polygon_lat_lon->v_j->>0)::double precision),
+                          pg_catalog.point((p_polygon_lat_lon->v_jnext->>1)::double precision,(p_polygon_lat_lon->v_jnext->>0)::double precision))
+        then raise exception 'As linhas da região não podem se cruzar.'; end if;
+      end loop;
+    end loop;
+    if abs(v_area)<1e-12 then raise exception 'O desenho deve formar uma área válida.'; end if;
     p_center_latitude := null; p_center_longitude := null; p_radius_meters := null;
   else raise exception 'Escolha raio ou área desenhada no mapa.';
   end if;
