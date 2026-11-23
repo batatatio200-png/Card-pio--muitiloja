@@ -6,6 +6,7 @@
 
   function validCoordinates(point) {
     if (!point || typeof point !== 'object') return false;
+    if (point.latitude === null || point.latitude === '' || point.longitude === null || point.longitude === '') return false;
     const lat = Number(point.latitude);
     const lng = Number(point.longitude);
     return Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
