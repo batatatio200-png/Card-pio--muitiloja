@@ -1,0 +1,35 @@
+begin;
+insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values ('94000000-0000-0000-0000-000000000001','authenticated','authenticated','identity-owner@example.invalid','',now(),'{}','{}',now(),now());
+insert into public.platform_admins(user_id) values ('94000000-0000-0000-0000-000000000001');
+select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000001',true);
+insert into public.stores(id,name,slug,owner_user_id,approval_status,business_model,is_published,delivery_enabled,pickup_enabled,table_service_enabled) values ('94000000-0000-0000-0000-000000000011','Identity rollback','identity-940','94000000-0000-0000-0000-000000000001','approved','catalog',true,true,false,true);
+insert into public.store_tables(id,store_id,table_number,status,is_active) values ('94000000-0000-0000-0000-000000000012','94000000-0000-0000-0000-000000000011',1,'available',true);
+insert into public.products(id,store_id,name,description,price,is_available,sale_type) values ('94000000-0000-0000-0000-000000000013','94000000-0000-0000-0000-000000000011','Bebida identity test','',7,true,'unit');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000001',true);
+select set_config('identity.test.token',public.create_waiter_guest_access('94000000-0000-0000-0000-000000000011','Luiza'),true);
+reset role;
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+do $$declare j jsonb;t uuid;begin
+ perform public.waiter_guest_open_table('identity-940',current_setting('identity.test.token'),'94000000-0000-0000-0000-000000000012');
+ j:=public.waiter_guest_create_table_order('identity-940',current_setting('identity.test.token'),'94000000-0000-0000-0000-000000000012','[{"product_id":"94000000-0000-0000-0000-000000000013","quantity":1}]'::jsonb,'cash',null);
+ perform set_config('identity.test.order',j->>'order_id',true);
+ t:=public.waiter_guest_order_tracking_token('identity-940',current_setting('identity.test.token'),'94000000-0000-0000-0000-000000000012',(j->>'order_id')::uuid);
+ j:=public.get_public_order_receipt(t);
+ if j->>'table_number'<>'1' or j->>'customer_name' is not null or j->>'created_by_display_name'<>'Luiza' then raise exception 'FAIL waiter attribution or synthetic customer label';end if;
+ if j ? 'customer_phone' or j ? 'customer_email' or j ? 'tracking_token' then raise exception 'FAIL private field leak';end if;
+ if public.get_public_order_receipt('00000000-0000-0000-0000-000000000000') is not null then raise exception 'FAIL invalid order link';end if;
+end$$;
+reset role;
+update public.orders set customer_name='Ana Silva',created_by_display_name=null where id=current_setting('identity.test.order')::uuid;
+select set_config('identity.test.client_token',(select tracking_token::text from public.orders where id=current_setting('identity.test.order')::uuid),true);
+set local role anon;
+do $$declare j jsonb;t uuid;begin
+ t:=current_setting('identity.test.client_token')::uuid;
+ j:=public.get_public_order_receipt(t);
+ if j->>'customer_name'<>'Ana Silva' or j->>'created_by_display_name' is not null or j->>'table_number'<>'1' then raise exception 'FAIL customer self-identification display';end if;
+ if j ? 'customer_phone' or j ? 'customer_email' then raise exception 'FAIL customer contact privacy';end if;
+end$$;
+select 'PASS: waiter attribution vs customer name, table number, private contact fields hidden; rollback' result;
+rollback;
