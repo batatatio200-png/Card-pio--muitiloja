@@ -17,9 +17,14 @@ class PartnerInvitationContract(unittest.TestCase):
         self.assertIn("`home-featured-${match[1]}`", JS)
         self.assertIn("new root.MutationObserver(decorateFeaturedCarousel)", JS)
         self.assertIn("eligibleFeatured(storefrontCards)", WEB)
+        self.assertIn("await loadApprovedPartnerAds();await loadPartnerInvitations()", WEB)
+        self.assertIn("if (unavailable) button.dataset.adUnavailable = 'true'", JS)
+        self.assertIn("A consulta de disponibilidade falhou. Esta posição está indisponível no momento; nenhuma proposta foi enviada.", APP)
 
     def test_each_nearby_invitation_uses_single_nearby_inventory_with_category_context(self):
         self.assertIn("addCta(body, 'nearby-highlight', slot.category", JS)
+        self.assertIn("Todos estes convites usam a mesma posição única de parceiros próximos", JS)
+        self.assertIn("if (!occupancyKnown) return SLOTS", JS)
         self.assertIn("const categories = new Set(real.map(p => norm(p.category)))", JS)
         self.assertIn("real.some(p => p.slot_key === 'nearby-highlight' || p.paid_placement === true)", JS)
         self.assertIn('single Master inventory key nearby-highlight', JS)
@@ -37,7 +42,8 @@ class PartnerInvitationContract(unittest.TestCase):
         self.assertIn("if(!match){msg.textContent", APP)
 
     def test_invitations_are_tio_batata_only_and_no_inventory_or_pricing_is_seeded(self):
-        self.assertIn("if (norm(storeSlug) !== 'tio-batata' || !occupancyKnown) return []", JS)
+        self.assertIn("if (norm(storeSlug) !== 'tio-batata') return []", JS)
+        self.assertIn("if (!occupancyKnown) return SLOTS", JS)
         self.assertIn("if (!targetStoreEnabled) return active", JS)
         self.assertNotRegex(JS, r'asking_price\s*[:=]\s*\d')
         self.assertNotRegex(JS, r'is_available\s*[:=]\s*true')
