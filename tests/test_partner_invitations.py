@@ -15,6 +15,7 @@ class PartnerInvitationContract(unittest.TestCase):
         self.assertIn('return SLOTS.filter(slot => !categories.has(norm(slot.category)))', JS)
         self.assertRegex(WEB, r"if\s*\(slug\s*!==\s*'tio-batata'\s*\|\|\s*!window\.PartnerCarouselSlots\)")
         self.assertIn("p_store_slug:'tio-batata'", WEB)
+        self.assertRegex(WEB, r"PartnerCarouselSlots\.render\(document\.getElementById\('partnerFeatureArea'\),slug,\[\]\);start\(\)")
         # The existing safe public RPC is the only source used for replacing a placeholder.
         self.assertIn("db.rpc('get_qr_nearby_partners'", WEB)
         self.assertIn("p.partner_type === 'hosted_store' || p.partner_type === 'external'", JS)
