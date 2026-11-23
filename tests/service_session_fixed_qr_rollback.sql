@@ -1,0 +1,28 @@
+begin;
+select set_config('request.jwt.claim.sub','95412672-918e-455d-a5f1-0829cf16c56f',true);
+select set_config('request.jwt.claim.role','authenticated',true);
+set local role authenticated;
+select set_config('qa.waiter_token',public.create_waiter_guest_access('32dcb4aa-6198-415c-87d8-9007939330ef','QR Inline QA'),true);
+reset role;set local role service_role;select set_config('request.jwt.claim.role','service_role',true);
+update public.stores set is_open=true where id='32dcb4aa-6198-415c-87d8-9007939330ef';
+insert into public.products(id,store_id,name,price,is_available,sale_type,track_stock,prep_station,available_when_closed) values('a2250000-0000-4000-8000-000000000015','32dcb4aa-6198-415c-87d8-9007939330ef','QR Inline water QA',4.00,true,'unit',false,'bar',true);
+reset role;set local role anon;select set_config('request.jwt.claim.sub','',true);select set_config('request.jwt.claim.role','anon',true);
+select public.waiter_guest_open_service_session('preview-reservas-teste',current_setting('qa.waiter_token'),'QR Inline Customer','Guarda-sol QR 1') as session_open;
+reset role;set local role service_role;select set_config('request.jwt.claim.role','service_role',true);
+select set_config('qa.session_id',(select id::text from public.waiter_service_sessions where store_id='32dcb4aa-6198-415c-87d8-9007939330ef' and customer_name='QR Inline Customer'),true);
+select set_config('qa.session_token',(select public_token::text from public.waiter_service_sessions where id=current_setting('qa.session_id')::uuid),true);
+reset role;set local role authenticated;select set_config('request.jwt.claim.sub','',true);select set_config('request.jwt.claim.role','authenticated',true);
+select public.waiter_guest_create_service_order('preview-reservas-teste',current_setting('qa.waiter_token'),current_setting('qa.session_id')::uuid,'[{"product_id":"a2250000-0000-4000-8000-000000000015","quantity":2}]'::jsonb,'cash','QR follow test') as order_created;
+reset role;set local role anon;select set_config('request.jwt.claim.sub','',true);select set_config('request.jwt.claim.role','anon',true);
+do $$declare j jsonb;begin
+ j:=public.get_public_waiter_service_session('preview-reservas-teste',current_setting('qa.session_token')::uuid);
+ if j->>'active'<>'true' then raise exception 'FAIL customer QR could not load session: %',j;end if;
+ if j->>'customer_name'<>'QR Inline Customer' or j->>'reference'<>'Guarda-sol QR 1' then raise exception 'FAIL QR does not preserve customer/location';end if;
+ if jsonb_array_length(j->'products')=0 then raise exception 'FAIL QR public card is empty';end if;
+ if jsonb_array_length(j->'orders')<>1 then raise exception 'FAIL public session summary did not list the order: %',j->'orders';end if;
+ if j->'orders'->0->>'status'<>'new' or j->'orders'->0->>'payment_status'<>'pending' then raise exception 'FAIL public order status missing: %',j->'orders'->0;end if;
+ if (j->'orders'->0->>'tracking_token') is null or j->'orders'->0->>'tracking_token'='' then raise exception 'FAIL tracking link token missing';end if;
+ if j->'orders'->0->'items'->0->>'name'<>'QR Inline water QA' then raise exception 'FAIL order item summary missing: %',j->'orders'->0->'items';end if;
+end$$;
+select 'PASS fixed QR session context and safe session order summary provide order status, tracking token and items; rollback only' result;
+rollback;
