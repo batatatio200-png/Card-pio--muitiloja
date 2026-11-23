@@ -49,6 +49,7 @@ DECLARE
   v_denied boolean := false;
   v_origin_id uuid;
   v_profile_status text;
+  v_legacy_definition text;
 BEGIN
   SELECT count(*) INTO v_count FROM public.get_qr_nearby_partners('test-qr-coast',NULL,10,12);
   IF v_count <> 2 THEN RAISE EXCEPTION 'Expected exactly linked and external approved results, got %', v_count; END IF;
@@ -84,15 +85,18 @@ BEGIN
   IF NOT has_function_privilege('anon','public.get_qr_nearby_partners(text,text,numeric,integer)','EXECUTE') THEN
     RAISE EXCEPTION 'The narrow public proximity RPC must be executable by anon';
   END IF;
-  IF EXISTS (SELECT 1 FROM public.get_public_partner_guide(NULL,NULL,NULL,NULL) WHERE title='Pending synthetic partner')
-     OR EXISTS (SELECT 1 FROM public.get_public_partner_guide(NULL,NULL,NULL,NULL,NULL) WHERE title='Pending synthetic partner')
+  IF EXISTS (SELECT 1 FROM public.get_public_partner_guide(NULL,NULL,NULL,NULL,NULL) WHERE title='Pending synthetic partner')
      OR EXISTS (SELECT 1 FROM public.get_featured_partner_for_entry('general') WHERE title='Pending synthetic partner') THEN
     RAISE EXCEPTION 'A pending profile leaked through an existing public partner-guide RPC';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM public.get_public_partner_guide(NULL,NULL,NULL,NULL)
+    SELECT 1 FROM public.get_public_partner_guide(NULL,NULL,NULL,NULL,NULL)
     WHERE title='Linked synthetic partner' AND catalog_url='/web.html?loja=test-linked-nearby'
   ) THEN RAISE EXCEPTION 'Legacy guide did not derive hosted catalog link from published slug'; END IF;
+  v_legacy_definition := pg_get_functiondef('public.get_public_partner_guide(text,text,integer,numeric)'::regprocedure);
+  IF position('pp.approval_status = ''approved''' IN v_legacy_definition) = 0 THEN
+    RAISE EXCEPTION 'The four-argument guide overload was not tightened';
+  END IF;
   IF pg_get_function_result('public.get_qr_nearby_partners(text,text,numeric,integer)'::regprocedure)
        NOT LIKE '%partner_type text, name text, description text, category text, city text, neighborhood text, cover_url text, catalog_slug text, destination_url text, promo_text text, distance_km numeric%' THEN
     RAISE EXCEPTION 'Public proximity return contract changed unexpectedly';

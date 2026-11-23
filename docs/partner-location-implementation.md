@@ -14,7 +14,7 @@
 
 The isolated project schema already contains `stores` and `partner_profiles`. `partner_profiles.store_id` is non-null and unique; profile columns include title/category/text/locality/cover/catalog destination/activity, but there is no profile approval field. Main's tracked SQL migrations do not currently contain the table-creation migration for `partner_profiles`. The draft therefore performs a strict preflight and is not safe to release into production until that upstream schema drift is reconciled into the repository.
 
-The migration is kept under `supabase/drafts/` and may be applied only to the isolated project `ejsiymcevzdxeefptvmq` for validation. It must not be applied to production project `ghwzufzxshigdglyqksj`, merged, or deployed by this PR.
+The migration draft is kept under `supabase/drafts/` and was applied once to the isolated project `ejsiymcevzdxeefptvmq` as `partner_location_proximity_test` (version `20261123001917`) for validation. The production project `ghwzufzxshigdglyqksj` was not queried or changed. This PR must remain draft/private and must not be merged or deployed to production.
 
 ## Not included / next integration blocks
 
@@ -26,4 +26,6 @@ The migration is kept under `supabase/drafts/` and may be applied only to the is
 
 ## Tests
 
-`tests/partner_location_runtime_lab_rollback.sql` inserts only fixed, synthetic IDs inside a transaction, checks linked-store inheritance, an external partner's own pin, explicit QR pin resolution, empty/unapproved/unpublished filtering, anonymous direct-table denial and owner-only edits, then always rolls back. Never run this script on production.
+`tests/partner_location_runtime_lab_rollback.sql` ran successfully in the isolated project; it inserts only fixed, synthetic IDs inside a transaction, checks linked-store inheritance, an external partner's own pin, explicit QR pin resolution, missing/unapproved/unpublished filtering, legacy guide approval/slug behavior, anonymous direct-table denial and owner-only edits, then always rolls back. A follow-up read verified zero synthetic rows remained and anon has no profile-column/table SELECT grant. Never run this script on production.
+
+`tests/partner-proximity-preview.html` is a responsive mock of the QR query contract and slug-derived/external HTTPS destinations; it uses no database credentials. Its public demo data is fictional and not wired into the production routes.
