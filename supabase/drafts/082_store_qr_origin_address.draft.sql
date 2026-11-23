@@ -10,12 +10,12 @@ END
 $preflight$;
 
 ALTER TABLE public.store_qr_origins
-  ADD COLUMN IF NOT EXISTS address jsonb NOT NULL DEFAULT '{}'::jsonb;
+  ADD COLUMN IF NOT EXISTS address jsonb;
 DO $constraint$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_qr_origins_address_object') THEN
     ALTER TABLE public.store_qr_origins
-      ADD CONSTRAINT store_qr_origins_address_object CHECK (jsonb_typeof(address) = 'object');
+      ADD CONSTRAINT store_qr_origins_address_object CHECK (address IS NULL OR jsonb_typeof(address) = 'object');
   END IF;
 END
 $constraint$;
