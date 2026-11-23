@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prévia isolada — parceiros pela origem do QR</title>
+<style>
+:root{color-scheme:dark;--bg:#100e0d;--panel:#201a16;--line:#60411f;--gold:#ffc247;--muted:#d5cabe}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}.ribbon{padding:9px;background:#4a2600;color:#ffe5b1;text-align:center;font-size:12px;font-weight:800}.wrap{width:min(820px,calc(100% - 28px));margin:auto}.panel{margin:22px 0;padding:18px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#241d17,#151210)}h1{margin:0 0 8px;font-size:clamp(23px,6vw,34px)}p{color:var(--muted);font-size:13px}.origin{padding:12px;border-left:3px solid var(--gold);background:#15120f;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}.card{padding:13px;border:1px solid #ffffff1c;border-radius:13px;background:#171411;min-width:0}.card h2{margin:0 0 5px;font-size:16px}.card p{margin:0}.badge{display:inline-block;margin-top:7px;color:var(--gold);font-size:11px;font-weight:800}.card a{display:inline-block;margin-top:9px;color:#ffe2a8;font-weight:800;font-size:12px;overflow-wrap:anywhere}.empty{padding:13px;border:1px dashed #6d5d47;border-radius:12px;color:var(--muted)}.tests{font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap}.good{color:#a6efb1}.bad{color:#ffaaa0}.small{font-size:11px}@media(max-width:560px){.wrap{width:calc(100% - 20px)}.panel{padding:14px;margin:14px 0}.grid{grid-template-columns:1fr;gap:8px}.card{padding:12px}}
+</style></head>
+<body>
+<div class="ribbon">PRIVADO · MOCK DE PRÉVIA · DADOS SINTÉTICOS · NÃO CONSULTA CLIENTES/PRODUÇÃO</div>
+<main class="wrap">
+<section class="panel"><h1>Parceiros próximos do QR</h1><p>Âncora: localização salva do estabelecimento ou do ponto de QR configurado. Esta prévia não pede permissão nem usa GPS do visitante. Promoções/carrossel continuam separados do diretório.</p>
+<div id="origin" class="origin" aria-live="polite"></div><div id="items" class="grid" aria-live="polite"></div></section>
+<section class="panel"><h2>Testes de rota e destino</h2><div id="tests" class="tests">Executando…</div></section>
+<p class="small">UI somente demonstrativa; a RPC real é exercitada separadamente no teste transacional SQL do projeto Supabase isolado. Catálogos vinculados usam o slug publicado da loja; parceiros externos usam somente um destino HTTPS.</p>
+</main>
+<script src="../partner-proximity-client.js"></script>
+<script>
+(()=>{'use strict';
+const api=window.PartnerProximityClient;
+const sample=[
+ {partner_type:'hosted_store',name:'Catálogo parceiro de Bertioga (fictício)',description:'Local herdado da própria loja publicada.',category:'lazer',city:'Bertioga',neighborhood:'Praia',cover_url:null,catalog_slug:'catalogo-bertioga',destination_url:null,promo_text:'',distance_km:0.8},
+ {partner_type:'external',name:'Parceiro externo fictício',description:'Local salvo pelo próprio perfil externo.',category:'outro',city:'Bertioga',neighborhood:'Centro',cover_url:null,catalog_slug:null,destination_url:'https://example.com/parceiro',promo_text:'Oferta de exemplo',distance_km:1.4}
+];
+const mockDb={rpc:async(name,args)=>{if(name!=='get_qr_nearby_partners')throw Error('RPC inesperada');window.lastRpc={name,args};return {data:args.p_store_slug==='sem-local' ? [] : sample,error:null}}};
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function card(p){const path=api.catalogPath(p),dest=api.externalDestination(p),href=path||dest;return '<article class="card"><h2>'+esc(p.name)+'</h2><p>'+esc(p.description)+'</p><span class="badge">'+esc(p.city)+' · '+Number(p.distance_km).toFixed(1)+' km · '+(p.partner_type==='hosted_store'?'Catálogo vinculado':'Externo')+'</span>'+(href?'<br><a rel="noopener noreferrer" target="_blank" href="'+esc(href)+'">'+(path?'Abrir catálogo':'Conhecer parceiro')+' ↗</a>':'')+'</article>'}
+async function render(){const result=await api.loadNearby(mockDb,location.search,{radiusKm:25,limit:12});const context=result.context;document.getElementById('origin').textContent=context.storeSlug?'QR ?loja='+context.storeSlug+(context.originKey?' &origem='+context.originKey:'')+(context.table?' &mesa='+context.table:'')+' — a API recebe o estabelecimento/pin, nunca coordenadas do navegador.':'Sem loja/ponto no QR: não consulta nem inventa origem.';const box=document.getElementById('items');box.innerHTML=result.partners.length?result.partners.map(card).join(''):'<div class="empty">Nenhum ponto ou parceiro elegível configurado para este contexto.</div>';runTests()}
+async function runTests(){const checks=[];const ctx=api.readQrContext('?loja=quiosque-bertioga&origem=quiosque-praia&mesa=4');checks.push(['QR preserva loja, pin e mesa',ctx.storeSlug==='quiosque-bertioga'&&ctx.originKey==='quiosque-praia'&&ctx.table==='4']);checks.push(['QR sem pin usa origem padrão salva',api.readQrContext('?loja=tio-batata&mesa=2').originKey===null]);checks.push(['link de catálogo usa slug do parceiro, não mesa do QR',api.catalogPath(sample[0])==='/web.html?loja=catalogo-bertioga']);checks.push(['perfil externo aceita apenas destino HTTPS',api.externalDestination(sample[1])==='https://example.com/parceiro'&&api.externalDestination({...sample[1],destination_url:'javascript:alert(1)'})===null]);let calls=0;const guardedDb={rpc(...args){calls++;return mockDb.rpc(...args)}};const empty=await api.loadNearby(guardedDb,'?origem=qualquer');checks.push(['sem slug não chama RPC nem presume GPS',empty.partners.length===0&&calls===0]);const out=checks.map(([n,ok])=>(ok?'PASS':'FAIL')+' — '+n).join('\n');document.getElementById('tests').textContent=out;document.getElementById('tests').dataset.result=checks.some(([,ok])=>!ok)?'fail':'pass'}
+render().then(runTests).catch(e=>{document.getElementById('origin').textContent='Falha na prévia: '+e.message});
+})();
+</script></body></html>
