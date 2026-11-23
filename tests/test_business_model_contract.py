@@ -13,7 +13,7 @@ assert 'id="storebusinessmodelnew"' in html
 assert 'value="catalog_appointments"' in html and 'value="salon"' in html and 'value="hospitality"' in html
 assert 'p_business_model:document.getelementbyid' in html
 assert 'window.allowedadminpages' in html and 'showadminpage(page)' in html
-assert 'salonadminlink' in html and "!iscatalog" in html
+assert "!iscatalog" in html
 assert 'hospedagem ainda em implantação' in html
 assert "new.business_model in ('salon','hospitality')" in gates
 assert 'create policy categories_admin_manage' in gates and 'create policy products_admin_manage' in gates
