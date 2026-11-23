@@ -11,3 +11,5 @@ A tela do garçom também lista produtos por peso, permite escolher em passos de
 Na etapa de setores, cada produto pode ser atribuído a Cozinha, Bar ou Geral. Os novos itens do pedido guardam o setor configurado no momento da compra; o ADM mostra o setor em cada linha e pode imprimir a comanda completa ou um ticket separado por setor. Produtos antigos começam como Geral, sem alterar seu setor automaticamente.
 
 O responsável informa o nome do garçom ao criar o convite; o servidor o grava no convite e aplica esse nome ao perfil quando a pessoa ativa o acesso. O nome enviado pela conta que aceita o convite não substitui o nome atribuído pelo responsável.
+
+O acesso do garçom é um link secreto individual, abre direto sem login e pode ser revogado pelo ADM. Remover acesso não apaga pedidos, autoria, entregas nem auditoria; o garçom fica listado como removido. Compartilhe o link só com a pessoa, pois quem o possuir pode operar as mesas até a revogação.
