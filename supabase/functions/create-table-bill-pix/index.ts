@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     if (!credentials?.access_token || !credentials.verified_at) return respond({ error: "A conta Mercado Pago da loja ainda não foi validada." }, 409);
     const amount = Number(bill.amount);
     if (!Number.isFinite(amount) || amount <= 0) return respond({ error: "Valor da comanda inválido." }, 400);
-    if (bill.pix_status === "approved") return respond({ status: "approved", payment_status: "paid" });
+    if (bill.pix_status === "approved") return respond({ status: "awaiting_admin_confirmation", payment_status: "pending", provider_payment_status: "approved" });
     if (bill.pix_status === "pending" && bill.qr_code) {
       if (bill.expires_at && Date.parse(bill.expires_at) <= Date.now()) return respond({ error: "Este QR Pix expirou. Peça ao ADM para reabrir a cobrança." }, 409);
       return respond({ status: "pending", qr_code: bill.qr_code, qr_code_base64: bill.qr_code_base64, ticket_url: bill.ticket_url, expires_at: bill.expires_at });
@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
     const expiresAt = payment.date_of_expiration ? new Date(payment.date_of_expiration).toISOString() : null;
     const { error: saveError } = await admin.from("table_bill_payments").update({
       provider_payment_id: String(payment.id), pix_status: providerStatus.slice(0, 100),
-      status, qr_code: tx.qr_code || null, qr_code_base64: tx.qr_code_base64 || null,
+      status: status === "paid" || status === "refunded" ? "pending" : status, qr_code: tx.qr_code || null, qr_code_base64: tx.qr_code_base64 || null,
       ticket_url: tx.ticket_url || null, expires_at: expiresAt, updated_at: new Date().toISOString(),
     }).eq("id", bill.id).eq("status", "pending");
     if (saveError) return respond({ error: "Cobrança criada, mas não foi possível carregar o QR. Atualize a comanda." }, 502);
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       const { error } = await admin.rpc("apply_table_bill_pix_webhook", { p_bill_id: bill.id, p_store_id: store.id, p_provider_payment_id: String(payment.id), p_provider_status: providerStatus, p_amount: amount, p_qr_code: tx.qr_code || null, p_qr_code_base64: tx.qr_code_base64 || null, p_ticket_url: tx.ticket_url || null, p_expires_at: expiresAt });
       if (error) return respond({ error: "Pagamento recebido, mas a comanda precisa ser atualizada pelo ADM." }, 502);
     }
-    return respond({ status, qr_code: tx.qr_code || null, qr_code_base64: tx.qr_code_base64 || null, ticket_url: tx.ticket_url || null, expires_at: expiresAt });
+    return respond({ status: status === "paid" ? "awaiting_admin_confirmation" : status, payment_status: status === "paid" ? "pending" : undefined, provider_payment_status: providerStatus, qr_code: tx.qr_code || null, qr_code_base64: tx.qr_code_base64 || null, ticket_url: tx.ticket_url || null, expires_at: expiresAt });
   } catch {
     return respond({ error: "Não foi possível gerar o QR Pix da comanda. Tente novamente." }, 500);
   }
