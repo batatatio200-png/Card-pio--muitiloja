@@ -38,7 +38,8 @@ before update of business_model on public.stores
 for each row execute function public.guard_store_business_model();
 revoke all on function public.guard_store_business_model() from public, anon, authenticated;
 
-drop function if exists public.request_store(text,text,text);
+-- Preserve the old 3-argument endpoint for cached clients during rollout.
+-- New clients must send the 4-argument version.
 create or replace function public.request_store(
   p_name text,
   p_slug text,
