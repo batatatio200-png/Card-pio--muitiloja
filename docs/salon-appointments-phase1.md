@@ -1,22 +1,15 @@
-# Salão/barbearia — etapa 1 (draft isolado)
+# Salão e serviços com horário — etapas publicadas
 
-## Incluído
+## Cadastro administrativo
 
-- Configuração administrativa de fuso horário, antecedência mínima, horizonte futuro e intervalos.
-- Expediente semanal por dia, com no máximo um período diário; horários que cruzam a meia-noite são rejeitados.
-- Cadastro/edição/ativação de serviços, duração, preço opcional e sinal opcional. Os valores ficam a cargo do lojista.
-- RPCs protegidas por `is_store_admin`, tabelas com RLS, leitura privada para administradores e sem escrita direta nas tabelas.
+A loja define serviços, duração, preço/sinal informados pelo próprio negócio e expediente semanal. As RPCs administrativas exigem sessão e papel de administrador da loja; só aceitam lojas cujo modelo seja `salon` ou `catalog_appointments`.
 
-## Limites desta etapa
+## Consulta pública de serviços e horários previstos
 
-- Não há página pública de agendamento, disponibilidade pública, reserva, cobrança, aprovação de pagamento ou confirmação automática.
-- Configurar um sinal não cobra o cliente nem confirma uma reserva.
-- Não foi integrado ao menu do ADM enquanto o cadastro/tipo de negócio ainda não identifica de forma confiável quais lojas são salão/barbearia. A tela direta exige sessão autenticada e valida que a pessoa é administradora daquela loja.
-- Nenhuma licença regional recebe este módulo: licenciamento de salão/barbearia exige enforcement próprio no servidor.
-- A migração é draft e não foi aplicada à produção. Testar em Supabase TEST antes de considerar publicação.
+O administrador pode optar por exibir a lista de serviços e horários previstos pelo expediente, por uma página pública (`salon-public.html?loja=<slug>`). O visitante pode abrir uma conversa no WhatsApp do estabelecimento com o serviço, data e hora escolhidos.
 
-## Próximas verificações
+A página informa explicitamente que os horários são derivados do expediente e ainda não cruzam reservas existentes. O contato não cria nem confirma reserva, e não há cobrança online nesta etapa. O estabelecimento confirma disponibilidade e sinal pelo seu processo atual.
 
-- Aplicar a migração somente no projeto TEST e testar RLS/RPCs com owner de loja, outro lojista e anônimo.
-- Exercitar UI de administração com sessão autenticada de teste; validar serviço, preço/sinal, horários fechados e inválidos, e fuso.
-- Projetar/publicar depois o fluxo público com bloqueio concorrente de horários; integrar pagamento de sinal e só então permitir confirmação após aprovação.
+## Próxima etapa
+
+Criar reservas concorrentes/idempotentes, bloquear horário durante o pagamento, usar o sinal configurado pelo negócio e só confirmar após aprovação confiável do pagamento; incluir tolerância de atraso de 30 minutos e link manual para avisar atraso. Hospedagem continua pendente.
