@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS public.partner_ad_slots (
  slot_key text PRIMARY KEY CHECK(slot_key ~ '^(home-featured-[1-5]|nearby-highlight|post-order-highlight|menu-sticky-highlight)$'),
  store_id uuid NOT NULL REFERENCES public.stores(id) ON DELETE CASCADE,
- slot_type text NOT NULL CHECK(slot_type IN ('featured','nearby')),
+ slot_type text NOT NULL CHECK(slot_type IN ('featured','nearby','post_order','menu_sticky')),
  position smallint, is_available boolean NOT NULL DEFAULT false, asking_price numeric(10,2), updated_at timestamptz NOT NULL DEFAULT now(),
  CHECK ((slot_type='featured' AND position BETWEEN 1 AND 5 AND slot_key='home-featured-'||position::text) OR (slot_type IN ('nearby','post_order','menu_sticky') AND position IS NULL AND slot_key=CASE slot_type WHEN 'nearby' THEN 'nearby-highlight' WHEN 'post_order' THEN 'post-order-highlight' ELSE 'menu-sticky-highlight' END)),
  CHECK (asking_price IS NULL OR asking_price>=0)
