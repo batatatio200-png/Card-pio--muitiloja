@@ -480,10 +480,10 @@ AS $function$
   ORDER BY pp.city, pp.neighborhood, pp.category, pp.title;
 $function$;
 CREATE OR REPLACE FUNCTION public.get_public_partner_guide(
-  p_place text DEFAULT NULL::text,
-  p_category text DEFAULT NULL::text,
-  p_group_size integer DEFAULT NULL::integer,
-  p_max_price numeric DEFAULT NULL::numeric,
+  p_place text,
+  p_category text,
+  p_group_size integer,
+  p_max_price numeric,
   p_context text
 )
 RETURNS TABLE(title text, category text, description text, city text, neighborhood text,
