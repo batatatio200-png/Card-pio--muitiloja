@@ -30,7 +30,8 @@ O dono define a região antes de ativar. O painel regional exibe o limite escolh
 - Interface interativa dos painéis verificada em prévia privada com backend fictício. Não houve gravação real através da interface.
 - Teste HTTP com autenticação Supabase real em TEST usando três contas fictícias: dono cria delegação, ativação sem limite falha, terceiro não configura, dono define região/ativa, regional enxerga só seu escopo, localização fora é recusada, localização dentro é aceita e quota é respeitada. Contas e demais dados fictícios foram apagados após o teste.
 - Teste da interface real com sessão autenticada e projeto TEST: dono fictício criou uma delegação de raio, salvou área e ativou; regional fictício teve um ponto fora recusado e criou loja em ponto dentro. O banco confirmou a loja não publicada e pendente, e a licença reservada; dados fictícios removidos e contagens zeradas. As páginas de teste apenas trocaram a configuração para o projeto TEST e adicionaram login fictício.
-- Interface autenticada de polígono e teste físico no celular ainda pendentes.
+- Teste da interface autenticada para polígono com projeto TEST: dono fictício desenhou e salvou quatro vértices, ativou a delegação fictícia, regional teve ponto fora recusado e criou loja fictícia dentro da área. Banco confirmou loja não publicada, aprovação e licença pendentes. Fixtures e usuários fictícios removidos; contagens de teste zeradas.
+- Teste físico no celular ainda pendente.
 
 ## Ainda não publicado
 
