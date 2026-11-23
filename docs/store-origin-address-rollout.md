@@ -1,0 +1,7 @@
+# Store QR origin address setup
+
+The QR-origin settings are embedded in the store's setup/onboarding panel and remain available under the store settings afterward. Location remains optional. GPS is requested only after the owner taps **Usar localização deste celular**; after permission, a single reverse-geocode lookup sends only that captured point to OpenStreetMap Nominatim. The address and map pin remain editable. Denied permission, unavailable browser location, missing geocoder details, or network failure leave manual map/address entry available.
+
+Fields saved in `store_qr_origins`: latitude, longitude, city, neighborhood, and the additive `address` JSON object (`street`, `number`, `state`, `postcode`, `country`). Only an explicit confirmation plus the existing confirmation dialog calls the authenticated save RPC. A per-store sessionStorage draft supports editing on that device, can be discarded, and is removed after confirmed save; it does not itself write to the server.
+
+Apply `supabase/drafts/082_store_qr_origin_address.draft.sql` after the existing QR-origin and owner-scoped access migrations. It adds one nullable JSON object column without a default, updates RPC signatures, and does not update existing records. Do not use this migration to replace Tio Batata's existing approximate Suzano location; owner action is still required to save a replacement. This does not collect visitor GPS.
