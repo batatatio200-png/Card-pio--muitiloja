@@ -26,7 +26,7 @@ for text in (
 ):
     assert text in admin, text
 assert 'qrTableOriginKey' not in admin
-assert "const saved=(Array.isArray(data)?data:[]).find(x=>x.origin_key==='loja')" in admin
+assert "const saved=(Array.isArray(data)?data:[]).find(x=>x.origin_key==='loja'&&x.is_active)" in admin
 
 # Existing QR params stay intact; the saved, opaque per-store key is additive.
 base = 'https://shop.example/web.html?loja=sample-store&mesa=7'
