@@ -8,7 +8,8 @@ tracking = (root / 'track.html').read_text(encoding='utf-8')
 
 assert 'qr-origin-admin-helpers.js' in admin
 assert 'QrOriginAdminHelpers.parseCoordinates(' in admin
-assert 'QrOriginAdminHelpers.validateOrigin(' in admin
+assert "const coordinates=QrOriginAdminHelpers.parseCoordinates(document.getElementById('storeOriginLat').value,document.getElementById('storeOriginLng').value)" in admin
+assert 'if(!coordinates.ok||coordinates.latitude===null)' in admin
 assert 'QrOriginAdminHelpers.tableUrlWithOrigin(' in admin
 assert "['owner','admin'].includes(membership?.role)" in admin
 assert "url.searchParams.set('origem'" not in admin, 'origin URL assembly should use the tested shared helper'
