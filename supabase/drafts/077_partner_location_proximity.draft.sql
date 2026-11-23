@@ -484,7 +484,7 @@ CREATE OR REPLACE FUNCTION public.get_public_partner_guide(
   p_category text DEFAULT NULL::text,
   p_group_size integer DEFAULT NULL::integer,
   p_max_price numeric DEFAULT NULL::numeric,
-  p_context text DEFAULT NULL::text
+  p_context text
 )
 RETURNS TABLE(title text, category text, description text, city text, neighborhood text,
               min_price numeric, max_price numeric, capacity integer, cover_url text,
