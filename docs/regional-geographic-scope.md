@@ -27,7 +27,9 @@ O dono define a região antes de ativar. O painel regional exibe o limite escolh
 - Geometrias auto-intersectantes, repetidas, colineares, nulas e com cruzamento internacional recusadas.
 - Auditoria registra a mudança pelo ator correto, sem leitura por anon/authenticated.
 - Testes transacionais revertidos; fixtures removidas e contagens finais zeradas.
-- Interface interativa dos painéis verificada em prévia privada com backend fictício. Sem sessão real autenticada e sem persistência de dados.
+- Interface interativa dos painéis verificada em prévia privada com backend fictício. Não houve gravação real através da interface.
+- Teste HTTP com autenticação Supabase real em TEST usando três contas fictícias: dono cria delegação, ativação sem limite falha, terceiro não configura, dono define região/ativa, regional enxerga só seu escopo, localização fora é recusada, localização dentro é aceita e quota é respeitada. Contas e demais dados fictícios foram apagados após o teste.
+- Não foi validada a interface com uma sessão autenticada integrada ao projeto TEST. Não foi feito teste físico no celular.
 
 ## Ainda não publicado
 
