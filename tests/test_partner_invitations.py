@@ -19,6 +19,8 @@ class PartnerInvitationContract(unittest.TestCase):
         # The existing safe public RPC is the only source used for replacing a placeholder.
         self.assertIn("db.rpc('get_qr_nearby_partners'", WEB)
         self.assertIn("p.partner_type === 'hosted_store' || p.partner_type === 'external'", JS)
+        self.assertIn("const xml = value => String(value).replace(/&/g, '&amp;')", JS)
+        self.assertIn('${xml(slot.label)}', JS)
         # No city, distance, contacts, fabricated partner names, or CTAs in synthetic creatives.
         for forbidden in ['distance_km', 'telefone', 'whatsapp', 'cidade', 'Garantimos', 'Acessar parceiro']:
             self.assertNotIn(forbidden.lower(), JS.lower())
