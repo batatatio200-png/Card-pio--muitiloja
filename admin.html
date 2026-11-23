@@ -51,6 +51,19 @@ html{background:var(--bg);color-scheme:light}body{background:var(--bg);color:var
 @media(prefers-reduced-motion:reduce){.btn{transition:none}}
 /* Login stays centered after the panel-wide visual update. */
 .panel.login{width:min(450px,calc(100% - 24px));margin:7vh auto}
+
+/* Table manager mobile layout: keep links and actions inside the card. */
+.table-manager-row{display:flex;flex-direction:column;gap:8px;padding:13px 0;border-bottom:1px solid #342d25;min-width:0}
+.table-manager-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.table-manager-summary{min-width:0;flex:1}
+.table-manager-title{display:block;line-height:1.35;overflow-wrap:anywhere}
+.table-manager-summary small{display:block;color:var(--muted);margin-top:5px;line-height:1.45}
+.table-open-link{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border-radius:9px;border:1px solid #69502e;color:#ffd17c;text-decoration:none;white-space:nowrap}
+.table-manager-url{margin:0;padding:8px 10px;border:1px solid #3c3328;border-radius:8px;background:#141210;color:#c5bbb0;font-size:11px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.table-manager-actions{display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+.table-manager-actions>.btn{flex:1 1 140px;min-width:0;white-space:normal;line-height:1.25}
+@media(max-width:580px){#tablesList{min-width:0}.table-manager-row{gap:9px;padding:13px 0}.table-manager-head{align-items:flex-start}.table-open-link{padding:8px 10px}.table-manager-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.table-manager-actions>.btn{width:100%;min-height:46px;flex:auto;padding:9px 8px;font-size:13px}}
+@media(max-width:360px){.table-manager-head{flex-direction:column}.table-open-link{width:100%}.table-manager-actions{grid-template-columns:1fr}}
 </style><style id="adm-phase1-visual-polish">
 /* Phase 1 visual polish: centered shell, consistent rhythm, accessible focus and responsive controls. */
 :root{--bg:#f3f6f4;--panel:#fff;--line:#dfe8e3;--ink:#19322d;--muted:#64756f;--accent:#13796d;--accent-strong:#0f665c;--accent-soft:#eaf5f1;--focus:#14776b}*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.5}.wrap{width:min(1180px,calc(100% - 40px));margin:32px auto 56px}.brand{color:#126a60;font-style:normal;letter-spacing:-.025em}.sub,.note,.adminPageLabel{color:#667772;line-height:1.6}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);margin:16px 0;box-shadow:0 10px 32px #1b47380a}#storeOverview{padding:clamp(22px,4vw,36px);background:linear-gradient(135deg,#fff 56%,#eff8f4)}#storeOverview>.top{align-items:center}#storeOverview h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.025em;color:#193c35}h1,h2,h3{line-height:1.25}h2{color:#234d44;font-size:clamp(19px,2.6vw,25px);letter-spacing:-.015em}h3{color:#264a42}.adminMenuWrap{margin:14px 0 20px}.adminTopActions{align-items:center}.adminMenuToggle{background:#fff;color:#16685d;border-color:#cbdcd5;border-radius:11px}.adminNav{background:#fff;border-color:#dfe8e3;border-radius:14px;box-shadow:0 14px 35px #163b3014}.adminNav .btn[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#fff}.adminNav .btn{border-radius:10px;color:#35534b}.grid{gap:16px 20px;align-items:start}.field{color:#475f58;font-size:13px;line-height:1.45}.field input:not([type=checkbox]),.field textarea,.field select,.select{min-height:44px;border:1px solid #cfdcd6;border-radius:10px;background:#fff;color:#19322d;padding:10px 12px}.field textarea{min-height:100px}.field input:focus-visible,.field textarea:focus-visible,.field select:focus-visible,.select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #42ae9c;outline-offset:2px}.field input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle}.field>span{line-height:1.5}.btn{min-height:42px;border-radius:10px;padding:11px 16px;font-weight:750;transition:background .15s ease,border-color .15s ease,transform .15s ease}.btn:hover{transform:translateY(-1px)}.btn.primary{background:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent-strong)}.btn.ghost{background:#fff;border:1px solid #bed2ca;color:#21665b}.actions{gap:10px;align-items:center}.statusTag{background:#e6f4ed;color:#176340}.item,.order-card,.terminal-panel,.tvQrCard{border-color:#dfe8e3;border-radius:12px}.order-card{background:#f9fbfa}.order-meta,.order-items{color:#40564f}.price{color:#126a60}.category-row input{border:1px solid #cfdcd6;border-radius:10px;padding:10px 12px;min-height:44px}.preview{background:#f2f6f4;border-color:#d7e2dc;border-radius:12px}.msg{line-height:1.55}.msg.good,.good{color:#157044}.top{gap:16px}.adminNav .menuGroup{color:#74847e;border-color:#e4ece8}.tvSetupCard{border-radius:16px}.tvDashPage .tvSetupCard,.tvDashPage .terminal-panel,.tvDashPage .tvQrCard{border-radius:16px}a{color:#126c60}
@@ -122,21 +135,28 @@ const box=document.getElementById('tablesList');if(!currentStore)return;box.text
 const {data,error}=await sb.from('store_tables').select('id,table_number,status,is_active').eq('store_id',currentStore.id).eq('is_active',true).order('table_number');
 if(error){box.textContent='Não foi possível carregar as mesas: '+error.message;return}
 if(!data||!data.length){box.textContent='Nenhuma mesa cadastrada. Escolha a quantidade e salve.';document.getElementById('tableCount').value=1;return}
-document.getElementById('tableCount').value=Math.max(...data.map(t=>t.table_number));box.innerHTML='';
+document.getElementById('tableCount').value=Math.max(...data.map(t=>t.table_number));box.replaceChildren();
 for(const t of data){
- const row=document.createElement('div');row.className='item';const left=document.createElement('span');const title=document.createElement('b');title.textContent='Mesa '+t.table_number+' — '+(t.status==='occupied'?'Ocupada':t.status==='available'?'Disponível':'Indisponível');const detail=document.createElement('small');
+ const row=document.createElement('article');row.className='table-manager-row';
+ const header=document.createElement('div');header.className='table-manager-head';
+ const left=document.createElement('div');left.className='table-manager-summary';
+ const title=document.createElement('b');title.className='table-manager-title';title.textContent='Mesa '+t.table_number+' — '+(t.status==='occupied'?'Ocupada':t.status==='available'?'Disponível':'Indisponível');
+ const detail=document.createElement('small');
  const {data:orders,error:oe}=await sb.from('orders').select('total,payment_status,status').eq('store_id',currentStore.id).eq('table_id',t.id).neq('status','cancelled');
  const unpaid=(orders||[]).filter(o=>o.payment_status!=='paid');const total=unpaid.reduce((sum,o)=>sum+Number(o.total||0),0);
- detail.textContent=oe?'Não foi possível conferir os pagamentos. Atualize antes de alterar a mesa.':unpaid.length?unpaid.length+' pedido(s) sem baixa • '+money(total):'Sem pagamento pendente';left.append(title,detail);row.append(left);
- if(currentStore.is_published){const link=document.createElement('a');link.href=tableUrl(t.table_number);link.target='_blank';link.rel='noopener';link.textContent='Mesa '+t.table_number+' — abrir link';row.append(link);const url=document.createElement('small');url.textContent=tableUrl(t.table_number);row.append(url);const printOne=document.createElement('button');printOne.className='btn ghost';printOne.type='button';printOne.textContent='Imprimir QR';printOne.onclick=()=>printTableCards([t]);row.append(printOne)}
+ detail.textContent=oe?'Não foi possível conferir os pagamentos. Atualize antes de alterar a mesa.':unpaid.length?unpaid.length+' pedido(s) sem baixa • '+money(total):'Sem pagamento pendente';left.append(title,detail);header.append(left);
+ if(currentStore.is_published){const link=document.createElement('a');link.className='table-open-link';link.href=tableUrl(t.table_number);link.target='_blank';link.rel='noopener';link.textContent='Abrir cardápio';header.append(link)}row.append(header);
+ if(currentStore.is_published){const url=document.createElement('p');url.className='table-manager-url';url.textContent=tableUrl(t.table_number);row.append(url)}
+ const actions=document.createElement('div');actions.className='table-manager-actions';
+ if(currentStore.is_published){const printOne=document.createElement('button');printOne.className='btn ghost';printOne.type='button';printOne.textContent='Imprimir QR';printOne.onclick=()=>printTableCards([t]);actions.append(printOne)}
  if(t.status==='occupied'){
   const b=document.createElement('button');b.className='btn ghost';b.type='button';b.textContent=oe?'Conferência indisponível':unpaid.length?'Fechar após pagamento':'Liberar mesa';b.disabled=!!oe||!!unpaid.length;
-  b.onclick=async()=>{b.disabled=true;const {error}=await sb.rpc('close_store_table',{p_table_id:t.id});if(error){b.disabled=false;msg('tablesMsg','Não foi possível liberar: '+error.message);return}msg('tablesMsg','Mesa '+t.table_number+' liberada.',true);await loadTables()};row.append(b)
+  b.onclick=async()=>{b.disabled=true;const {error}=await sb.rpc('close_store_table',{p_table_id:t.id});if(error){b.disabled=false;msg('tablesMsg','Não foi possível liberar: '+error.message);return}msg('tablesMsg','Mesa '+t.table_number+' liberada.',true);await loadTables()};actions.append(b)
  }else if(t.status==='available'&&!oe&&!unpaid.length){
   const open=document.createElement('button');open.className='btn primary';open.type='button';open.textContent='Abrir mesa';open.setAttribute('aria-label','Abrir mesa '+t.table_number+' para atendimento');
-  open.onclick=async()=>{open.disabled=true;msg('tablesMsg','Abrindo mesa '+t.table_number+'…');const {error}=await sb.rpc('open_store_table',{p_table_id:t.id});if(error){open.disabled=false;msg('tablesMsg','Não foi possível abrir: '+error.message);return}msg('tablesMsg','Mesa '+t.table_number+' aberta para atendimento. Reservas não foram alteradas.',true);await loadTables()};row.append(open)
+  open.onclick=async()=>{open.disabled=true;msg('tablesMsg','Abrindo mesa '+t.table_number+'…');const {error}=await sb.rpc('open_store_table',{p_table_id:t.id});if(error){open.disabled=false;msg('tablesMsg','Não foi possível abrir: '+error.message);return}msg('tablesMsg','Mesa '+t.table_number+' aberta para atendimento. Reservas não foram alteradas.',true);await loadTables()};actions.append(open)
  }
- box.append(row)
+ if(actions.childElementCount)row.append(actions);box.append(row)
 }
 }
 document.getElementById('saveTables').onclick=async()=>{const count=Number(document.getElementById('tableCount').value);msg('tablesMsg','Salvando mesas…');const {error}=await sb.rpc('configure_store_tables',{p_store_id:currentStore.id,p_table_count:count});if(error){msg('tablesMsg','Não foi possível salvar: '+error.message);return}msg('tablesMsg','Mesas atualizadas.',true);await loadTables()};

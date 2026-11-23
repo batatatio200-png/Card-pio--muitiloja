@@ -3,6 +3,7 @@ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,r
 insert into public.platform_admins(user_id) values ('94000000-0000-0000-0000-000000000001');
 select set_config('request.jwt.claim.sub','94000000-0000-0000-0000-000000000001',true);
 insert into public.stores(id,name,slug,owner_user_id,approval_status,business_model,is_published,delivery_enabled,pickup_enabled,table_service_enabled) values ('94000000-0000-0000-0000-000000000011','Direct waiter rollback','direct-waiter-940','94000000-0000-0000-0000-000000000001','approved','catalog',true,true,false,true);
+insert into public.store_qr_origins(store_id,origin_key,label,is_active) values('94000000-0000-0000-0000-000000000011','loja','Loja',true);
 insert into public.store_tables(id,store_id,table_number,status,is_active,occupied_since) values ('94000000-0000-0000-0000-000000000012','94000000-0000-0000-0000-000000000011',1,'available',true,null);
 insert into public.products(id,store_id,name,description,price,is_available,sale_type) values ('94000000-0000-0000-0000-000000000013','94000000-0000-0000-0000-000000000011','Bebida guest test','',7,true,'unit');
 set local role authenticated;
@@ -11,7 +12,7 @@ select set_config('guest.test.token',public.create_waiter_guest_access('94000000
 reset role;
 set local role anon;
 select set_config('request.jwt.claim.sub','',true);
-do $$declare j jsonb;begin j:=public.waiter_guest_context('direct-waiter-940',current_setting('guest.test.token'));if j->'waiter'->>'name'<>'Ana Direta' or not exists(select 1 from jsonb_array_elements(j->'products') p where p->>'name'='Bebida guest test') then raise exception 'FAIL direct context';end if;end$$;
+do $$declare j jsonb;begin j:=public.waiter_guest_context('direct-waiter-940',current_setting('guest.test.token'));if j->'waiter'->>'name'<>'Ana Direta' or not exists(select 1 from jsonb_array_elements(j->'products') p where p->>'name'='Bebida guest test') or j->'store'->>'table_origin'<>'loja' then raise exception 'FAIL direct context or table QR origin';end if;end$$;
 select public.waiter_guest_open_table('direct-waiter-940',current_setting('guest.test.token'),'94000000-0000-0000-0000-000000000012');
 do $$declare j jsonb;begin
  j:=public.waiter_guest_create_table_order('direct-waiter-940',current_setting('guest.test.token'),'94000000-0000-0000-0000-000000000012','[{"product_id":"94000000-0000-0000-0000-000000000013","quantity":1}]'::jsonb,'cash',null);
