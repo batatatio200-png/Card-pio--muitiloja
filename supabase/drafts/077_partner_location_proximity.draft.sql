@@ -326,8 +326,8 @@ BEGIN
   END IF;
   SELECT s.owner_user_id INTO v_owner FROM public.stores s WHERE s.id = p_store_id;
   IF v_owner IS NULL THEN RAISE EXCEPTION 'Store not found'; END IF;
-  IF NOT public.is_store_admin(p_store_id) AND NOT public.is_platform_admin() THEN
-    RAISE EXCEPTION 'Only a store owner/admin or platform owner can edit this QR location';
+  IF NOT public.is_store_admin(p_store_id) THEN
+    RAISE EXCEPTION 'Only a store owner/admin can edit this store QR location';
   END IF;
   INSERT INTO public.store_qr_origins(store_id, origin_key, label, latitude, longitude, city, neighborhood, is_active, updated_at)
   VALUES (p_store_id, lower(trim(p_origin_key)), trim(p_label), p_latitude, p_longitude,
@@ -356,8 +356,8 @@ DECLARE v_owner uuid;
 BEGIN
   SELECT s.owner_user_id INTO v_owner FROM public.stores s WHERE s.id = p_store_id;
   IF v_owner IS NULL THEN RAISE EXCEPTION 'Store not found'; END IF;
-  IF auth.uid() IS NULL OR (NOT public.is_store_admin(p_store_id) AND NOT public.is_platform_admin()) THEN
-    RAISE EXCEPTION 'Only a store owner/admin or platform owner can read QR pins';
+  IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN
+    RAISE EXCEPTION 'Only a store owner/admin can read this store QR location';
   END IF;
   RETURN QUERY SELECT q.origin_key,q.label,q.latitude,q.longitude,q.city,q.neighborhood,q.is_active
   FROM public.store_qr_origins q WHERE q.store_id = p_store_id ORDER BY q.origin_key;
