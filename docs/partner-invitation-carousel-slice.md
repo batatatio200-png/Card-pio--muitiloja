@@ -1,0 +1,7 @@
+# Tio Batata: invitation carousel slice (front-end only)
+
+This slice limits the existing active partnership cards in their existing sort order to the first five in the featured carousel. It adds a separate lower section of synthetic SVG invitation art, explicitly marked as demonstration/invitation; it does not create partners, names, business contacts, cities, coordinates, or claims about views, reach, or sales. Copy describes only the invitation to supply a merchant's own creative and link.
+
+When an approved active partner is returned by the existing QR-origin proximity RPC, the invitation for its category is hidden for that QR page. The existing RPC is fail-closed unless a saved QR origin is explicitly present. The invitation section itself does not ask for or infer visitor GPS. No location, partner, teaser, or feature flag is seeded or changed.
+
+**Not included / follow-up:** editable Master-managed invitation slots, explicit association of a real partner to a particular slot/area, Master selection of the featured five from approved partner records, partner self-registration/invitation workflow, production migration/configuration, and advertising tier/pricing/display policy. The current storefront cards retain their existing ordering controls; this slice does not confer partner-management access or modify role controls. Do not enable proximity or publish real partners without approved coordinates and rollout review.
