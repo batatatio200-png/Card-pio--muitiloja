@@ -1,6 +1,6 @@
 from pathlib import Path
 import re
-s=Path(__file__).resolve().parents[1].joinpath('order-notify-admin.html').read_text()
+s=Path(__file__).resolve().parents[1].joinpath('admin.html').read_text()
 assert 'id="toggleOrderAlerts"' in s and 'Ativar alerta' in s and 'aria-pressed="false"' in s
 assert 'role="alert"' in s and 'role="status"' in s
 assert "Notification.requestPermission()" in s and "Notification.permission==='granted'" in s
