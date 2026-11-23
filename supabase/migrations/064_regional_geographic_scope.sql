@@ -103,7 +103,7 @@ begin
     updated_by=auth.uid(),updated_at=now();
   -- Do not let a boundary edit silently strand an existing delegated store outside the region.
   if exists (
-    select 1 from public.regional_store_licenses l join public.store_locations s on s.store_id=l.store_id
+    select 1 from public.regional_store_licenses l left join public.store_locations s on s.store_id=l.store_id
     where l.grant_id=p_grant_id and not public.regional_point_inside_boundary(s.latitude::double precision,s.longitude::double precision,
       p_boundary_type,p_center_latitude,p_center_longitude,p_radius_meters,p_polygon_lat_lon)
   ) then raise exception 'A região não pode excluir uma loja regional já cadastrada.'; end if;
