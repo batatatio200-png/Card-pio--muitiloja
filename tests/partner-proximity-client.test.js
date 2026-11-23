@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const proximity = require('../partner-proximity-client.js');
+assert.equal(typeof proximity.renderNearbySection, 'function');
 
 (async () => {
   const context = proximity.readQrContext('?loja=tiobatata&mesa=7&origem=praia-bertioga');

@@ -19,8 +19,11 @@ assert 'navigator.geolocation' not in admin[admin.find('// Store/QR origin edito
 
 # Catalog and tracking load a separate nearby list, preserve the existing carousel, and use no visitor GPS.
 assert 'partner-proximity-client.js' in web and 'PartnerProximityClient.loadNearby(db,location.search)' in web
-assert 'await loadQrNearbyPartners()' in web
+assert 'await loadQrNearbyPartners()' in web and 'PartnerProximityClient.renderNearbySection(anchor,result.partners)' in web
 assert 'renderPartnerCarousel' in web and 'partnerFeatureArea' in web
+assert 'PartnerProximityClient.renderNearbySection(anchor,result.partners,{tracking:true})' in track
+harness = ROOT / 'tests/partner-proximity-integration-preview.html'
+assert harness.exists() and 'PartnerProximityClient.renderNearbySection' in harness.read_text()
 assert 'partner-proximity-client.js' in track and 'loadNearbyForStore(sb,storeSlug,originKey)' in track
 assert 'loadQrNearbyPartners(order.store_slug)' in track
 assert 'renderPartners()' in track

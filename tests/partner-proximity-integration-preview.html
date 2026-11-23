@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR origin proximity integration fixture</title><style>body{font:16px system-ui;background:#100e0d;color:#fff;max-width:950px;margin:auto;padding:18px}.box{padding:16px;border:1px solid #604825;border-radius:14px;margin:12px 0}button{padding:10px 15px;border:0;border-radius:8px;background:#ffc247;font-weight:800}#results{color:#bfe8b8;white-space:pre-wrap}code{color:#ffe8ad}</style></head><body>
+<h1>QR-origin proximity — isolated UI fixture</h1>
+<p class="box">Fictional data only. This harness loads the same <code>partner-proximity-client.js</code> used by the catalog and tracking pages, but injects a local fake RPC response. It never loads production config, contacts Supabase, requests GPS, or writes data.</p>
+<p>Test URL example: <code>?loja=synthetic-store&amp;mesa=3&amp;origem=synthetic-pier</code></p>
+<button id="runFixture" type="button">Run integration fixture</button>
+<pre id="results" role="status" aria-live="polite">Waiting…</pre>
+<div id="menu-anchor" class="box"><strong>Existing menu content remains here.</strong></div>
+<script src="../partner-proximity-client.js"></script>
+<script>
+const outcomes=[];
+function check(condition,label){outcomes.push((condition?'PASS':'FAIL')+' — '+label);if(!condition)throw new Error(label)}
+document.getElementById('runFixture').onclick=async()=>{
+  outcomes.length=0;
+  const container=document.getElementById('menu-anchor');
+  const fakeDb={rpc:async(name,args)=>{
+    check(name==='get_qr_nearby_partners','catalog/tracking uses the narrow nearby RPC');
+    check(!('latitude' in args)&&!('longitude' in args),'request sends no visitor coordinates');
+    if(args.p_origin_key==='missing-pin')return {data:[],error:null};
+    return {data:[
+      {partner_type:'hosted_store',name:'Synthetic Store Partner',description:'Fictional hosted-catalog card.',category:'lazer',city:'Bertioga',neighborhood:'Centro',cover_url:null,catalog_slug:'synthetic-catalog',destination_url:null,promo_text:'',distance_km:1.2},
+      {partner_type:'external',name:'Synthetic External Partner',description:'Fictional external card.',category:'outro',city:'Bertioga',neighborhood:'Praia',cover_url:null,catalog_slug:null,destination_url:'https://example.com/synthetic',promo_text:'',distance_km:2.4},
+      {partner_type:'external',name:'Unsafe Synthetic Destination',description:'Must have no CTA.',category:'outro',city:'Bertioga',neighborhood:'Praia',cover_url:null,catalog_slug:null,destination_url:'javascript:alert(1)',promo_text:'',distance_km:2.5}
+    ],error:null};
+  }};
+  try{
+    const url=location.search||'?loja=synthetic-store&mesa=3&origem=synthetic-pier';
+    const result=await PartnerProximityClient.loadNearby(fakeDb,url);
+    check(result.context.table==='3','mesa parameter remains available as QR context');
+    check(result.context.storeSlug==='synthetic-store','store slug is resolved from QR query');
+    check(result.context.originKey==='synthetic-pier','explicit QR origin key is preserved');
+    const section=PartnerProximityClient.renderNearbySection(container,result.partners);
+    check(!!section,'separate nearby section renders for results');
+    check(section.querySelectorAll('article').length===3,'all synthetic cards render without replacing the menu');
+    check(section.querySelector('a[href="/web.html?loja=synthetic-catalog"]'),'hosted partner route derives from its catalog slug');
+    check(section.querySelector('a[href="https://example.com/synthetic"]'),'external HTTPS destination is rendered');
+    check(!section.textContent.includes('javascript:alert'),'unsafe external destination is not rendered as a link');
+    const empty=await PartnerProximityClient.loadNearby(fakeDb,'?loja=synthetic-store&origem=missing-pin');
+    check(PartnerProximityClient.renderNearbySection(container,empty.partners)===null,'missing pin/result removes nearby section and leaves menu unchanged');
+    document.getElementById('results').textContent=outcomes.join('\n');
+  }catch(error){outcomes.push('FAIL — '+error.message);document.getElementById('results').textContent=outcomes.join('\n')}
+};
+</script></body></html>

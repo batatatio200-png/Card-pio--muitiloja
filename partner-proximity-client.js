@@ -53,7 +53,56 @@
     }
   }
 
-  const api = { readQrContext, loadNearby, loadNearbyForStore, catalogPath, externalDestination };
+  function renderNearbySection(anchor, partners, options) {
+    if (!root.document) return null;
+    const old = root.document.getElementById('qrNearbyPartners');
+    if (old) old.remove();
+    if (!anchor || !anchor.insertAdjacentElement || !Array.isArray(partners) || !partners.length) return null;
+    const tracking = !!(options && options.tracking);
+    const section = root.document.createElement('section');
+    section.id = 'qrNearbyPartners';
+    section.setAttribute('aria-labelledby', 'qrNearbyTitle');
+    section.style.cssText = 'margin:20px 0;padding:15px;border:1px solid #493a27;border-radius:14px;background:#17130f;color:#fff';
+    const heading = root.document.createElement('h2');
+    heading.id = 'qrNearbyTitle';
+    heading.textContent = 'Perto deste ponto';
+    heading.style.cssText = 'margin:0 0 6px;color:#ffc247';
+    const note = root.document.createElement('p');
+    note.textContent = 'Parceiros aprovados próximos da localização salva para este link. Nenhuma localização do cliente é usada.';
+    note.className = 'muted';
+    const grid = root.document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(' + (tracking ? '190px' : '220px') + ',1fr));gap:10px';
+    section.append(heading, note, grid);
+    for (const item of partners) {
+      const card = root.document.createElement('article');
+      card.style.cssText = 'padding:12px;border:1px solid #493a27;border-radius:10px;background:#100e0d;color:#fff';
+      if (item.cover_url && /^https:\/\//i.test(item.cover_url)) {
+        const image = root.document.createElement('img');
+        image.src = item.cover_url; image.alt = ''; image.loading = 'lazy';
+        image.style.cssText = 'width:100%;height:' + (tracking ? '120px' : '140px') + ';object-fit:cover;border-radius:8px';
+        card.append(image);
+      }
+      const name = root.document.createElement('h3'); name.textContent = item.name || 'Parceiro';
+      name.style.cssText = 'margin:9px 0 4px;font-size:17px';
+      const meta = root.document.createElement('p'); meta.className = 'muted';
+      const distance = Number(item.distance_km);
+      meta.textContent = [item.category, item.neighborhood, item.city, Number.isFinite(distance) ? distance.toFixed(1) + ' km' : ''].filter(Boolean).join(' • ');
+      const description = root.document.createElement('p'); description.className = 'muted'; description.textContent = item.description || '';
+      card.append(name, meta, description);
+      const href = catalogPath(item) || externalDestination(item);
+      if (href) {
+        const link = root.document.createElement('a'); link.href = href; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        link.textContent = item.partner_type === 'hosted_store' ? 'Abrir cardápio' : 'Conhecer parceiro';
+        link.style.cssText = 'display:inline-block;margin-top:6px;color:#ffc247;font-weight:800';
+        card.append(link);
+      }
+      grid.append(card);
+    }
+    anchor.insertAdjacentElement('afterend', section);
+    return section;
+  }
+
+  const api = { readQrContext, loadNearby, loadNearbyForStore, catalogPath, externalDestination, renderNearbySection };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PartnerProximityClient = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
