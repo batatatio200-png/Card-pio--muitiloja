@@ -1,31 +1,24 @@
-# QR-origin partner discovery — test-only increment
+# QR-origin partner discovery — private draft integration
 
-## What this increment establishes
+## Source integration now present in this draft branch
 
-- Store coordinates are stored in private `store_locations`, separate from the broadly readable store row.
-- A QR can resolve either the store's saved default location (`?loja=<slug>`) or an explicitly saved private pin (`?loja=<slug>&origem=<key>`). `mesa=<n>` is preserved as QR context but never used as a location.
-- The public RPC accepts only store slug, optional origin key, radius and result limit. It does not accept visitor coordinates or invoke browser geolocation. A missing/unpublished/unapproved origin or a pin without coordinates returns no results.
-- Current `partner_profiles` rows are one-to-one with a store and require `store_id`. They are therefore treated as hosted-catalog listings: partner coordinates inherit from the approved/published store at read time; the destination is derived from that store's published slug.
-- Standalone partners are represented separately in `external_partner_profiles`; they have their own saved coordinates, HTTPS destination, owner account, and explicit approval state. Owners can edit their own allowed fields through a narrow function. Any content/location edit returns the profile to pending review and disables it until the platform owner reviews it.
-- `get_qr_nearby_partners` returns only explicit public card fields and a rounded distance. It does not return IDs, owner IDs, exact coordinates, store phone/email, orders, or profile rows. Anonymous direct SELECT is revoked on profiles and saved locations. The two audited legacy `get_public_partner_guide` overloads and `get_featured_partner_for_entry` now also require approved profiles and derive hosted catalog paths from the linked store slug.
-- Proximity is Haversine straight-line distance in this increment, bounded to 50 km/50 rows; it is not road distance. Advertisements/campaign carousel remains a separate surface.
+- `admin.html` adds an opt-in store-location editor (city, neighborhood and coordinate pair), a QR-pin editor, and a selector to include a configured `origem=<key>` in future table QR URLs. Existing table links remain unchanged when no pin is selected. The existing `loja=<slug>` and `mesa=<n>` generation and printing path remains in use.
+- `partner-proximity-client.js` keeps the shared URL parser and RPC adapter; it validates a store slug/origin key, carries `mesa` as context, sends no visitor coordinates, and validates hosted-catalog/external destinations.
+- `web.html` and `track.html` now call the narrow public proximity RPC and render a separate nearby-partner list only when the RPC returns approved published results. Existing offer/partner carousel sources and rendering remain separate and unchanged. A missing saved location, missing pin, invalid/unpublished store or empty result leaves the list absent; menu and tracking continue as before.
+- The draft SQL owner checks now use `is_store_admin(store_id)` (owner/admin membership) for store and QR location management, and the external-partner owner FK has an index. Linked-store partner locations remain inherited from their store; the external profile owns its own location and approval is restricted to platform-admin functions.
 
-## Schema audit and migration caveat
+## Still blocked from release
 
-The isolated project schema already contains `stores` and `partner_profiles`. `partner_profiles.store_id` is non-null and unique; profile columns include title/category/text/locality/cover/catalog destination/activity, but there is no profile approval field. Main's tracked SQL migrations do not currently contain the table-creation migration for `partner_profiles`. The draft therefore performs a strict preflight and is not safe to release into production until that upstream schema drift is reconciled into the repository.
+- Main's tracked migration history has no source migration that creates `partner_profiles`. Code search and the current tracked migration tree do not identify the original creation migration; the isolated database only establishes that the table already exists. I did not invent a base schema or alter deployed data. The 077 feature migration remains in `supabase/drafts/` and the tracked migration chain is not reconciled.
+- There is no owner-only external-partner portal or platform-admin moderation queue UI in this increment. The SQL draft has narrowly scoped create/update/review functions, but no onboarding/provisioning workflow is connected; no partner account should be accepted or enabled.
+- No source migration was applied in this work. Existing isolated-test project state was not modified. Production was not queried or changed, and no real coordinates, partners, campaign cards, orders or payments were created or activated.
+- The source UI expects the draft RPCs; a Netlify preview configured against the production project cannot validate those functions. No production-backed browser test was run. The prior isolated SQL runtime test used synthetic records and rolled back, but it predates the latest source/permission edits; those latest edits still need isolated DB validation.
+- The current model returns straight-line Haversine distance (rounded) and locality, not road travel distance. Exact coordinate values are private. No browser geolocation is used. Nearby results are independent from the carousel and there is no default activation of partner records.
 
-The migration draft is kept under `supabase/drafts/` and was applied once to the isolated project `ejsiymcevzdxeefptvmq` as `partner_location_proximity_test` (version `20261123001917`) for validation. The production project `ghwzufzxshigdglyqksj` was not queried or changed. This PR must remain draft/private and must not be merged or deployed to production.
+## Required gates before merge/deploy
 
-## Not included / next integration blocks
-
-- No live partner/customer data, ad campaign, order, payment, real store coordinate or production table was created or changed.
-- No admin form is included yet for setting the saved store location, QR pins, external-partner profile, or platform review queue. The narrow owner/admin SQL functions are present for test validation only; no partner gains access to stores/orders/customers.
-- Existing QR generators do not yet emit `origem=<key>`; a later UI step must create/print a stable QR URL from the saved pin key and preserve any table parameter.
-- Existing storefront/tracking pages still use their current carousel sources; this PR does not wire the proximity RPC into production routes.
-- External partner account provisioning/contract and review workflow must be integrated before accepting partners.
-
-## Tests
-
-`tests/partner_location_runtime_lab_rollback.sql` ran successfully in the isolated project; it inserts only fixed, synthetic IDs inside a transaction, checks linked-store inheritance, an external partner's own pin, explicit QR pin resolution, missing/unapproved/unpublished filtering, legacy guide approval/slug behavior, anonymous direct-table denial and owner-only edits, then always rolls back. A follow-up read verified zero synthetic rows remained and anon has no profile-column/table SELECT grant. Never run this script on production.
-
-`tests/partner-proximity-preview.html` is a responsive mock of the QR query contract and slug-derived/external HTTPS destinations; it uses no database credentials. Its public demo data is fictional and not wired into the production routes.
+1. Find the actual `partner_profiles` creation in database history or the controlled test schema export, add/reconcile a tracked migration without destructive changes, then replay the complete migration chain in a disposable isolated project.
+2. Test the changed owner/admin SQL functions, external-owner isolation, platform-only review, ACL/RLS, no exact coordinate/owner leakage, QR pin selection, public RPC filters, and rollback cleanup on that isolated project.
+3. Connect an external partner mini-panel and a platform-owner moderation queue without granting linked partners store location or store/order access.
+4. Run static checks and an end-to-end browser harness against the isolated project only; verify existing catalog and tracking flows with no location, default store location, explicit pin, and `mesa` links. Test a physical phone separately before claiming mobile verification.
+5. Keep the PR draft/private. Do not merge, apply to production, or deploy production until the migration chain, tests, and all checks are independently verified.

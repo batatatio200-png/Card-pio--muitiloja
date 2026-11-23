@@ -160,6 +160,8 @@ CREATE TABLE IF NOT EXISTS public.external_partner_profiles (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS external_partner_profiles_owner_user_id_idx
+  ON public.external_partner_profiles (owner_user_id);
 CREATE INDEX IF NOT EXISTS external_partner_profiles_public_idx
   ON public.external_partner_profiles (is_active, approval_status, city, neighborhood);
 ALTER TABLE public.external_partner_profiles ENABLE ROW LEVEL SECURITY;
@@ -199,8 +201,8 @@ BEGIN
   END IF;
   SELECT s.owner_user_id INTO v_owner FROM public.stores s WHERE s.id = p_store_id;
   IF v_owner IS NULL THEN RAISE EXCEPTION 'Store not found'; END IF;
-  IF v_owner <> auth.uid() AND NOT public.is_platform_admin() THEN
-    RAISE EXCEPTION 'Only the store owner or platform owner can edit this location';
+  IF NOT public.is_store_admin(p_store_id) AND NOT public.is_platform_admin() THEN
+    RAISE EXCEPTION 'Only a store owner/admin or platform owner can edit this location';
   END IF;
   INSERT INTO public.store_locations(store_id, latitude, longitude, city, neighborhood, updated_at)
   VALUES (p_store_id, p_latitude, p_longitude, nullif(trim(p_city), ''), nullif(trim(p_neighborhood), ''), now())
@@ -223,8 +225,8 @@ DECLARE v_owner uuid;
 BEGIN
   SELECT s.owner_user_id INTO v_owner FROM public.stores s WHERE s.id = p_store_id;
   IF v_owner IS NULL THEN RAISE EXCEPTION 'Store not found'; END IF;
-  IF auth.uid() IS NULL OR (v_owner <> auth.uid() AND NOT public.is_platform_admin()) THEN
-    RAISE EXCEPTION 'Only the store owner or platform owner can read this location';
+  IF auth.uid() IS NULL OR (NOT public.is_store_admin(p_store_id) AND NOT public.is_platform_admin()) THEN
+    RAISE EXCEPTION 'Only a store owner/admin or platform owner can read this location';
   END IF;
   RETURN QUERY SELECT l.latitude,l.longitude,l.city,l.neighborhood
   FROM public.store_locations l WHERE l.store_id = p_store_id;
@@ -268,8 +270,8 @@ BEGIN
   END IF;
   SELECT s.owner_user_id INTO v_owner FROM public.stores s WHERE s.id = p_store_id;
   IF v_owner IS NULL THEN RAISE EXCEPTION 'Store not found'; END IF;
-  IF v_owner <> auth.uid() AND NOT public.is_platform_admin() THEN
-    RAISE EXCEPTION 'Only the store owner or platform owner can edit this QR location';
+  IF NOT public.is_store_admin(p_store_id) AND NOT public.is_platform_admin() THEN
+    RAISE EXCEPTION 'Only a store owner/admin or platform owner can edit this QR location';
   END IF;
   INSERT INTO public.store_qr_origins(store_id, origin_key, label, latitude, longitude, city, neighborhood, is_active, updated_at)
   VALUES (p_store_id, lower(trim(p_origin_key)), trim(p_label), p_latitude, p_longitude,
@@ -298,8 +300,8 @@ DECLARE v_owner uuid;
 BEGIN
   SELECT s.owner_user_id INTO v_owner FROM public.stores s WHERE s.id = p_store_id;
   IF v_owner IS NULL THEN RAISE EXCEPTION 'Store not found'; END IF;
-  IF auth.uid() IS NULL OR (v_owner <> auth.uid() AND NOT public.is_platform_admin()) THEN
-    RAISE EXCEPTION 'Only the store owner or platform owner can read QR pins';
+  IF auth.uid() IS NULL OR (NOT public.is_store_admin(p_store_id) AND NOT public.is_platform_admin()) THEN
+    RAISE EXCEPTION 'Only a store owner/admin or platform owner can read QR pins';
   END IF;
   RETURN QUERY SELECT q.origin_key,q.label,q.latitude,q.longitude,q.city,q.neighborhood,q.is_active
   FROM public.store_qr_origins q WHERE q.store_id = p_store_id ORDER BY q.origin_key;
