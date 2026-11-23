@@ -2,8 +2,8 @@ from pathlib import Path
 from html.parser import HTMLParser
 import re
 
-root=Path(__file__).parent
-sql=(root/'064_regional_geographic_scope.sql').read_text().lower()
+root=Path(__file__).resolve().parents[1]
+sql=(root/'supabase/migrations/064_regional_geographic_scope.sql').read_text().lower()
 owner=(root/'regional-master-admin.html').read_text().lower()
 regional=(root/'regional-master.html').read_text().lower()
 assert "boundary_type in ('circle','polygon')" in sql
