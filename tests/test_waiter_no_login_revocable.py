@@ -17,6 +17,8 @@ assert 'created_by_display_name=v_guest.display_name' in sql and 'delivered_by_d
 assert "created_by_display_name?'lançado por '+o.created_by_display_name:o.customer_phone" in a
 assert "const customerdetails=sector?" in a and "garçom: '+escapereceipt(o.created_by_display_name)" in a
 assert 'meta name="referrer" content="no-referrer"' in w
+assert 'table-qr-card' in w and 'showtableqr(t)' in w and 'tablemenuqr' in w
+assert 'table_origin' in (r/'supabase/migrations/20261123211500_waiter_qr_context_origin.sql').read_text().lower()
 p=Parser(Language(js.language()))
 for file in (m,w,a):
  for script in re.findall(r'<script>(.*?)</script>',file,re.S): assert not p.parse(script.encode()).root_node.has_error
