@@ -250,8 +250,11 @@ as $$
 declare v_grant uuid; v_authorized boolean;
 begin
   if auth.uid() is null or public.is_platform_admin() then return new; end if;
+  -- Any account that has ever been delegated stays on the controlled path,
+  -- including after suspension or revocation; otherwise revoking a grant would
+  -- let the same identity bypass license accounting through direct INSERT.
   if not exists (select 1 from public.regional_master_grants g
-    where g.regional_user_id=auth.uid() and g.status in ('pending_payment','active','suspended')) then
+    where g.regional_user_id=auth.uid()) then
     return new;
   end if;
   begin v_grant := nullif(current_setting('app.regional_store_create',true),'')::uuid;
