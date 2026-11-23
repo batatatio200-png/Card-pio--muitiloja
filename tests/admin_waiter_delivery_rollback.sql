@@ -1,0 +1,57 @@
+begin;
+insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+values ('91000000-0000-0000-0000-000000000001','authenticated','authenticated','waiter-owner@example.invalid','',now(),'{}','{}',now(),now()),('91000000-0000-0000-0000-000000000002','authenticated','authenticated','waiter-user@example.invalid','',now(),'{}','{}',now(),now()),('91000000-0000-0000-0000-000000000003','authenticated','authenticated','waiter-user2@example.invalid','',now(),'{}','{}',now(),now());
+insert into public.platform_admins(user_id) values ('91000000-0000-0000-0000-000000000001');
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+insert into public.stores(id,name,slug,owner_user_id,approval_status,business_model,is_published,delivery_enabled,pickup_enabled,table_service_enabled)
+values ('91000000-0000-0000-0000-000000000011','Waiter isolated test','waiter-isolated-910','91000000-0000-0000-0000-000000000001','approved','catalog',true,true,false,true);
+insert into public.store_tables(id,store_id,table_number,status,is_active,occupied_since) values ('91000000-0000-0000-0000-000000000012','91000000-0000-0000-0000-000000000011',1,'available',true,null);
+insert into public.products(id,store_id,name,description,price,is_available,sale_type) values ('91000000-0000-0000-0000-000000000013','91000000-0000-0000-0000-000000000011','Bebida teste','',5,true,'unit');
+insert into public.orders(id,store_id,order_number,customer_name,customer_phone,status,payment_method,payment_status,fulfillment,address,neighborhood,subtotal,delivery_fee,discount,total) values ('91000000-0000-0000-0000-000000000014','91000000-0000-0000-0000-000000000011',999910,'Cliente delivery','11999887766','new','cash','pending','delivery','Rua teste','Centro',5,0,0,5);
+insert into public.order_items(store_id,order_id,product_id,product_name_snapshot,unit_price,quantity,line_total) values ('91000000-0000-0000-0000-000000000011','91000000-0000-0000-0000-000000000014','91000000-0000-0000-0000-000000000013','Bebida teste',5,1,5);
+delete from public.platform_admins where user_id='91000000-0000-0000-0000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+select set_config('waiter.test.token',public.create_waiter_invite('91000000-0000-0000-0000-000000000011'),true);
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+select public.claim_waiter_invite('waiter-isolated-910',current_setting('waiter.test.token'),'Garçom Teste','11999998888');
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000003',true);
+do $$begin begin perform public.claim_waiter_invite('waiter-isolated-910',current_setting('waiter.test.token'),'Outro Garçom','11999997777');raise exception 'FAIL invitation reused';exception when others then if sqlerrm not like 'Convite inválido, expirado ou já utilizado.%' then raise;end if;end;end$$;
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+do $$
+declare j jsonb; oid uuid;iid uuid;aid uuid;n integer;
+begin
+ j:=public.waiter_claimed_context('waiter-isolated-910');
+ if j->'waiter'->>'name'<>'Garçom Teste' or jsonb_array_length(j->'tables')<>1 then raise exception 'FAIL waiter context'; end if;
+ if (select count(*) from public.orders where store_id='91000000-0000-0000-0000-000000000011' and fulfillment='delivery')<>0 then raise exception 'FAIL waiter can read delivery orders'; end if;
+ if (select count(*) from public.store_members where store_id='91000000-0000-0000-0000-000000000011')<>1 then raise exception 'FAIL waiter can read roster'; end if;
+ if not public.waiter_open_table('91000000-0000-0000-0000-000000000011','91000000-0000-0000-0000-000000000012') then raise exception 'FAIL open table'; end if;
+ j:=public.waiter_create_table_order('91000000-0000-0000-0000-000000000011','91000000-0000-0000-0000-000000000012','[{"product_id":"91000000-0000-0000-0000-000000000013","quantity":1},{"product_id":"91000000-0000-0000-0000-000000000013","quantity":1}]'::jsonb,'Bebidas','card_machine');
+ oid:=(j->>'order_id')::uuid;
+ if oid is null or j->>'created_by'<>'Garçom Teste' then raise exception 'FAIL create waiter order attribution'; end if;
+ if not exists(select 1 from public.orders where id=oid and payment_method='card_machine' and payment_status='pending') then raise exception 'FAIL card choice or pending payment'; end if;
+ select id into iid from public.order_items where order_id=oid order by id limit 1; select id into aid from public.order_items where order_id=oid and id<>iid limit 1;
+ if iid is null or aid is null then raise exception 'FAIL order item insert'; end if;
+ j:=public.waiter_table_orders('91000000-0000-0000-0000-000000000011','91000000-0000-0000-0000-000000000012');
+ if j->0->>'created_by'<>'Garçom Teste' or j->0->'items'->0->>'name'<>'Bebida teste' then raise exception 'FAIL table order view'; end if;
+ perform public.mark_table_order_item_delivered('91000000-0000-0000-0000-000000000011',iid);
+ if not exists(select 1 from public.order_items where id=iid and service_status='delivered' and delivered_by='91000000-0000-0000-0000-000000000002') then raise exception 'FAIL waiter delivery actor'; end if;
+ perform set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true); perform public.mark_table_order_item_delivered('91000000-0000-0000-0000-000000000011',aid);
+ if not exists(select 1 from public.order_items where id=aid and service_status='delivered' and delivered_by='91000000-0000-0000-0000-000000000001' and delivered_by_display_name='waiter-owner@example.invalid') then raise exception 'FAIL admin delivery actor'; end if;
+ perform set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true); j:=public.waiter_table_orders('91000000-0000-0000-0000-000000000011','91000000-0000-0000-0000-000000000012'); if not exists(select 1 from jsonb_array_elements(j->0->'items') it where it->>'delivered_by_display_name'='Garçom Teste') or not exists(select 1 from jsonb_array_elements(j->0->'items') it where it->>'delivered_by_display_name'='waiter-owner@example.invalid') then raise exception 'FAIL both actor names visible in waiter comanda';end if;
+ perform set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+ begin perform public.update_order_payment_status(oid,'paid');raise exception 'FAIL waiter marked payment';exception when others then if sqlerrm not like 'Pedido não encontrado ou sem permissão.%' then raise;end if;end;
+ begin perform public.close_store_table('91000000-0000-0000-0000-000000000012'); raise exception 'FAIL released with pending payment'; exception when others then if sqlerrm not like 'Ainda há pedido sem pagamento confirmado%' then raise; end if; end;
+end $$;
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+do $$declare oid uuid; begin select id into oid from public.orders where store_id='91000000-0000-0000-0000-000000000011';perform public.update_order_payment_status(oid,'paid');end$$;
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000002',true);
+select public.close_store_table('91000000-0000-0000-0000-000000000012');
+do $$begin if not exists(select 1 from public.store_tables where id='91000000-0000-0000-0000-000000000012' and status='available' and last_released_by='91000000-0000-0000-0000-000000000002') then raise exception 'FAIL table release attribution'; end if;end$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','91000000-0000-0000-0000-000000000001',true);
+do $$declare j jsonb;begin j:=public.waiter_admin_list('91000000-0000-0000-0000-000000000011');if not exists(select 1 from jsonb_array_elements(j->'audit') a where a->>'action'='released' and a->>'actor_name'='Garçom Teste') then raise exception 'FAIL audit actor';end if;end$$;
+reset role;
+select 'PASS: waiter and ADM independently marked items delivered and actor was recorded; unpaid release blocked; rollback.' result;
+rollback;
