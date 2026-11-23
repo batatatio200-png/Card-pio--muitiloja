@@ -21,12 +21,19 @@ for page,manifest in apps.items():
  assert len(data['icons'])>=2,manifest
  assert data['id'] not in ids and data['start_url'] not in starts,manifest
  ids.add(data['id']);starts.add(data['start_url'])
-assert 'beforeinstallprompt' in (root/'install-app.js').read_text()
+install=(root/'install-app.js').read_text()
+assert 'beforeinstallprompt' in install
+assert 'function applyStoreBrand(store)' in install and 'store.logo_path' in install
+assert 'application/manifest+json' in install and 'logo_path' in install
 assert 'Adicionar à Tela de Início' in (root/'install-app.js').read_text()
 assert "addEventListener('push'" in (root/'service-worker.js').read_text()
 assert "addEventListener('notificationclick'" in (root/'service-worker.js').read_text()
 w=(root/'waiter.html').read_text()
-assert 'localStorage.getItem(\'zapia_waiter_access\')' in w
-assert 'localStorage.removeItem(\'zapia_waiter_access\')' in w
-assert not any(x in (root/'install-app.js').read_text() for x in ['Access Token','service_role'])
-print('PASS 5 distinct installable manifests; install prompt/iOS help; service-worker push and click handling; waiter token persisted only on explicit install action and cleared on sign-out.')
+assert 'localStorage.getItem(\'zapia_waiter_access:\'+slug)' in w
+assert 'localStorage.removeItem(\'zapia_waiter_access:\'+slug)' in w
+assert 'zapia-store-ready' in w and 'zapia-store-ready' in (root/'admin.html').read_text()
+assert "get('loja')" in (root/'admin.html').read_text()
+assert not any(x in install for x in ['Access Token','service_role'])
+assert 'zapia-store-ready' in (root/'admin.html').read_text() and 'zapia-store-ready' in (root/'web.html').read_text() and 'zapia-store-ready' in (root/'waiter.html').read_text()
+assert "get('loja')" in (root/'admin.html').read_text()
+print('PASS 5 distinct installable manifests; per-store name/logo/id/start URL; install prompt/iOS help; waiter token scope; service-worker push and click handlers.')
