@@ -1,6 +1,6 @@
 # Per-store fixed origin and QR links (draft)
 
-The store ADM now offers a fixed QR origin under **Loja → Localização fixa e QR da loja**. It requests device geolocation only after the owner/admin taps the button, reports the browser's approximate accuracy, and does not save automatically. The owner can tap/drag the map marker or edit coordinates/locality, then explicitly confirm the save. Permission denied, unsupported geolocation, and timeout have manual-map guidance.
+The store ADM now offers a fixed QR origin during the store's pending registration/onboarding flow and later under **Loja → Localização fixa e QR da loja**. It requests device geolocation only after the owner/admin taps the button, reports the browser's approximate accuracy, and does not save automatically. The owner can tap/drag the map marker or edit coordinates/locality, then explicitly confirm the save. Permission denied, unsupported geolocation, and timeout have manual-map guidance.
 
 The ADM calls the owner-scoped `get_store_qr_origins_for_owner` and `save_store_qr_origin` RPCs. It stores one store-level key (`loja`) with the store's current public name; the QR URL helper preserves `loja=<slug>` and `mesa=<n>` while adding `origem=loja` only after a saved active origin is returned. Thus existing links stay unchanged when there is no saved origin. The visitor's GPS is never requested. Public partner proximity uses the origin attached to the QR, not visitor coordinates.
 

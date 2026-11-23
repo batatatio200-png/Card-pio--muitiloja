@@ -11,6 +11,8 @@ for text in (
     'Usar localização deste celular',
     'Confira/ajuste no mapa e confirme para salvar',
     'Confirmar e salvar origem dos QRs',
+    'data-admin-page-panel="settings"',
+    "if(!approved)document.getElementById('storeQrOriginPanel').classList.remove('hidden')",
     'navigator.geolocation.getCurrentPosition',
     'Permissão negada',
     'localização expirou',
