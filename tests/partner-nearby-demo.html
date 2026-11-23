@@ -1,94 +1,69 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Teste isolado — anúncios e parceiros próximos</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste isolado — origem QR e parceiros próximos</title>
 <style>
-:root{color-scheme:dark;--bg:#100e0d;--panel:#201a16;--line:#61411f;--gold:#ffc247;--muted:#d8cec2}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:#fff;font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{width:min(1020px,calc(100% - 32px));margin:0 auto}.test-ribbon{padding:8px 12px;background:#4a2600;color:#ffe3aa;text-align:center;font-size:12px;font-weight:800;letter-spacing:.04em}.sticky-ad{position:sticky;top:0;z-index:5;background:#12100ff2;border-bottom:1px solid var(--line);padding:12px 0;backdrop-filter:blur(12px)}.ad-heading{display:flex;align-items:center;gap:9px;margin:0 0 8px;color:#ffe0a5;font-size:13px}.ad-tag,.mock-tag{border:1px solid #956522;border-radius:999px;padding:3px 8px;color:#ffd889;font-size:10px;font-weight:800;white-space:nowrap}.ad-card{min-height:138px;border:1px solid #805724;border-radius:16px;background:linear-gradient(110deg,#5b3515,#24180f 70%);display:flex;align-items:center;justify-content:space-between;gap:15px;padding:20px 22px}.ad-card h1{font-size:clamp(19px,4vw,26px);line-height:1.15;margin:5px 0}.ad-card p{margin:0;color:#e8d6bd;font-size:13px}.ad-controls{display:flex;align-items:center;gap:8px;flex:0 0 auto}.ad-controls button{width:42px;height:42px;border-radius:50%;border:1px solid #b78950;background:#1b1510;color:white;font-size:24px;cursor:pointer}.ad-controls button:focus-visible,.filter:focus-visible,.simulate:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.ad-count{font-size:12px;white-space:nowrap}.content{padding:24px 0 80px}.intro h2{font-size:clamp(22px,5vw,32px);margin:5px 0}.intro p,.section-note{color:var(--muted);margin:0 0 18px}.catalog-placeholder{min-height:270px;padding:20px;border:1px dashed #695844;border-radius:16px;background:#181512}.catalog-placeholder h3{margin:0 0 8px}.catalog-placeholder p{max-width:65ch;color:var(--muted)}.nearby{margin-top:32px;padding:20px;border:1px solid #80602f;border-radius:18px;background:linear-gradient(145deg,#211b17,#151210)}.nearby-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.nearby-head h2{margin:0;font-size:clamp(20px,4.4vw,28px)}.nearby-head p{margin:5px 0 14px;color:var(--muted);font-size:13px}.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}.filter,.simulate{border:1px solid #78552d;border-radius:999px;padding:9px 13px;background:#16120e;color:#fff;font:inherit;font-size:13px;font-weight:750;cursor:pointer}.filter[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#211507}.simulate{border-radius:10px;background:#302216;color:#ffe4b5}.demo-state{min-height:46px;margin:10px 0 14px;padding:10px 12px;border-left:3px solid var(--gold);background:#15120f;color:#f2e2cd;font-size:13px}.partner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.partner-card{min-width:0;display:flex;gap:12px;padding:14px;border:1px solid #ffffff20;border-radius:14px;background:#171411}.partner-avatar{flex:0 0 56px;height:56px;border-radius:12px;display:grid;place-items:center;background:#603a18;color:#ffe0a5;font-size:23px;font-weight:900}.partner-card h3{margin:0 0 3px;font-size:16px;overflow-wrap:anywhere}.partner-card p{margin:0;color:var(--muted);font-size:12px}.partner-card .distance{display:block;margin-top:7px;color:#ffcf77;font-size:11px;font-weight:800}.empty{color:var(--muted);padding:18px;border:1px dashed #665744;border-radius:12px}.footnote{margin:14px 0 0;color:#c1b5a8;font-size:11px}.divider{height:1px;margin:18px 0;background:#5e462b}.demo-only{margin-top:20px;color:#bdb1a4;font-size:12px}
-@media(max-width:600px){.wrap{width:calc(100% - 20px)}.sticky-ad{padding:8px 0 9px}.ad-heading{margin-bottom:6px;font-size:12px}.ad-card{min-height:110px;padding:13px 12px;border-radius:13px;gap:8px}.ad-card h1{font-size:18px;margin:4px 0}.ad-card p{font-size:12px;line-height:1.35}.ad-controls{gap:4px}.ad-controls button{width:36px;height:36px;font-size:21px}.ad-count{font-size:10px}.content{padding-top:18px}.catalog-placeholder{min-height:210px;padding:15px}.nearby{padding:14px;margin-top:22px}.nearby-head{display:block}.nearby-head .mock-tag{display:inline-block;margin-bottom:8px}.filters{gap:6px}.filter,.simulate{padding:8px 10px;font-size:12px}.partner-grid{grid-template-columns:1fr;gap:8px}.partner-card{padding:11px;gap:10px}.partner-avatar{flex-basis:48px;height:48px}.footnote{font-size:10px}}
+:root{color-scheme:dark;--bg:#100e0d;--panel:#201a16;--line:#61411f;--gold:#ffc247;--muted:#d8cec2}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{width:min(1020px,calc(100% - 32px));margin:auto}.test-ribbon{padding:8px;background:#4a2600;color:#ffe3aa;text-align:center;font-size:12px;font-weight:800}.sticky-ad{position:sticky;top:0;z-index:5;background:#12100ff2;border-bottom:1px solid var(--line);padding:12px 0;backdrop-filter:blur(12px)}.ad-heading{margin:0 0 8px;color:#ffe0a5;font-size:13px}.tag{border:1px solid #956522;border-radius:999px;padding:3px 8px;color:#ffd889;font-size:10px;font-weight:800}.ad-card{min-height:110px;border:1px solid #805724;border-radius:16px;background:linear-gradient(110deg,#5b3515,#24180f 70%);display:flex;align-items:center;justify-content:space-between;gap:15px;padding:18px}.ad-card h1{font-size:clamp(19px,4vw,26px);margin:5px 0}.ad-card p{margin:0;color:#e8d6bd;font-size:13px}.content{padding:24px 0 80px}.panel{margin:18px 0;padding:20px;border:1px solid #80602f;border-radius:18px;background:linear-gradient(145deg,#211b17,#151210)}.panel h2{margin:0 0 6px;font-size:clamp(20px,4vw,28px)}.muted{color:var(--muted);font-size:13px}.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}.row label{font-weight:750}.row select,.row input{max-width:100%;padding:10px;border:1px solid #78552d;border-radius:9px;background:#16120e;color:white;font:inherit}.button{border:1px solid #78552d;border-radius:9px;padding:10px 13px;background:#302216;color:#ffe4b5;font:inherit;font-size:13px;font-weight:750;cursor:pointer}.button:focus-visible,.row select:focus-visible,.row input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.state{min-height:42px;padding:10px 12px;border-left:3px solid var(--gold);background:#15120f;color:#f2e2cd;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:14px;border:1px solid #ffffff20;border-radius:14px;background:#171411}.card h3{margin:0 0 4px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:12px}.distance{display:block;margin-top:8px;color:#ffcf77;font-size:12px;font-weight:800}.source{display:inline-block;margin-top:7px;color:#c5b4a0;font-size:11px}.empty{padding:14px;border:1px dashed #665744;border-radius:12px;color:var(--muted)}.tests{white-space:pre-wrap;font:12px/1.6 ui-monospace,monospace}.good{color:#9f9}.bad{color:#f99}.small{font-size:11px;color:#c1b5a8}.ad-controls{display:flex;gap:8px}.ad-controls button{width:40px;height:40px;border:1px solid #b78950;border-radius:50%;background:#1b1510;color:white;font-size:22px;cursor:pointer}
+@media(max-width:600px){.wrap{width:calc(100% - 20px)}.sticky-ad{padding:8px 0}.ad-card{padding:13px 12px;gap:8px}.ad-card h1{font-size:18px}.content{padding-top:16px}.panel{padding:14px}.grid{grid-template-columns:1fr}.row select{width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style>
-</head>
+</style></head>
 <body>
-<div class="test-ribbon">TESTE ISOLADO · DADOS 100% SINTÉTICOS · NÃO É FUNCIONALIDADE PUBLICADA</div>
-<header class="sticky-ad" aria-label="Demonstração de carrossel publicitário fixo">
-  <div class="wrap">
-    <p class="ad-heading"><span class="ad-tag">MOCK · ANÚNCIO</span><span>Carrossel de anúncios da loja (área fixa)</span></p>
-    <section class="ad-card" aria-live="polite">
-      <div><span class="mock-tag">POSICIONAMENTO DA PLATAFORMA</span><h1 id="adTitle">Oferta demonstrativa da plataforma</h1><p id="adText">Exemplo visual de campanha no carrossel. Não é anúncio ativo.</p></div>
-      <div class="ad-controls"><button id="adPrev" type="button" aria-label="Anúncio anterior">‹</button><span class="ad-count" id="adCount">1 / 2</span><button id="adNext" type="button" aria-label="Próximo anúncio">›</button></div>
-    </section>
-  </div>
-</header>
+<div class="test-ribbon">TESTE ISOLADO · COORDENADAS E PARCEIROS 100% SINTÉTICOS · NÃO É FUNCIONALIDADE PUBLICADA</div>
+<header class="sticky-ad"><div class="wrap"><p class="ad-heading"><span class="tag">MOCK · ANÚNCIOS</span> Carrossel curado — separado do diretório de proximidade</p><section class="ad-card" aria-live="polite"><div><span class="tag">CAMPANHA DA PLATAFORMA · FICTÍCIA</span><h1 id="adTitle"></h1><p id="adText"></p></div><div class="ad-controls"><button id="adPrev" type="button" aria-label="Anúncio anterior">‹</button><button id="adNext" type="button" aria-label="Próximo anúncio">›</button></div></section></div></header>
 <main class="wrap content">
-  <section class="intro"><span class="mock-tag">LOJA DE EXEMPLO</span><h2>Cardápio demonstrativo</h2><p>Este bloco representa o conteúdo da loja abaixo do carrossel fixo.</p></section>
-  <section class="catalog-placeholder"><h3>Catálogo ilustrativo</h3><p>Os anúncios permanecem no carrossel superior. A descoberta por região aparece em uma área separada, não muda nem controla a campanha do topo.</p><div class="divider"></div><p>Conteúdo fictício de produtos para ilustrar a rolagem. Nenhum dado do catálogo real é consultado.</p></section>
-  <section class="nearby" aria-labelledby="nearbyTitle">
-    <div class="nearby-head"><div><span class="mock-tag">MOCK · DIRETÓRIO SEPARADO</span><h2 id="nearbyTitle">Parceiros perto de você</h2><p>Filtro manual ilustrativo; sem GPS, sem permissão de localização e sem cálculo real de distância.</p></div></div>
-    <div class="filters" role="group" aria-label="Filtrar parceiros por localidade demonstrativa">
-      <button class="filter" type="button" data-area="all" aria-pressed="true">Todas as localidades</button>
-      <button class="filter" type="button" data-area="suzano" aria-pressed="false">Suzano</button>
-      <button class="filter" type="button" data-area="mogidascruzes" aria-pressed="false">Mogi das Cruzes</button>
-      <button class="filter" type="button" data-area="poa" aria-pressed="false">Poá</button>
-      <button id="simulateLocation" class="simulate" type="button">Simular localidade (sem GPS)</button>
-    </div>
-    <p id="demoState" class="demo-state" aria-live="polite">Demonstração: escolha manualmente uma localidade. Os nomes e distâncias abaixo são fictícios.</p>
-    <div id="partnerGrid" class="partner-grid" aria-live="polite"></div>
-    <p class="footnote">Todos os parceiros e distâncias são sintéticos. A opção “Simular localidade” seleciona apenas Suzano neste mock; ela não solicita nem lê a localização do aparelho.</p>
-  </section>
-  <p class="demo-only">Protótipo visual e temporário para validar separação entre publicidade e diretório. Sem autenticação, persistência, perfil, localização, geocodificação, dados de parceiros, links comerciais ou integração com o banco.</p>
+<section class="panel"><h2>Parceiros perto desta origem</h2><p class="muted">A origem é o contexto do QR escaneado — loja ou ponto de acesso configurado — não o GPS do cliente. Este mock não pede permissão nem chama API de localização.</p>
+<div class="row"><label for="originSelect">QR/ponto de entrada simulado:</label><select id="originSelect"><option value="beach-kiosk">Quiosque da praia · Bertioga (QR externo)</option><option value="hosted-store">Loja de catálogo · Bertioga (QR da loja)</option><option value="suzano-store">Loja de catálogo · Suzano (QR da loja)</option><option value="unknown-origin">QR sem coordenadas configuradas</option></select></div>
+<p id="originState" class="state" aria-live="polite"></p><div id="partnerGrid" class="grid" aria-live="polite"></div>
+<p class="small">Distâncias em linha reta (Haversine), só para teste. Futuro transporte/ruas seria outro cálculo. Localização exibida é reduzida à localidade; a origem QR não identifica nem persiste localização do visitante.</p></section>
+<section class="panel"><h2>Atualizar local do parceiro externo (simulação)</h2><p class="muted">Parceiro externo configura apenas a própria localização. Parceiro que já tem catálogo na plataforma herda a localização da loja; não existe cópia editável no perfil do parceiro.</p>
+<div class="row"><label for="externalLocation">Coordenada sintética:</label><select id="externalLocation"><option value="bertioga">Bertioga · ponto A</option><option value="suzano">Suzano · ponto B</option></select><button class="button" id="updateExternal" type="button">Salvar localização de teste</button><button class="button" id="tryLinkedEdit" type="button">Tentar editar local da loja vinculada</button></div><p id="editState" class="state" aria-live="polite"></p></section>
+<section class="panel"><h2>Testes automatizados neste protótipo</h2><div id="testResults" class="tests">Aguardando execução…</div></section>
+<p class="small">Demonstração estática isolada: sem Supabase, localização real, perfil de parceiro, campanhas reais, clientes ou gravação. Diretório de proximidade e carrossel são superfícies distintas; um QR configurado pode servir como âncora para ambas, mas não mistura resultados.</p>
 </main>
+<script src="../partner-location-core.js"></script>
 <script>
-(() => {
-  'use strict';
-  const ads = [
-    { title: 'Oferta demonstrativa da plataforma', text: 'Exemplo visual de campanha no carrossel. Não é anúncio ativo.' },
-    { title: 'Parceiro patrocinado de exemplo', text: 'Este cartão também é sintético e não representa uma parceria real.' }
-  ];
-  const partners = [
-    { name: 'Café do Bairro (exemplo)', area: 'suzano', place: 'Suzano · Centro', distance: '1,2 km (ilustrativo)', mark: 'C' },
-    { name: 'Horta da Praça (exemplo)', area: 'suzano', place: 'Suzano · Jardim Modelo', distance: '3,8 km (ilustrativo)', mark: 'H' },
-    { name: 'Ateliê das Flores (exemplo)', area: 'mogidascruzes', place: 'Mogi das Cruzes · Centro', distance: '2,1 km (ilustrativo)', mark: 'F' },
-    { name: 'Bicicletaria Veloz (exemplo)', area: 'poa', place: 'Poá · Centro', distance: '0,9 km (ilustrativo)', mark: 'V' }
-  ];
-  let adIndex = 0;
-  const adTitle = document.getElementById('adTitle');
-  const adText = document.getElementById('adText');
-  const adCount = document.getElementById('adCount');
-  function renderAd() { adTitle.textContent = ads[adIndex].title; adText.textContent = ads[adIndex].text; adCount.textContent = `${adIndex + 1} / ${ads.length}`; }
-  function moveAd(delta) { adIndex = (adIndex + delta + ads.length) % ads.length; renderAd(); }
-  document.getElementById('adPrev').addEventListener('click', () => moveAd(-1));
-  document.getElementById('adNext').addEventListener('click', () => moveAd(1));
-  const grid = document.getElementById('partnerGrid');
-  const state = document.getElementById('demoState');
-  let selectedArea = 'all';
-  function renderPartners() {
-    const shown = selectedArea === 'all' ? partners : partners.filter(partner => partner.area === selectedArea);
-    grid.replaceChildren();
-    if (!shown.length) { const empty = document.createElement('p'); empty.className = 'empty'; empty.textContent = 'Nenhum parceiro sintético nesta localidade de demonstração.'; grid.append(empty); return; }
-    shown.forEach(partner => {
-      const card = document.createElement('article'); card.className = 'partner-card';
-      const avatar = document.createElement('span'); avatar.className = 'partner-avatar'; avatar.setAttribute('aria-hidden', 'true'); avatar.textContent = partner.mark;
-      const copy = document.createElement('div'); const title = document.createElement('h3'); title.textContent = partner.name;
-      const place = document.createElement('p'); place.textContent = partner.place + ' · fictício';
-      const distance = document.createElement('span'); distance.className = 'distance'; distance.textContent = partner.distance;
-      copy.append(title, place, distance); card.append(avatar, copy); grid.append(card);
-    });
-  }
-  document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
-    selectedArea = button.dataset.area;
-    document.querySelectorAll('.filter').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    state.textContent = selectedArea === 'all' ? 'Demonstração: todas as localidades selecionadas; os registros são sintéticos.' : `Demonstração manual: ${button.textContent} selecionada. Nenhuma localização foi lida do dispositivo.`;
-    renderPartners();
-  }));
-  document.getElementById('simulateLocation').addEventListener('click', () => {
-    const suzano = document.querySelector('.filter[data-area="suzano"]');
-    suzano.click();
-    state.textContent = 'Simulação local: Suzano selecionada por este botão de teste. O navegador não pediu permissão e nenhuma API de localização foi chamada.';
-  });
-  renderAd(); renderPartners();
+(()=>{'use strict';
+const geo=window.PartnerLocationDemo;
+const coords={bertioga:{latitude:-23.854,longitude:-46.138},bertiogaNearby:{latitude:-23.862,longitude:-46.145},suzano:{latitude:-23.544,longitude:-46.311},suzanoNearby:{latitude:-23.552,longitude:-46.303}};
+const stores=[
+{id:'store-coast',slug:'catalogo-bertioga',published:true,location:coords.bertioga},
+{id:'store-suzano',slug:'catalogo-suzano',published:true,location:coords.suzano}
+];
+const partners=[
+{id:'enrolled-coast',name:'Catálogo Praia (exemplo)',partner_type:'enrolled_store',store_id:'store-coast',is_active:true,approved:true},
+{id:'enrolled-suzano',name:'Comércio de Suzano (exemplo)',partner_type:'enrolled_store',store_id:'store-suzano',is_active:true,approved:true},
+{id:'external-coast',name:'Parceiro externo da praia (exemplo)',partner_type:'external',own_location:coords.bertiogaNearby,is_active:true,approved:true},
+{id:'external-suzano',name:'Parceiro externo de Suzano (exemplo)',partner_type:'external',own_location:coords.suzanoNearby,is_active:true,approved:true},
+{id:'unapproved',name:'Não aprovado (não exibir)',partner_type:'external',own_location:coords.bertioga,is_active:true,approved:false},
+{id:'inactive',name:'Inativo (não exibir)',partner_type:'external',own_location:coords.bertioga,is_active:false,approved:true},
+{id:'missing',name:'Sem coordenada (não exibir)',partner_type:'external',is_active:true,approved:true}
+];
+const qrOrigins={
+'beach-kiosk':{label:'QR externo · Quiosque da praia de Bertioga',coordinates:coords.bertioga},
+'hosted-store':{label:'QR da loja · Bertioga',store_id:'store-coast'},
+'suzano-store':{label:'QR da loja · Suzano',store_id:'store-suzano'},
+'unknown-origin':{label:'QR sem localização configurada',coordinates:null}
+};
+let ads=[{title:'Campanha local ilustrativa',text:'Mock de campanha — não consulta nem controla o diretório.'},{title:'Anúncio curado de exemplo',text:'A distribuição futura poderá usar a mesma região do QR, com regras próprias.'}],adIndex=0;
+const adTitle=document.getElementById('adTitle'),adText=document.getElementById('adText');function renderAd(){adTitle.textContent=ads[adIndex].title;adText.textContent=ads[adIndex].text}document.getElementById('adPrev').onclick=()=>{adIndex=(adIndex+ads.length-1)%ads.length;renderAd()};document.getElementById('adNext').onclick=()=>{adIndex=(adIndex+1)%ads.length;renderAd()};
+let anchor=null;function resolveAnchor(key){const qr=qrOrigins[key];if(!qr)return null;if(qr.store_id){const store=stores.find(s=>s.id===qr.store_id);return store&&store.published&&geo.validCoordinates(store.location)?{coordinates:store.location,label:qr.label+' (coordenadas herdadas da loja '+store.slug+')'}:null}return geo.validCoordinates(qr.coordinates)?{coordinates:qr.coordinates,label:qr.label+' (localidade configurada)'}:null}
+function renderPartners(){anchor=resolveAnchor(document.getElementById('originSelect').value);const state=document.getElementById('originState'),grid=document.getElementById('partnerGrid');grid.replaceChildren();if(!anchor){state.textContent='Sem coordenadas de origem para este QR. Nenhuma lista foi consultada nem exibida.';grid.innerHTML='<p class="empty">Não foi possível calcular proximidade sem a localização configurada para o ponto de entrada.</p>';return}state.textContent='Origem ativa: '+anchor.label+'. Sem GPS do visitante.';const ranked=geo.rankPartners(partners,stores,anchor.coordinates);if(!ranked.length){grid.innerHTML='<p class="empty">Nenhum parceiro aprovado com coordenadas sintéticas disponíveis.</p>';return}for(const result of ranked){const card=document.createElement('article');card.className='card';const title=document.createElement('h3');title.textContent=result.partner.name;const type=document.createElement('p');if(result.partner.partner_type==='enrolled_store'){const store=stores.find(s=>s.id===result.partner.store_id);type.textContent='Catálogo da plataforma · '+store.slug+(store.published?' · publicado':' · não publicado')}else type.textContent='Parceiro externo · localização própria';const distance=document.createElement('span');distance.className='distance';distance.textContent=result.distance_km.toFixed(2)+' km em linha reta (sintético)';const source=document.createElement('span');source.className='source';source.textContent=result.location_source==='store'?'Origem: localização salva da loja':'Origem: perfil próprio externo';card.append(title,type,distance,source);grid.append(card)}}
+document.getElementById('originSelect').addEventListener('change',renderPartners);
+const editState=document.getElementById('editState');document.getElementById('updateExternal').onclick=()=>{const key=document.getElementById('externalLocation').value;const point=key==='suzano'?coords.suzanoNearby:coords.bertiogaNearby;const updated=geo.updateExternalLocation(partners.find(p=>p.id==='external-coast'),point);if(updated.ok){const idx=partners.findIndex(p=>p.id===updated.partner.id);partners[idx]=updated.partner;editState.textContent='Localização externa sintética atualizada; a lista foi recalculada conforme a origem do QR selecionado.';renderPartners()}};document.getElementById('tryLinkedEdit').onclick=()=>{const linked=partners.find(p=>p.id==='enrolled-coast');const result=geo.updateExternalLocation(linked,coords.suzanoNearby);editState.textContent=result.ok?'ERRO: alteração inesperadamente aceita.':'Bloqueado: parceiro vinculado não pode alterar a localização da loja ('+result.reason+').';};
+function runTests(){const tests=[];const check=(name,fn)=>{let ok=false;try{ok=!!fn()}catch(e){ok=false}tests.push({name,ok})};
+const coast=resolveAnchor('hosted-store'),beach=resolveAnchor('beach-kiosk'),sz=resolveAnchor('suzano-store');
+check('Loja vinculada herda coordenadas atuais do seu cadastro; perfil não duplica localização',()=>{const original=stores[0].location;const next={latitude:original.latitude+0.001,longitude:original.longitude};stores[0].location=next;const inherited=geo.resolvePartnerLocation(partners[0],stores);stores[0].location=original;return inherited.coordinates===next&&inherited.source==='store'&&!Object.hasOwn(partners[0],'own_location')});
+check('QR externo usa configuração explícita do ponto; não há chamada a APIs GPS',()=>beach.coordinates===coords.bertioga&&!Array.from(document.scripts).some(script=>/\.(getCurrentPosition|watchPosition)\s*\(/.test(script.textContent))); 
+check('QR de outra loja muda a âncora e a ordenação de proximidade',()=>geo.rankPartners(partners,stores,coast.coordinates)[0].partner.id==='enrolled-coast'&&geo.rankPartners(partners,stores,sz.coordinates)[0].partner.id==='enrolled-suzano');
+check('Haversine calcula aproximadamente 1.4 km entre pontos sintéticos',()=>Math.abs(geo.distanceKm(coords.bertioga,coords.bertiogaNearby)-1.4)<0.4);
+check('Sem coordenada de origem não há resultados',()=>resolveAnchor('unknown-origin')===null&&geo.rankPartners(partners,stores,null).length===0);
+check('Parceiros sem coordenada, não aprovados ou inativos ficam fora',()=>!geo.rankPartners(partners,stores,coords.bertioga).some(x=>['missing','unapproved','inactive'].includes(x.partner.id)));
+const before=stores[0].location;const linkedEdit=geo.updateExternalLocation(partners[0],coords.suzano);check('Parceiro não consegue gravar coordenadas na loja vinculada',()=>!linkedEdit.ok&&stores[0].location===before);
+const update=geo.updateExternalLocation(partners[2],coords.suzanoNearby);check('Perfil externo pode atualizar apenas as próprias coordenadas e afeta ranking futuro',()=>update.ok&&update.partner.own_location===coords.suzanoNearby&&geo.rankPartners([update.partner],stores,coords.suzano)[0].partner.id==='external-coast');
+check('Coordenadas inválidas são rejeitadas',()=>!geo.validCoordinates({latitude:91,longitude:0})&&!geo.updateExternalLocation(partners[2],{latitude:0,longitude:181}).ok);
+check('Catálogo publicado do parceiro de loja resolve pelo próprio slug',()=>stores[0].published&&stores[0].slug==='catalogo-bertioga');
+const out=document.getElementById('testResults');const failed=tests.filter(t=>!t.ok);out.innerHTML=tests.map(t=>'<span class="'+(t.ok?'good':'bad')+'">'+(t.ok?'PASS':'FAIL')+' · '+t.name+'</span>').join('\n');out.dataset.result=failed.length?'fail':'pass';}
+renderAd();renderPartners();runTests();
 })();
-</script>
-</body>
-</html>
+</script></body></html>

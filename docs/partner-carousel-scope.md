@@ -1,42 +1,32 @@
-# Offer carousel scope and follow-up requirements
+# Partner carousel, QR-origin nearby discovery and campaign scope
 
-**Status: design requirements only for the partner plan/account and nearby discovery.** PR #69 implements a storefront/tracking carousel using only existing active platform banners and active per-store partnership cards. It does not create partner accounts, commercial plans, mini-panel permissions, proximity search, location collection, or regional campaign targeting.
+**PR #69 remains a private draft.** The sticky storefront rail is a presentation of existing campaign/partnership data. The separate nearby directory in `tests/partner-nearby-demo.html` is a synthetic, isolated demonstration only: no Supabase, no partner records, no visitor GPS, no persistence and no production functionality.
 
-## Platform-controlled placement and campaign
+## Campaign placement and nearby results are separate
 
-- The platform/master controls whether an ad campaign is active, where it is placed, and its audience/placement rules.
-- The storefront's prominent carousel is the campaign placement; active platform banners and active partnership creative already associated with the store may be presented there. Existing records are deduplicated before display.
-- A partner's contracted plan/access must not grant control over campaign placement, the platform's banner inventory, store/menu/order operations, or other partners' content.
+- Platform/master controls campaign activation, creative eligibility, placement, region and audience. A partner's plan or mini-panel must not control campaign placement or inventory.
+- The sticky ad carousel is curated/promotional placement. The nearby-partner directory is a separate discovery surface, with independent results and ranking. Nearby discovery does not reorder, activate or alter ads.
+- A QR/store origin may be a targeting context for both features in the future, but each has separate eligibility and serving rules. A local campaign/event can be promoted to menus/QR contexts within its approved region only through platform-controlled campaign rules.
 
-## Partner mini-panel (future)
+## QR-origin location (not visitor GPS)
 
-A partner who contracts a plan may receive a separate, narrowly scoped mini-panel after platform approval. It may edit only that partner's own carousel creative: offer text, image, and destination link. It must not expose store ADM, platform/master controls, audience targeting, campaign activation/placement, other partners' records, customer/order data, or billing outside the plan-specific flow. Server-side authorization and negative access tests are required before describing or enabling this feature.
+- For a scanned QR already linked to a store/catalog, resolve the anchor from that store's own saved coordinates. Never prompt for or use the visitor's GPS in this flow.
+- An external/non-store QR context must have an explicit location configured by an authorized owner/admin; missing coordinates return no nearby results. Do not infer it from the phone.
+- A hosted-store partner inherits coordinates and published catalog link from its verified linked store record and slug; do not ask the partner to duplicate location or catalog URL.
+- An external partner without a hosted catalog maintains its own location in its limited, approved profile. The partner may edit only its own external location and permitted ad creative after platform provisioning/approval. It cannot edit store coordinates, status, audience, campaign activation, or other partners.
+- The demo uses fictional synthetic coordinates/localities and Haversine straight-line distances only. Real route distance is not implied.
 
-## Partner CTA destination rules (future; not implemented by this PR)
+## Data security / privacy design (not implemented)
 
-- For a partner who already has a subscribed store/catalog on this platform, the carousel CTA should automatically resolve to that partner's own published catalog/menu using the platform store identity/slug. Do not require the partner to paste an external URL for this case.
-- For an external partner without a platform catalog, the CTA should use the external contact/destination URL entered for that creative (for example, WhatsApp or the partner website), subject to URL safety validation.
-- These two types must remain distinct in data and editing UX. The partner mini-panel may edit only its own allowed creative/content/image/offer text and external destination where applicable; platform/store-owner approval continues to govern placement/activation.
-- This PR uses existing `link_url` values and has not verified a partner-to-store relationship or automatic published-catalog routing. The synthetic test fixtures can demonstrate intended routing, but that is not implementation evidence.
+- Store location columns and external profile location fields are separate. A store-linked partner references a store FK; no duplicated partner coordinates.
+- Do not allow broad anonymous table SELECT. A constrained endpoint should return only active, approved, eligible partner cards for a resolved QR origin, derive linked store location/slug server-side, and avoid returning exact coordinates or private address data. Tenant/admin RLS and negative authorization tests are required.
+- Prefer coarse venue pins, locality labels and rounded distance in responses. Never persist a visitor location for this flow.
+- The draft schema proposal is in `docs/partner-location-schema-proposal.md`; it is deliberately non-executable. No migration has been applied.
 
-### Synthetic UX fixture routing examples
+## Partner mini-panel / CTA (future)
 
-The synthetic preview fixtures should demonstrate two expected links: a platform partner's CTA resolves from its store slug to that store's published catalog URL; an external partner's CTA uses its entered HTTPS or WhatsApp destination. These are illustrative mock cases only until the real schema exposes a verified partner-to-store relation and published-state routing.
+A future partner mini-panel is ad-only after platform approval. It may edit only its own approved content, image and permitted external destination. It does not expose store ADM, catalog/order/payment/customer controls, other partners, campaign targeting, platform controls or billing beyond its plan flow. A hosted catalog CTA must resolve from the partner's own verified store and published slug; external CTA is separately validated. Do not enable a partner record merely to test the feature.
 
-## Nearby-partner discovery (separate future client area)
+## Out of scope / gating
 
-The customer-facing experience should have a separate area for nearby partners based on customer location. It is not the ad carousel and must not silently change carousel campaign selection. Design the location request with explicit permission, a graceful location-denied state, privacy-minimal handling, and clear distinction between nearby discovery results and paid/curated campaign placement. Geographic eligibility and ranking require an architecture/data source and tests; this PR does not implement them.
-
-## Out of scope for PR #69
-
-No plan purchase, partner login/panel, partner permissions, proximity search, geolocation, regional distribution, or campaign targeting is implemented or tested by this PR. The current carousel is a UI presentation layer over the existing data sources only.
-
-## Regional campaign targeting and ad-only partner panel (future, not implemented)
-
-- An eligible partner first has an active subscription and explicit platform-owner approval. Neither subscribing nor panel access publishes an ad automatically.
-- The future partner panel is ad-only: its owner may edit only the partner's own image, title, text/offer, and permitted CTA destination. The partner must never edit campaign activation, subscription/approval status, audiences, regions, or placements.
-- The platform owner/master chooses the geographic campaign region and explicitly selects one audience mode: **all eligible stores in that region**, or **only the stores explicitly toggled on**. In targeted mode, stores are opt-in one by one; no implicit expansion to all stores. Enforce the final audience and active/approved state server-side when serving creative, not just in the panel UI.
-- A partner that is already a hosted-catalog member receives an automatic CTA to its own published catalog, derived from a verified partner-to-store identity and published state. It cannot substitute another store's slug. An external partner without a hosted catalog may supply its own validated contact or destination URL (such as HTTPS or WhatsApp).
-- The advertisement carousel is a platform-curated paid/selected placement; the nearby-partner directory is a separate discovery feature with independent rules and data. Nearby results must not alter campaign audience, ordering, or billing.
-- The partner account has no tenant/store ADM, catalog editing, customer, order, payment, other-partner, or platform/Master access. Require server-enforced row/object isolation and negative authorization tests for every forbidden surface before launch.
-- No plan, approval workflow, ad-only panel, targeting controls, location support, hosted-catalog routing, or persistence is built by PR #69. `tests/partner-nearby-demo.html` is a static isolated mock using synthetic data and manual filters only; it must not call geolocation or the production database.
+No partner account, plan, geolocation permission, live proximity endpoint, QR location configuration, database schema, real location, regional campaign target or production behavior is added by this PR. Before any live rollout: audit schema/RLS, write and independently review a migration, test only in an isolated project, verify exact QR-to-store mapping and publication/approval checks, run authorization-negative tests, deploy a private preview and obtain approval. Keep PR #69 draft/private; do not merge or publish.
