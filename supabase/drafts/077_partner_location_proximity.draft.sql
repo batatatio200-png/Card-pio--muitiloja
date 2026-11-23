@@ -9,7 +9,7 @@ BEGIN
   END IF;
   IF EXISTS (
     SELECT required.column_name
-    FROM (VALUES ('store_id'),('title'),('description'),('category'),('city'),('neighborhood'),('cover_url'),('is_active')) AS required(column_name)
+    FROM (VALUES ('store_id'),('title'),('description'),('category'),('city'),('neighborhood'),('cover_url'),('is_active'),('min_price'),('max_price'),('capacity'),('entry_contexts'),('welcome_featured'),('welcome_feature_priority'),('welcome_feature_note')) AS required(column_name)
     WHERE NOT EXISTS (
       SELECT 1 FROM information_schema.columns c
       WHERE c.table_schema = 'public' AND c.table_name = 'partner_profiles'
@@ -20,7 +20,7 @@ BEGIN
   END IF;
   IF EXISTS (
     SELECT required.column_name
-    FROM (VALUES ('slug'),('is_published'),('approval_status'),('owner_user_id')) AS required(column_name)
+    FROM (VALUES ('id'),('name'),('slug'),('is_published'),('approval_status'),('owner_user_id')) AS required(column_name)
     WHERE NOT EXISTS (
       SELECT 1 FROM information_schema.columns c
       WHERE c.table_schema = 'public' AND c.table_name = 'stores'
@@ -28,6 +28,15 @@ BEGIN
     )
   ) THEN
     RAISE EXCEPTION 'Audited store publication/ownership columns are missing; stop and reconcile the target schema before applying';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_index i
+    JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attname = 'store_id' AND a.attnum > 0
+    WHERE i.indrelid = 'public.partner_profiles'::regclass
+      AND i.indisunique AND i.indnkeyatts = 1 AND i.indkey[0] = a.attnum
+  ) THEN
+    RAISE EXCEPTION 'partner_profiles must have a unique store_id key; reconcile the source schema before applying';
   END IF;
 END
 $preflight$;

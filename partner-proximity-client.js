@@ -28,14 +28,29 @@
       p_limit: opts.limit == null ? 12 : opts.limit
     });
     if (result && result.error) throw result.error;
-    return { context: { storeSlug: slug, originKey: key || null, table: null }, partners: Array.isArray(result && result.data) ? result.data : [] };
+    return { context: { storeSlug: slug, originKey: key || null }, partners: Array.isArray(result && result.data) ? result.data : [] };
   }
 
   async function loadNearby(db, search, options) {
     const context = readQrContext(search);
     if (!context.storeSlug || context.invalidOrigin) return { context, partners: [] };
     const result = await loadNearbyForStore(db, context.storeSlug, context.originKey, options);
-    return { context: Object.assign({}, context, result.context), partners: result.partners };
+    return { context: Object.assign({}, result.context, context), partners: result.partners };
+  }
+
+  function trackingPath(search, token) {
+    const params = new URLSearchParams();
+    params.set('token', String(token || ''));
+    const source = new URLSearchParams(search == null ? root.location.search : search);
+    const rawSlug = String(source.get('loja') || '').trim().toLowerCase();
+    if (/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/.test(rawSlug)) params.set('loja', rawSlug);
+    const table = String(source.get('mesa') || '').trim();
+    if (/^[0-9]{1,3}$/.test(table)) params.set('mesa', table);
+    if (source.has('origem')) {
+      const origin = String(source.get('origem') || '').trim().toLowerCase();
+      if (origin.length <= 200) params.set('origem', origin);
+    }
+    return 'track.html?' + params.toString();
   }
 
   function catalogPath(partner) {

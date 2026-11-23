@@ -26,6 +26,9 @@ harness = ROOT / 'tests/partner-proximity-integration-preview.html'
 assert harness.exists() and 'PartnerProximityClient.renderNearbySection' in harness.read_text()
 assert 'partner-proximity-client.js' in track and 'loadNearbyForStore(sb,storeSlug,originKey)' in track
 assert 'loadQrNearbyPartners(order.store_slug)' in track
+assert 'PartnerProximityClient.trackingPath(location.search,result.tracking_token)' in web
+assert 'function trackingPath(search, token)' in client
+assert "tracking link preserves the QR store, table, and explicit origin" in harness.read_text()
 assert 'renderPartners()' in track
 nearby_web = web[web.find('async function loadQrNearbyPartners'):web.find('async function start')]
 nearby_track = track[track.find('async function loadQrNearbyPartners'):track.find('async function refresh')]

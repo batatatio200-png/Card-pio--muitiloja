@@ -53,7 +53,7 @@ let customerProfile=null;function setCustomerAccountMessage(text,good=false){con
     if(error)throw new Error(error.message);
     const result=typeof data==='string'?JSON.parse(data):data;
     cart.clear();renderCart();
-    const link='track.html?token='+encodeURIComponent(result.tracking_token);trackingUrl=link;
+    const link=window.PartnerProximityClient.trackingPath(location.search,result.tracking_token);trackingUrl=link;
     const line=document.createElement('div');
     line.textContent='Pedido #'+result.order_number+' recebido. Total: '+money(result.total)+'.'+(result.delivery_fee!=null?' Taxa de entrega: '+money(result.delivery_fee)+'.':'');
     box.append(line);
