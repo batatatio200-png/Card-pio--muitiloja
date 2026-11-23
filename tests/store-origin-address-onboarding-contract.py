@@ -21,7 +21,7 @@ for column in ['street','number','state','postcode','country']:
     assert f"'{column}'" in sql and f"'{column}'" in admin
 assert 'ADD COLUMN IF NOT EXISTS address jsonb;' in sql
 assert 'address jsonb NOT NULL' not in sql and 'address jsonb DEFAULT' not in sql
-assert 'CHECK (address IS NULL OR jsonb_typeof(address) = 'object')' in sql
+assert "CHECK (address IS NULL OR jsonb_typeof(address) = 'object')" in sql
 assert 'ON CONFLICT (store_id,origin_key) DO UPDATE' in sql
 assert 'UPDATE public.' not in sql and 'DELETE FROM public.' not in sql
 # Reverse-geocode parser covers all available address parts, including locality aliases.
