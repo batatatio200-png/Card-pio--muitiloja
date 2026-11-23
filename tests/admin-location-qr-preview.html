@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin location and QR isolated harness</title>
+<style>body{font:16px system-ui;background:#100e0d;color:#fff;max-width:900px;margin:24px auto;padding:0 16px}.banner,.box{border:1px solid #604825;border-radius:12px;padding:14px;margin:12px 0}.banner{color:#ffe8ad}input,button{font:inherit;padding:9px;margin:4px}button{background:#ffc247;border:0;border-radius:8px;font-weight:700}#results{white-space:pre-wrap;color:#bfe8b8}code{color:#ffe8ad}</style></head>
+<body><h1>Store location &amp; QR admin — isolated browser tests</h1>
+<p class="banner">Synthetic fixture only. No Supabase login, production store, geolocation, network write, order, payment, or partner records are used. This page loads the exact side-effect-free helpers used by <code>admin.html</code> and the actual nearby client.</p>
+<section class="box"><h2>Coordinate and origin form fixture</h2><label>Latitude <input id="lat" value="-23.854"></label><label>Longitude <input id="lng" value="-46.138"></label><label>Origin key <input id="key" value="synthetic-pier"></label><label>Label <input id="label" value="Synthetic pier"></label><button id="run" type="button">Run validation and QR fixture</button></section>
+<p id="results" role="status" aria-live="polite">Waiting to run…</p>
+<script src="../qr-origin-admin-helpers.js"></script><script src="../partner-proximity-client.js"></script>
+<script>
+(async()=>{
+  const results=document.getElementById('results');
+  const checks=[]; const check=(name,ok)=>checks.push({name,ok:!!ok});
+  document.getElementById('run').onclick=async()=>{
+    checks.length=0;
+    const H=window.QrOriginAdminHelpers, P=window.PartnerProximityClient;
+    const valid=H.validateOrigin(document.getElementById('key').value,document.getElementById('label').value,document.getElementById('lat').value,document.getElementById('lng').value);
+    check('valid active origin key, label, and coordinate pair accepted',valid.ok&&valid.key==='synthetic-pier'&&valid.latitude===-23.854&&valid.longitude===-46.138);
+    const blank=H.parseCoordinates('',''); check('both blank coordinates are allowed for non-geographic origin',blank.ok&&blank.latitude===null&&blank.longitude===null);
+    check('half coordinate pair is rejected',!H.parseCoordinates('-23.8','').ok);
+    check('out-of-range latitude/longitude are rejected',!H.parseCoordinates('91','181').ok);
+    check('malformed origin key is rejected',!H.validateOrigin('bad/key','Synthetic','-23.8','-46.1').ok);
+    const qr=new URL(H.tableUrlWithOrigin('https://preview.example/web.html?loja=synthetic-store&mesa=7','synthetic-pier'));
+    check('generated table QR URL preserves web.html, loja, mesa, and explicit origem',qr.pathname==='/web.html'&&qr.searchParams.get('loja')==='synthetic-store'&&qr.searchParams.get('mesa')==='7'&&qr.searchParams.get('origem')==='synthetic-pier');
+    const legacy=new URL(H.tableUrlWithOrigin('https://preview.example/web.html?loja=synthetic-store&mesa=7&origem=old-pin',''));
+    check('unselected origin removes stale pin while preserving loja and mesa',!legacy.searchParams.has('origem')&&legacy.searchParams.get('loja')==='synthetic-store'&&legacy.searchParams.get('mesa')==='7');
+    let calls=0,args=null;
+    const fakeDb={rpc:async(name,payload)=>{calls++;args={name,payload};return {data:[],error:null}}};
+    const none=await P.loadNearby(fakeDb,'?loja=synthetic-store&mesa=7');
+    check('nearby RPC is not called without an explicit active QR pin',calls===0&&none.partners.length===0);
+    const found=await P.loadNearby(fakeDb,'?loja=synthetic-store&mesa=7&origem=synthetic-pier');
+    check('nearby RPC is called once with explicit pin only and no visitor coordinates',calls===1&&args.name==='get_qr_nearby_partners'&&args.payload.p_origin_key==='synthetic-pier'&&!('latitude' in args.payload)&&!('longitude' in args.payload));
+    check('mesa remains available in the QR context',found.context.table==='7');
+    results.textContent=checks.map(x=>(x.ok?'PASS — ':'FAIL — ')+x.name).join('\n');
+    document.documentElement.dataset.tests=checks.every(x=>x.ok)?'pass':'fail';
+  };
+})();
+</script></body></html>
