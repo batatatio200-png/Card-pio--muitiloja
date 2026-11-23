@@ -1,15 +1,7 @@
-# Salão e serviços com horário — etapas publicadas
+# Salão — serviços, consulta e controle interno de reservas
 
-## Cadastro administrativo
-
-A loja define serviços, duração, preço/sinal informados pelo próprio negócio e expediente semanal. As RPCs administrativas exigem sessão e papel de administrador da loja; só aceitam lojas cujo modelo seja `salon` ou `catalog_appointments`.
-
-## Consulta pública de serviços e horários previstos
-
-O administrador pode optar por exibir a lista de serviços e horários previstos pelo expediente, por uma página pública (`salon-public.html?loja=<slug>`). O visitante pode abrir uma conversa no WhatsApp do estabelecimento com o serviço, data e hora escolhidos.
-
-A página informa explicitamente que os horários são derivados do expediente e ainda não cruzam reservas existentes. O contato não cria nem confirma reserva, e não há cobrança online nesta etapa. O estabelecimento confirma disponibilidade e sinal pelo seu processo atual.
-
-## Próxima etapa
-
-Criar reservas concorrentes/idempotentes, bloquear horário durante o pagamento, usar o sinal configurado pelo negócio e só confirmar após aprovação confiável do pagamento; incluir tolerância de atraso de 30 minutos e link manual para avisar atraso. Hospedagem continua pendente.
+- O lojista cadastra serviços, duração, preços/sinais definidos pelo negócio e expediente.
+- A página pública opcional mostra horários do expediente e inicia conversa com a loja. Não cria reserva nem pagamento.
+- O administrador pode registrar uma reserva externa depois de conferir o recebimento do sinal configurado, informando a referência do pagamento. O horário fica bloqueado na consulta pública. O registro exige modelo de salão/agendamento, expediente, serviço ativo com sinal positivo, janela de agenda e ausência de conflito. A operação usa lock transacional por loja para impedir duas gravações simultâneas sobre intervalos que se cruzam.
+- Cancelar a reserva libera o horário.
+- Nesta etapa o Pix continua verificado manualmente pelo administrador; não há checkout de reserva, confirmação automática por webhook, lembrete, nem link de atraso automático. A tolerância de atraso definida pelo projeto ainda fica para etapa posterior.
