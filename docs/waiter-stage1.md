@@ -13,3 +13,9 @@ Na etapa de setores, cada produto pode ser atribuído a Cozinha, Bar ou Geral. O
 O responsável informa o nome do garçom ao criar o convite; o servidor o grava no convite e aplica esse nome ao perfil quando a pessoa ativa o acesso. O nome enviado pela conta que aceita o convite não substitui o nome atribuído pelo responsável.
 
 O acesso do garçom é um link secreto individual, abre direto sem login e pode ser revogado pelo ADM. Remover acesso não apaga pedidos, autoria, entregas nem auditoria; o garçom fica listado como removido. Compartilhe o link só com a pessoa, pois quem o possuir pode operar as mesas até a revogação.
+
+## Liberação de pedido pronto para o garçom
+
+Para pedidos de mesa, o ADM marca o pedido como pronto e escolhe um garçom ativo da loja para liberá-lo. O pedido aparece na fila pessoal do garçom; outro garçom não pode confirmar a retirada. A fila atualiza automaticamente enquanto o painel está aberto. O responsável confirma primeiro a retirada e depois a entrega. Na entrega, o servidor marca os itens pendentes como entregues, registra o nome/hora do garçom em cada item e atualiza o pedido para entregue. A confirmação é idempotente. Não altera pedidos existentes; só novas atribuições feitas pelo ADM.
+
+Teste rollback em TEST: visibilidade só para o garçom designado, bloqueio de outro garçom, confirmação de retirada e entrega, auditoria de itens e repetição idempotente.
