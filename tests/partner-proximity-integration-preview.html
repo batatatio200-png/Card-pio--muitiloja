@@ -29,6 +29,10 @@ document.getElementById('runFixture').onclick=async()=>{
     check(result.context.table==='3','mesa parameter remains available as QR context');
     check(result.context.storeSlug==='synthetic-store','store slug is resolved from QR query');
     check(result.context.originKey==='synthetic-pier','explicit QR origin key is preserved');
+    const generatedQr=new URL('web.html?loja='+encodeURIComponent('synthetic-store')+'&mesa='+encodeURIComponent(3),location.origin);
+    generatedQr.searchParams.set('origem','synthetic-pier');
+    check(generatedQr.pathname.endsWith('/web.html'),'table QR targets the catalog route with proximity support');
+    check(generatedQr.searchParams.get('loja')==='synthetic-store'&&generatedQr.searchParams.get('mesa')==='3'&&generatedQr.searchParams.get('origem')==='synthetic-pier','generated table QR preserves loja, mesa, and origem');
     check(PartnerProximityClient.trackingPath(url,'synthetic-token')==='track.html?token=synthetic-token&loja=synthetic-store&mesa=3&origem=synthetic-pier','tracking link preserves the QR store, table, and explicit origin');
     const section=PartnerProximityClient.renderNearbySection(container,result.partners);
     check(!!section,'separate nearby section renders for results');

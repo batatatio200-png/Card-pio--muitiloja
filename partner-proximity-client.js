@@ -117,7 +117,7 @@
     return section;
   }
 
-  const api = { readQrContext, loadNearby, loadNearbyForStore, catalogPath, externalDestination, renderNearbySection };
+  const api = { readQrContext, loadNearby, loadNearbyForStore, trackingPath, catalogPath, externalDestination, renderNearbySection };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PartnerProximityClient = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

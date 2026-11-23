@@ -14,6 +14,10 @@ assert 'id="qrStoreLat"' in admin and 'id="qrOriginLat"' in admin and 'id="qrOri
 assert "['owner','admin'].includes(membership?.role)" in admin
 assert "tableUrl=function(n)" in admin and "url.searchParams.set('origem',qrTableOriginKey)" in admin
 assert 'tableUrl(n)' in admin and 'mesa=' in admin
+assert "function tableUrl(n){return new URL('web.html?loja='+encodeURIComponent(currentStore.slug)+'&mesa='+encodeURIComponent(n),location.origin).href}" in admin
+pilot = (ROOT / 'web-pilot.html').read_text()
+assert "new URLSearchParams(location.search).get('loja')" in pilot
+assert "new URLSearchParams(location.search).get('mesa')" in pilot
 assert "p_origin_key" in client and "get_qr_nearby_partners" in client
 assert 'navigator.geolocation' not in admin[admin.find('// Store/QR origin editor'):]
 
