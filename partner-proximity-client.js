@@ -19,6 +19,8 @@
     const key = hasOrigin ? String(originKey).trim().toLowerCase() : '';
     if (!/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/.test(slug)) return { context: { storeSlug: '', originKey: null, invalidOrigin: false, table: null }, partners: [] };
     if (hasOrigin && !/^[a-z0-9][a-z0-9-]{0,49}$/.test(key)) return { context: { storeSlug: slug, originKey: null, invalidOrigin: true, table: null }, partners: [] };
+    // Fail closed: the nearby partner query is only meaningful for an explicit saved QR pin.
+    if (!hasOrigin || !key) return { context: { storeSlug: slug, originKey: null, invalidOrigin: false, table: null }, partners: [] };
     if (!db || typeof db.rpc !== 'function') throw new TypeError('A Supabase RPC client is required');
     const opts = options || {};
     const result = await db.rpc('get_qr_nearby_partners', {
