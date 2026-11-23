@@ -38,11 +38,13 @@ DROP POLICY IF EXISTS partner_ad_applicant_upload ON storage.objects;
 CREATE POLICY partner_ad_applicant_upload ON storage.objects FOR INSERT TO anon
  WITH CHECK(bucket_id='partner-ad-pending' AND name ~ '^tio-batata/[0-9a-f-]{36}\.(jpg|png|webp)$'
  AND metadata->>'mimetype' IN ('image/jpeg','image/png','image/webp') AND (metadata->>'size')::bigint BETWEEN 1 AND 5242880);
+CREATE OR REPLACE FUNCTION public.partner_ad_asset_is_public(p_asset_path text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $f$
+ SELECT EXISTS(SELECT 1 FROM public.partner_ad_applications a JOIN public.partner_ad_publications p ON p.application_id=a.id JOIN public.stores s ON s.id=a.store_id WHERE p.is_active IS TRUE AND a.status='approved' AND s.is_published IS TRUE AND a.creative_path=p_asset_path);
+$f$;
+REVOKE ALL ON FUNCTION public.partner_ad_asset_is_public(text) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.partner_ad_asset_is_public(text) TO anon,authenticated;
 DROP POLICY IF EXISTS partner_ad_assets_review_read ON storage.objects;
 CREATE POLICY partner_ad_assets_review_read ON storage.objects FOR SELECT TO anon,authenticated
- USING(bucket_id='partner-ad-pending' AND (public.is_platform_admin() OR EXISTS(
-  SELECT 1 FROM public.partner_ad_applications a JOIN public.partner_ad_publications p ON p.application_id=a.id
-  JOIN public.stores s ON s.id=a.store_id WHERE p.is_active IS TRUE AND s.is_published IS TRUE AND a.creative_path=storage.objects.name)));
+ USING(bucket_id='partner-ad-pending' AND (public.is_platform_admin() OR public.partner_ad_asset_is_public(name)));
 
 -- Public choices include only open, unoccupied placements; each configured price belongs to that exact slot.
 CREATE OR REPLACE FUNCTION public.get_public_partner_ad_slots(p_store_slug text) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $f$

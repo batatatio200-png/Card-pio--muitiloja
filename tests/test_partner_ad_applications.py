@@ -14,6 +14,8 @@ assert "Only the platform owner can configure ad positions" in SQL
 assert "REVOKE ALL ON public.partner_ad_slots,public.partner_ad_applications,public.partner_ad_publications FROM PUBLIC,anon,authenticated" in SQL
 assert "email" in SQL and "public projection contains approved creative only" in SQL.lower()
 assert "metadata->>'mimetype'='image/webp'" in SQL and "partner-ad-pending" in SQL
+assert "partner_ad_asset_is_public" in SQL and "partner_ad_applications a JOIN public.partner_ad_publications" in SQL
+assert "OR public.partner_ad_asset_is_public(name)" in SQL
 assert "5242880" in JS and "createImageBitmap" in JS and "createImageBitmap(f)" in JS
 assert "image/svg" not in JS.lower() and "accept:'image/jpeg,image/png,image/webp'" in JS
 assert "createSignedUrl" in ADMIN and "Contato privado:" in ADMIN
