@@ -21,6 +21,30 @@ create table if not exists public.regional_master_regions (
 alter table public.regional_master_regions enable row level security;
 revoke all on public.regional_master_regions from public,anon,authenticated;
 
+-- Keep an immutable server-side history of who changed a geographic boundary.
+create table if not exists public.regional_master_region_audit (
+  id bigint generated always as identity primary key,
+  grant_id uuid not null references public.regional_master_grants(id) on delete restrict,
+  actor_id uuid references auth.users(id),
+  old_region jsonb,
+  new_region jsonb not null,
+  happened_at timestamptz not null default now()
+);
+alter table public.regional_master_region_audit enable row level security;
+revoke all on public.regional_master_region_audit from public,anon,authenticated;
+
+create or replace function public.audit_regional_region_change()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.regional_master_region_audit(grant_id,actor_id,old_region,new_region)
+  values(new.grant_id,auth.uid(),case when tg_op='INSERT' then null else to_jsonb(old) end,to_jsonb(new));
+  return new;
+end; $$;
+drop trigger if exists audit_regional_region_change on public.regional_master_regions;
+create trigger audit_regional_region_change after insert or update on public.regional_master_regions
+for each row execute function public.audit_regional_region_change();
+revoke all on function public.audit_regional_region_change() from public,anon,authenticated;
+
 create or replace function public.regional_point_inside_boundary(
   p_lat double precision,p_lon double precision,p_type text,
   p_center_lat double precision,p_center_lon double precision,p_radius_m integer,p_polygon jsonb
