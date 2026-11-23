@@ -64,7 +64,7 @@ Deno.serve(async req => {
       if (claimError) throw claimError;
       let deliveredEvents = 0;
       for (const event of events || []) {
-        const { data: subs, error: subError } = await db.from('push_subscriptions').select('*').is('revoked_at', null).or(event.event_type === 'order_created' ? `store_id.eq.${event.store_id},audience.eq.platform_master` : `store_id.eq.${event.store_id}`);
+        const { data: subs, error: subError } = await db.from('push_subscriptions').select('*').is('revoked_at', null).lte('created_at', event.created_at).or(event.event_type === 'order_created' ? `store_id.eq.${event.store_id},audience.eq.platform_master` : `store_id.eq.${event.store_id}`);
         if (subError) throw subError;
         let retry = false;
         for (const sub of subs || []) {
@@ -118,6 +118,14 @@ Deno.serve(async req => {
   const storeId = typeof body?.store_id === 'string' ? body.store_id : null;
   if (!['store_admin', 'waiter', 'platform_master'].includes(audience)) return json({ error: 'invalid_audience' }, 400);
   const db = service();
+  const subscription = body?.subscription;
+  if (req.method === 'DELETE' || body.action === 'unsubscribe') {
+    if (!subscription || typeof subscription.endpoint !== 'string' || !endpointAllowed(subscription.endpoint)) return json({ error: 'invalid_subscription' }, 400);
+    const hash = await digest(subscription.endpoint);
+    const { error } = await db.from('push_subscriptions').update({ revoked_at: new Date().toISOString() }).eq('endpoint_hash', hash).eq('user_id', user.id).is('revoked_at', null);
+    if (error) return json({ error: 'unsubscribe_failed' }, 500);
+    return json({ ok: true });
+  }
   if (audience === 'platform_master') {
     if (storeId) return json({ error: 'invalid_scope' }, 400);
     const { data } = await db.from('platform_admins').select('user_id').eq('user_id', user.id).maybeSingle();
@@ -131,16 +139,10 @@ Deno.serve(async req => {
       if (member?.role !== 'waiter' || profile?.active !== true) return json({ error: 'forbidden' }, 403);
     }
   }
-  const subscription = body?.subscription;
-  if (!subscription || typeof subscription.endpoint !== 'string' || !endpointAllowed(subscription.endpoint) || !subscription.keys?.p256dh || !subscription.keys?.auth) return json({ error: 'invalid_subscription' }, 400);
+  if (!subscription || typeof subscription.endpoint !== 'string' || subscription.endpoint.length > 4096 || !endpointAllowed(subscription.endpoint) || typeof subscription.keys?.p256dh !== 'string' || subscription.keys.p256dh.length > 1024 || typeof subscription.keys?.auth !== 'string' || subscription.keys.auth.length > 1024) return json({ error: 'invalid_subscription' }, 400);
   const endpointHash = await digest(subscription.endpoint);
   const { data: existing } = await db.from('push_subscriptions').select('id,user_id,store_id,audience').eq('endpoint_hash', endpointHash).maybeSingle();
   if (existing && (existing.user_id !== user.id || existing.store_id !== storeId || existing.audience !== audience)) return json({ error: 'endpoint_in_use' }, 409);
-  if (req.method === 'DELETE' || body.action === 'unsubscribe') {
-    const { error } = await db.from('push_subscriptions').update({ revoked_at: new Date().toISOString() }).eq('endpoint_hash', endpointHash).eq('user_id', user.id).eq('audience', audience).is('revoked_at', null);
-    if (error) return json({ error: 'unsubscribe_failed' }, 500);
-    return json({ ok: true });
-  }
   if (body.action !== 'subscribe') return json({ error: 'invalid_action' }, 400);
   let encrypted;
   try { encrypted = await encryptSubscription(subscription); } catch { return json({ error: 'server_not_configured' }, 503); }

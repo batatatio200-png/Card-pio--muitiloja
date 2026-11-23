@@ -24,6 +24,8 @@ class PushContract(unittest.TestCase):
             self.assertIn(text, EDGE)
         self.assertIn('endpointAllowed', EDGE)
         self.assertIn('status === 404 || status === 410', EDGE)
+        self.assertIn(".lte('created_at', event.created_at)", EDGE)
+        self.assertIn("body.action === 'unsubscribe'", EDGE)
         self.assertNotIn('console.log', EDGE)
 
     def test_client_requires_direct_click_and_never_serializes_waiter_token(self):
