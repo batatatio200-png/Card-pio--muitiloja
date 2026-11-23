@@ -18,8 +18,8 @@ A origem foi recuperada do histórico de migrações do projeto **isolado** `ejs
 
 `tests/partner_profiles_migration_rollback.sql` foi executado somente no projeto isolado. O SQL reproduziu a migração em um schema-sombra novo, com lojas e membros fictícios; verificou constraints/FK/unique, grants, RLS, leitura pública apenas pela RPC filtrada, isolamento de leitura de membro, edição por admin somente para loja aprovada e rejeição de preço/categoria/URL inválidos. Tudo ficou em `BEGIN … ROLLBACK`; a conferência posterior confirmou que o schema-sombra não existe mais e que a tabela pública manteve suas 19 colunas e três políticas. Nenhuma fixture persistiu.
 
-## Dependências ainda abertas
+## Dependências e limites após a recuperação
 
-O blocker sobre **a origem da criação-base** foi resolvido com evidência rastreável, mas isso não libera a migração 077 nem o lançamento. O preflight de `supabase/drafts/077_partner_location_proximity.draft.sql` também exige os quatro campos de contexto/curadoria adicionados depois da criação-base. O main rastreado ainda não tem a migração canônica correspondente ao 078 de PR #67; ela precisa ser reconciliada/revisada antes de uma reprodução completa da cadeia `060 → 061 → contexto/078 → localização/077`. O próprio 077 permanece rascunho de teste; não aplicar em produção. Em qualquer ambiente que já tenha `partner_profiles`, a preflight da 061 exige reconciliação explícita antes de execução.
+A origem da criação-base e dos campos de contexto foi reconciliada com registros rastreáveis. `062_partner_guide_context.sql` fecha a dependência de colunas do preflight de `supabase/drafts/077_partner_location_proximity.draft.sql`; a ordem prevista é `060 → 061 → 062 → 077`. O draft 077 agora falha diante de tabelas/colunas/objetos preexistentes e requer a RPC de cinco argumentos sem defaults criada por 062. Ainda é apenas draft: não foi aplicado como migration ao banco de teste, não está integrado ao fluxo operacional da UI e não libera produção ou lançamento.
 
-PR permanece privada e em rascunho. Sem merge, publicação ou alteração no banco de produção.
+Em qualquer ambiente que já tenha `partner_profiles`, a preflight da 061 exige reconciliação explícita antes de execução. A 062 também falha diante de schema divergente. PR permanece privada e em rascunho; sem merge, publicação ou alteração no banco de produção.

@@ -3,46 +3,105 @@
 -- This is not production-ready and does not use visitor GPS.
 
 DO $preflight$
+DECLARE
+  v_missing text[];
 BEGIN
   IF to_regclass('public.stores') IS NULL OR to_regclass('public.partner_profiles') IS NULL THEN
-    RAISE EXCEPTION 'Partner location migration requires public.stores and the audited public.partner_profiles table';
+    RAISE EXCEPTION '077 requires public.stores and the canonical partner_profiles table';
+  END IF;
+  IF to_regclass('public.store_locations') IS NOT NULL
+     OR to_regclass('public.store_qr_origins') IS NOT NULL
+     OR to_regclass('public.external_partner_profiles') IS NOT NULL THEN
+    RAISE EXCEPTION 'A 077 table already exists; reconcile its schema instead of masking drift';
+  END IF;
+  SELECT array_agg(expected.column_name || ':' || expected.udt_name ORDER BY expected.column_name)
+    INTO v_missing
+  FROM (VALUES
+    ('id','uuid'),('name','text'),('slug','text'),('is_published','bool'),
+    ('approval_status','text'),('owner_user_id','uuid')
+  ) AS expected(column_name,udt_name)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM information_schema.columns c
+    WHERE c.table_schema='public' AND c.table_name='stores'
+      AND c.column_name=expected.column_name AND c.udt_name=expected.udt_name
+  );
+  IF v_missing IS NOT NULL THEN
+    RAISE EXCEPTION 'Store publication/ownership contract is missing or drifted: %', array_to_string(v_missing, ', ');
+  END IF;
+  SELECT array_agg(expected.column_name || ':' || expected.udt_name ORDER BY expected.column_name)
+    INTO v_missing
+  FROM (VALUES
+    ('store_id','uuid'),('title','text'),('description','text'),('category','text'),
+    ('city','text'),('neighborhood','text'),('cover_url','text'),('is_active','bool'),
+    ('min_price','numeric'),('max_price','numeric'),('capacity','int4'),
+    ('entry_contexts','_text'),('welcome_featured','bool'),
+    ('welcome_feature_priority','int4'),('welcome_feature_note','text')
+  ) AS expected(column_name,udt_name)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM information_schema.columns c
+    WHERE c.table_schema='public' AND c.table_name='partner_profiles'
+      AND c.column_name=expected.column_name AND c.udt_name=expected.udt_name
+  );
+  IF v_missing IS NOT NULL THEN
+    RAISE EXCEPTION '061/062 partner_profiles contract is missing or drifted: %', array_to_string(v_missing, ', ');
   END IF;
   IF EXISTS (
-    SELECT required.column_name
-    FROM (VALUES ('store_id'),('title'),('description'),('category'),('city'),('neighborhood'),('cover_url'),('is_active'),('min_price'),('max_price'),('capacity'),('entry_contexts'),('welcome_featured'),('welcome_feature_priority'),('welcome_feature_note')) AS required(column_name)
-    WHERE NOT EXISTS (
-      SELECT 1 FROM information_schema.columns c
-      WHERE c.table_schema = 'public' AND c.table_name = 'partner_profiles'
-        AND c.column_name = required.column_name
-    )
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='partner_profiles' AND column_name='approval_status'
   ) THEN
-    RAISE EXCEPTION 'Audited partner_profiles columns are missing; stop and reconcile the target schema before applying';
+    RAISE EXCEPTION 'partner_profiles.approval_status already exists; reconcile before applying 077';
   END IF;
   IF EXISTS (
-    SELECT required.column_name
-    FROM (VALUES ('id'),('name'),('slug'),('is_published'),('approval_status'),('owner_user_id')) AS required(column_name)
-    WHERE NOT EXISTS (
-      SELECT 1 FROM information_schema.columns c
-      WHERE c.table_schema = 'public' AND c.table_name = 'stores'
-        AND c.column_name = required.column_name
-    )
-  ) THEN
-    RAISE EXCEPTION 'Audited store publication/ownership columns are missing; stop and reconcile the target schema before applying';
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.partner_profiles'::regclass
+      AND conname='partner_profiles_location_approval_status_check'
+  ) OR to_regclass('public.partner_profiles_location_public_idx') IS NOT NULL THEN
+    RAISE EXCEPTION 'A named 077 partner-profile object already exists; reconcile before applying';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_index i
-    JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attname = 'store_id' AND a.attnum > 0
-    WHERE i.indrelid = 'public.partner_profiles'::regclass
-      AND i.indisunique AND i.indnkeyatts = 1 AND i.indkey[0] = a.attnum
+  IF EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.partner_profiles'::regclass AND NOT tgisinternal
+      AND tgname='partner_profile_approval_guard'
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policy
+    WHERE polrelid=to_regclass('public.external_partner_profiles')
+      AND polname='external_partner_profiles_owner_read'
   ) THEN
-    RAISE EXCEPTION 'partner_profiles must have a unique store_id key; reconcile the source schema before applying';
+    RAISE EXCEPTION 'A named 077 trigger or policy already exists; reconcile before applying';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public' AND p.proname = ANY(ARRAY[
+      'guard_partner_profile_approval','set_store_location','get_store_location_for_owner',
+      'save_store_qr_origin','get_store_qr_origins_for_owner','create_external_partner_profile',
+      'update_external_partner_profile','set_external_partner_active',
+      'review_external_partner_profile','review_store_partner_profile','get_qr_nearby_partners'
+    ])
+  ) THEN
+    RAISE EXCEPTION 'A 077 RPC already exists; reconcile function drift before applying';
+  END IF;
+  IF to_regprocedure('public.get_public_partner_guide(text,text,integer,numeric)') IS NULL
+     OR to_regprocedure('public.get_public_partner_guide(text,text,integer,numeric,text)') IS NULL
+     OR to_regprocedure('public.get_featured_partner_for_entry(text)') IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_proc p WHERE p.oid='public.get_public_partner_guide(text,text,integer,numeric)'::regprocedure
+         AND p.pronargdefaults=4
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_proc p WHERE p.oid='public.get_public_partner_guide(text,text,integer,numeric,text)'::regprocedure
+         AND p.pronargdefaults=0
+     ) THEN
+    RAISE EXCEPTION '077 requires the unambiguous 061/062 partner RPC signatures';
+  END IF;
+  IF has_table_privilege('anon','public.partner_profiles','SELECT')
+     OR NOT has_function_privilege('anon','public.get_public_partner_guide(text,text,integer,numeric,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Public partner access must be through the restricted RPC, never direct table SELECT';
   END IF;
 END
 $preflight$;
 
 -- Private saved store location. Do not add these coordinates to the broadly readable stores row.
-CREATE TABLE IF NOT EXISTS public.store_locations (
+CREATE TABLE public.store_locations (
   store_id uuid PRIMARY KEY REFERENCES public.stores(id) ON DELETE CASCADE,
   latitude numeric(9,6),
   longitude numeric(9,6),
@@ -64,7 +123,7 @@ ALTER TABLE public.store_locations FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.store_locations FROM PUBLIC, anon, authenticated;
 
 -- Optional named QR pin; the QR carries only the opaque origin_key, never coordinates.
-CREATE TABLE IF NOT EXISTS public.store_qr_origins (
+CREATE TABLE public.store_qr_origins (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   store_id uuid NOT NULL REFERENCES public.stores(id) ON DELETE CASCADE,
   origin_key text NOT NULL CHECK (origin_key ~ '^[a-z0-9][a-z0-9-]{0,49}$'),
@@ -86,7 +145,7 @@ CREATE TABLE IF NOT EXISTS public.store_qr_origins (
   ),
   CONSTRAINT store_qr_origins_store_key UNIQUE (store_id, origin_key)
 );
-CREATE INDEX IF NOT EXISTS store_qr_origins_active_lookup_idx
+CREATE INDEX store_qr_origins_active_lookup_idx
   ON public.store_qr_origins (store_id, origin_key) WHERE is_active;
 ALTER TABLE public.store_qr_origins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.store_qr_origins FORCE ROW LEVEL SECURITY;
@@ -94,21 +153,11 @@ REVOKE ALL ON public.store_qr_origins FROM PUBLIC, anon, authenticated;
 
 -- Existing partner_profiles are store-linked entries. Approval is explicit and defaults closed.
 ALTER TABLE public.partner_profiles
-  ADD COLUMN IF NOT EXISTS approval_status text NOT NULL DEFAULT 'pending';
-DO $partner_status_constraint$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'public.partner_profiles'::regclass
-      AND conname = 'partner_profiles_location_approval_status_check'
-  ) THEN
-    ALTER TABLE public.partner_profiles
-      ADD CONSTRAINT partner_profiles_location_approval_status_check
-      CHECK (approval_status IN ('pending','approved','rejected'));
-  END IF;
-END
-$partner_status_constraint$;
-CREATE INDEX IF NOT EXISTS partner_profiles_location_public_idx
+  ADD COLUMN approval_status text NOT NULL DEFAULT 'pending';
+ALTER TABLE public.partner_profiles
+  ADD CONSTRAINT partner_profiles_location_approval_status_check
+  CHECK (approval_status IN ('pending','approved','rejected'));
+CREATE INDEX partner_profiles_location_public_idx
   ON public.partner_profiles (store_id, is_active)
   WHERE approval_status = 'approved';
 REVOKE ALL ON public.partner_profiles FROM PUBLIC, anon;
@@ -125,7 +174,7 @@ BEGIN
 END
 $revoke_partner_columns$;
 
-CREATE OR REPLACE FUNCTION public.guard_partner_profile_approval()
+CREATE FUNCTION public.guard_partner_profile_approval()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -143,14 +192,13 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
-DROP TRIGGER IF EXISTS partner_profile_approval_guard ON public.partner_profiles;
 CREATE TRIGGER partner_profile_approval_guard
 BEFORE INSERT OR UPDATE OF approval_status ON public.partner_profiles
 FOR EACH ROW EXECUTE FUNCTION public.guard_partner_profile_approval();
 REVOKE ALL ON FUNCTION public.guard_partner_profile_approval() FROM PUBLIC, anon, authenticated;
 
 -- Separate profile for a partner without a hosted catalog. Its owner has no store/order access.
-CREATE TABLE IF NOT EXISTS public.external_partner_profiles (
+CREATE TABLE public.external_partner_profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   title text NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 100),
@@ -169,21 +217,20 @@ CREATE TABLE IF NOT EXISTS public.external_partner_profiles (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS external_partner_profiles_owner_user_id_idx
+CREATE INDEX external_partner_profiles_owner_user_id_idx
   ON public.external_partner_profiles (owner_user_id);
-CREATE INDEX IF NOT EXISTS external_partner_profiles_public_idx
+CREATE INDEX external_partner_profiles_public_idx
   ON public.external_partner_profiles (is_active, approval_status, city, neighborhood);
 ALTER TABLE public.external_partner_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.external_partner_profiles FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.external_partner_profiles FROM PUBLIC, anon;
 REVOKE INSERT, UPDATE, DELETE ON public.external_partner_profiles FROM authenticated;
 GRANT SELECT ON public.external_partner_profiles TO authenticated;
-DROP POLICY IF EXISTS external_partner_profiles_owner_read ON public.external_partner_profiles;
 CREATE POLICY external_partner_profiles_owner_read
 ON public.external_partner_profiles FOR SELECT TO authenticated
 USING (owner_user_id = auth.uid() OR public.is_platform_admin());
 
-CREATE OR REPLACE FUNCTION public.set_store_location(
+CREATE FUNCTION public.set_store_location(
   p_store_id uuid,
   p_latitude numeric,
   p_longitude numeric,
@@ -226,7 +273,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.set_store_location(uuid,numeric,numeric,text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_store_location(uuid,numeric,numeric,text,text) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.get_store_location_for_owner(p_store_id uuid)
+CREATE FUNCTION public.get_store_location_for_owner(p_store_id uuid)
 RETURNS TABLE(latitude numeric, longitude numeric, city text, neighborhood text)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $function$
@@ -244,7 +291,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_store_location_for_owner(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_store_location_for_owner(uuid) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.save_store_qr_origin(
+CREATE FUNCTION public.save_store_qr_origin(
   p_store_id uuid,
   p_origin_key text,
   p_label text,
@@ -300,7 +347,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.save_store_qr_origin(uuid,text,text,numeric,numeric,text,text,boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.save_store_qr_origin(uuid,text,text,numeric,numeric,text,text,boolean) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.get_store_qr_origins_for_owner(p_store_id uuid)
+CREATE FUNCTION public.get_store_qr_origins_for_owner(p_store_id uuid)
 RETURNS TABLE(origin_key text, label text, latitude numeric, longitude numeric,
               city text, neighborhood text, is_active boolean)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
@@ -319,7 +366,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_store_qr_origins_for_owner(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_store_qr_origins_for_owner(uuid) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.create_external_partner_profile(
+CREATE FUNCTION public.create_external_partner_profile(
   p_title text,
   p_description text,
   p_category text,
@@ -358,7 +405,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.create_external_partner_profile(text,text,text,text,text,numeric,numeric,text,text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_external_partner_profile(text,text,text,text,text,numeric,numeric,text,text,text) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.update_external_partner_profile(
+CREATE FUNCTION public.update_external_partner_profile(
   p_profile_id uuid,
   p_title text,
   p_description text,
@@ -402,7 +449,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.update_external_partner_profile(uuid,text,text,text,text,text,numeric,numeric,text,text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.update_external_partner_profile(uuid,text,text,text,text,text,numeric,numeric,text,text,text) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.set_external_partner_active(p_profile_id uuid, p_is_active boolean)
+CREATE FUNCTION public.set_external_partner_active(p_profile_id uuid, p_is_active boolean)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -427,7 +474,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.set_external_partner_active(uuid,boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_external_partner_active(uuid,boolean) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.review_external_partner_profile(p_profile_id uuid, p_status text)
+CREATE FUNCTION public.review_external_partner_profile(p_profile_id uuid, p_status text)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -447,7 +494,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.review_external_partner_profile(uuid,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.review_external_partner_profile(uuid,text) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.review_store_partner_profile(p_profile_id uuid, p_status text)
+CREATE FUNCTION public.review_store_partner_profile(p_profile_id uuid, p_status text)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -464,7 +511,8 @@ REVOKE ALL ON FUNCTION public.review_store_partner_profile(uuid,text) FROM PUBLI
 GRANT EXECUTE ON FUNCTION public.review_store_partner_profile(uuid,text) TO authenticated;
 
 -- Tighten the already-audited partner-guide endpoints too: a new profile is pending,
--- and hosted catalog links are derived from the linked, published store slug.
+-- and hosted catalog links are derived from the linked, published store slug. The five-argument
+-- context overload has no defaults so it cannot be ambiguous with the legacy four-argument RPC.
 CREATE OR REPLACE FUNCTION public.get_public_partner_guide(
   p_place text DEFAULT NULL::text,
   p_category text DEFAULT NULL::text,
@@ -491,11 +539,11 @@ AS $function$
   ORDER BY pp.city, pp.neighborhood, pp.category, pp.title;
 $function$;
 CREATE OR REPLACE FUNCTION public.get_public_partner_guide(
-  p_place text DEFAULT NULL::text,
-  p_category text DEFAULT NULL::text,
-  p_group_size integer DEFAULT NULL::integer,
-  p_max_price numeric DEFAULT NULL::numeric,
-  p_context text DEFAULT NULL::text
+  p_place text,
+  p_category text,
+  p_group_size integer,
+  p_max_price numeric,
+  p_context text
 )
 RETURNS TABLE(title text, category text, description text, city text, neighborhood text,
               min_price numeric, max_price numeric, capacity integer, cover_url text,
@@ -539,7 +587,7 @@ AS $function$
 $function$;
 
 -- Public read is intentionally a function, never a table-wide anonymous SELECT.
-CREATE OR REPLACE FUNCTION public.get_qr_nearby_partners(
+CREATE FUNCTION public.get_qr_nearby_partners(
   p_store_slug text,
   p_origin_key text DEFAULT NULL,
   p_radius_km numeric DEFAULT 25,
