@@ -19,3 +19,8 @@ O acesso do garçom é um link secreto individual, abre direto sem login e pode 
 Para pedidos de mesa, o ADM marca o pedido como pronto e escolhe um garçom ativo da loja para liberá-lo. O pedido aparece na fila pessoal do garçom; outro garçom não pode confirmar a retirada. A fila atualiza automaticamente enquanto o painel está aberto. O responsável confirma primeiro a retirada e depois a entrega. Na entrega, o servidor marca os itens pendentes como entregues, registra o nome/hora do garçom em cada item e atualiza o pedido para entregue. A confirmação é idempotente. Não altera pedidos existentes; só novas atribuições feitas pelo ADM.
 
 Teste rollback em TEST: visibilidade só para o garçom designado, bloqueio de outro garçom, confirmação de retirada e entrega, auditoria de itens e repetição idempotente.
+
+
+### Liberação aberta para os garçons
+
+O ADM pode escolher “Todos os garçons — quem pegar primeiro”. O pedido aparece para todos os garçons ativos. O botão “Pegar pedido” faz uma reivindicação atômica no servidor: somente o primeiro fica associado ao pedido e confirma a retirada; para os demais desaparece na próxima atualização. O garçom atribuído confirma a entrega depois. A liberação individual anterior continua disponível.
