@@ -103,6 +103,7 @@
         image.style.cssText = 'width:100%;height:' + (tracking ? '120px' : '140px') + ';object-fit:cover;border-radius:8px';
         card.append(image);
       }
+      if (item.partner_type === 'fixed_teaser') { grid.append(card); continue; }
       const name = root.document.createElement('h3'); name.textContent = item.name || 'Parceiro';
       name.style.cssText = 'margin:9px 0 4px;font-size:17px';
       const meta = root.document.createElement('p'); meta.className = 'muted';
