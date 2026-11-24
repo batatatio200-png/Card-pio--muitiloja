@@ -103,7 +103,6 @@
     window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event});
     installButton.addEventListener('click',async()=>{if(!installPrompt){explainInstall();return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;});
     window.addEventListener('appinstalled',()=>{installNote.hidden=false;installNote.textContent='Eu Tô Na Praia foi instalado neste aparelho.'});
-    if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./eu-to-na-praia-sw.js').catch(()=>{}));}
     const brand=cfg.brandName||'Eu Tô Na Praia';
     document.title=brand+' | '+(cfg.city||'Bertioga');
     document.getElementById('brandName').textContent=brand;

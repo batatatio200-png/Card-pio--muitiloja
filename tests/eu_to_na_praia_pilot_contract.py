@@ -89,20 +89,17 @@ assert 'id="family-safety"' in html and 'Pulseirinha de proteção para a famíl
 assert 'até dois perfis infantis por responsável' in html and 'sem rastreamento automático' in html
 assert 'href="eu-to-na-praia-pulseirinha-demo.html"' in html and 'id="installApp"' in html
 assert 'rel="manifest" href="eu-to-na-praia.webmanifest"' in html
-assert "navigator.serviceWorker.register('./eu-to-na-praia-sw.js')" in js
+assert 'serviceWorker.register' not in js, 'must not replace the store root service worker'
 assert 'beforeinstallprompt' in js and 'Adicionar à Tela de Início' in js
 import json
 manifest=json.loads((root/'eu-to-na-praia.webmanifest').read_text())
 assert manifest['display']=='standalone' and manifest['start_url']=='./eu-to-na-praia.html'
-assert manifest['scope']=='./' and len(manifest['icons'])>=2
+assert manifest['scope']=='./eu-to-na-praia' and len(manifest['icons'])>=2
 for icon in manifest['icons']:
     from PIL import Image
     image=Image.open(root/icon['src'])
     expected=int(icon['sizes'].split('x')[0])
     assert image.size==(expected,expected)
-sw=(root/'eu-to-na-praia-sw.js').read_text()
-assert 'CACHE_NAME' in sw and 'OFFLINE_PATHS' in sw and "request.method!=='GET'" in sw
-assert 'eu-to-na-praia-pulseirinha-demo.html' in sw
 brace=Parse();demo=(root/'eu-to-na-praia-pulseirinha-demo.html').read_text();brace.feed(demo)
 assert len(brace.ids)==len(set(brace.ids)), 'duplicate demo HTML IDs'
 assert 'máximo 2' in demo and 'Perfil de exemplo 1' in demo and 'Perfil de exemplo 2' in demo
@@ -110,7 +107,7 @@ assert 'não gera QR válido, não salva nem envia informações' in demo
 assert 'Atualizar prévia de quem escaneia' in demo and 'Nada foi salvo, enviado ou rastreado.' in demo
 assert 'showAlias1' in demo and 'showPoint1' in demo and 'showAlias2' in demo and 'showPoint2' in demo
 assert not re.search(r'\b(fetch|XMLHttpRequest|sendBeacon)\s*\(',demo), 'demo must not upload profile data'
-assert not any(x in demo.lower() for x in ['localstorage','sessionstorage','watchposition','geolocation'])
+assert not any(x in demo.lower() for x in ['localstorage','sessionstorage','watchposition','geolocation','serviceworker.register'])
 print('Eu Tô Na Praia contract checks passed (static source checks only).')
 prototype=(root/'eu-to-na-praia-escuna-demo.html').read_text()
 assert 'Passeio de Escuna em Bertioga' in prototype and 'Escuna Gênesis' in prototype

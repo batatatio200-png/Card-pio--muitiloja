@@ -5,7 +5,7 @@
   "description": "Guia de praias e experiências com recursos para famílias.",
   "lang": "pt-BR",
   "start_url": "./eu-to-na-praia.html",
-  "scope": "./",
+  "scope": "./eu-to-na-praia",
   "display": "standalone",
   "background_color": "#fff8ef",
   "theme_color": "#075c72",
