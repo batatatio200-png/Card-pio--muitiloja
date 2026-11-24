@@ -7,7 +7,7 @@ class PlatformBannerPriceContract(unittest.TestCase):
     def test_price_is_a_nullable_nonnegative_per_banner_db_value(self):
         sql = (ROOT / '20261124160000_platform_banner_price_amount.sql').read_text()
         self.assertIn('ADD COLUMN IF NOT EXISTS price_amount numeric(12,2)', sql)
-        self.assertIn('price_amount IS NULL OR price_amount >= 0', sql)
+        self.assertIn('price_amount IS NULL OR (price_amount >= 0 AND price_amount <= 99999999.99)', sql)
 
     def test_master_editor_reads_edits_and_saves_each_banner_price(self):
         html = (ROOT / 'platform-admin.html').read_text()
