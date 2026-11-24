@@ -63,10 +63,12 @@ assert all(x in experiences for x in ['POUSADA MAITINGA','Cádiz Pousada e Lazer
 assert all(x in experiences for x in ['Bella Casa Pães e Doces','Farma Saúde','Supermercado Krill','Dom Miguel Espaço Gourmet','Sorveteria Napoleta Bertioga'])
 assert '\"category\":\"hospedagem\"' in experiences and "safeType==='hospedagem'||safeType==='camping'" in experiences
 assert 'Conferir no mapa ↗' in experiences and 'mapsUrl' in experiences
-assert all(v in experiences for v in ['Barracas','Hospedagem','Restaurantes','Outros comércios e serviços'])
-assert "categoryOrder=['barraca','hospedagem','restaurante','comercio']" in experiences
+assert all(v in experiences for v in ['Barracas','Hospedagem','Restaurantes','Passeios e experiências','Outros comércios e serviços'])
+assert "categoryOrder=['barraca','hospedagem','restaurante','passeio','comercio']" in experiences
 assert "categoryLabels[category]+' ('+items.length+')'" in experiences
 assert 'business-category-group' in experiences and 'business-category-title' in experiences
+assert 'Passeio de Escuna em Bertioga — barco do pirata' in experiences and "category:'passeio'" in experiences
+assert 'Ver como funcionaria' in experiences and 'demoUrl' in experiences
 assert 'categoryFilters' in experiences and "group.hidden=value!=='todas'" in experiences
 assert "area:'Itaguaré · Bertioga',category:'restaurante'" in experiences and "area:'Barra do Una · São Sebastião',category:'restaurante'" in experiences
 assert "Dom Miguel Espaço Gourmet" in experiences and '"category":"restaurante"' in experiences
@@ -80,7 +82,13 @@ assert "safeType==='barraca'&&item.category==='barraca'" in experiences and 'obj
 assert 'class="beach-guide"' in html and html.index('class="beach-guide"') < html.index('id="novidades"'), 'beach rules should be prominent before news'
 assert all(s in html for s in ['o que pode e o que é melhor evitar','Camping e churrasco','Tendas e barracas','Animais e caixas de som','Veja o alerta da Prefeitura'])
 print('Eu Tô Na Praia contract checks passed (static source checks only).')
-
-
-
+prototype=(root/'eu-to-na-praia-escuna-demo.html').read_text()
+assert 'Passeio de Escuna em Bertioga' in prototype and 'Escuna Gênesis' in prototype
+assert 'Experiência do visitante' in prototype and 'Visão do responsável' in prototype
+assert 'Vendas de ingresso até' in prototype and 'Adicionar horário de saída' in prototype
+assert 'Simular escolha de ingresso' in prototype and 'não é reserva' in prototype
+assert 'não há reserva, venda de ingresso, cobrança, envio de dados' in prototype.lower()
+assert not re.search(r'\b(fetch|XMLHttpRequest|sendBeacon)\s*\(',prototype), 'demo must not send booking or operator data'
+assert not any(x in prototype.lower() for x in ['localstorage','sessionstorage']), 'demo does not persist schedule changes'
+assert 'eu-to-na-praia-escuna-demo.html' in experiences
 

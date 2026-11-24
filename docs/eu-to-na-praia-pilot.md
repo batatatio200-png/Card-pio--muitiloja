@@ -109,3 +109,13 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - Os filtros de tipo de QR permanecem aplicados antes de organizar os grupos: QR de barraca não repete barracas; QR de hospedagem não repete hospedagens.
 
 - Botões de filtro exibem “Todas” ou uma categoria disponível; escolha visual não altera nem grava dados. As fichas de restaurantes de Itaguaré e Barra do Una têm categoria explícita para continuar aparecendo em suas praias.
+
+
+## Passeio de escuna — protótipo de experiência (24/11/2026)
+
+- Incluído na categoria “Passeios e experiências” um prospecto identificado pela ficha pública como “Passeio de Escuna em Bertioga - barco do pirata”, com localização/endereço no Centro, link do mapa, perfil de imagem atribuído e site público da Escuna Gênesis. Não houve contato; vínculo entre a ficha e operação comercial deve ser confirmado com o responsável.
+- A página `eu-to-na-praia-escuna-demo.html` mostra dois modos: visitante seleciona data, horário de saída e quantidade de ingressos; responsável define a data e, para cada saída, a hora de partida e até quando aceita a compra. “Preço” deixa claro que seria definido pelo operador.
+- Horários iniciais 10:00/14:00 e limites 09:00/13:00 são fictícios para a demonstração, editáveis apenas na tela. Validação impede limite igual ou posterior à partida. O operador pode adicionar/remover saídas e enviar as escolhas para a visualização do visitante dentro da mesma página.
+- A ação do visitante simula seleção e repete que não é reserva, ingresso nem confirmação. Não há backend, capacidade, pagamento, envio de dados nem persistência. Nenhum prazo, tarifa ou horário real da Escuna Gênesis é afirmado.
+- Informações sobre saída pelo Canal de Bertioga e atrações a bordo aparecem no site público consultado, mas devem ser confirmadas pelo responsável antes de uso promocional. Imagem tem crédito Google Maps e permissão para uso permanente não foi confirmada.
+- Botão do card abre a demonstração. A vitrine continua privada e não foi publicada em produção; nada foi enviado à empresa.
