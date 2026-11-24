@@ -8,7 +8,7 @@ checks={
  'server enforces guest capacity':'r.capacity>=p_guest_count' in sql and "capacity>=p_guest_count" in sql,
  'request serializes same unit and customer':'pg_advisory_xact_lock' in sql and "':'||v_resource.id::text" in sql,
  'request rechecks overlap after lock':'if exists(select 1 from public.service_bookings b where b.store_id=v_store.id and b.resource_id=v_resource.id' in sql,
- 'stay status requires deposit/manual confirm':'v_status:=case when coalesce(v_service.deposit_cents,0)>0 then \'awaiting_deposit\'' in sql and 'v_settings.require_manual_confirmation' in sql,
+ 'stay requires deposit if configured and never auto-confirms':"v_status:=case when coalesce(v_service.deposit_cents,0)>0 then 'awaiting_deposit' else 'requested' end" in sql,
  'price is snapshotted by night and total':'total_price_cents_snapshot bigint' in sql and 'v_service.price_cents::bigint*v_nights' in sql,
  'store admin list exposes dates/guest/totals':all(x in (Path('supabase/drafts/084_unified_booking_admin_rpcs.draft.sql') if Path('supabase/drafts/084_unified_booking_admin_rpcs.draft.sql').exists() else Path('scratch/unified-booking-admin-rpcs.draft.sql')).read_text().lower() for x in ["'guest_count',b.guest_count","'stay_nights',b.stay_nights","'total_price_cents',b.total_price_cents_snapshot"]),
  'public page has date range, guests, unit selection and customer form':all(f'id="{x}"' in ui for x in ['checkIn','checkOut','guests','units','name','phone']),
