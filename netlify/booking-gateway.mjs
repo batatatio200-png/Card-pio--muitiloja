@@ -10,11 +10,11 @@ const COMMON_HEADERS = {
 };
 
 const REQUEST_FIELDS = {
-  'booking-appointment-request': new Set([
+  'booking_public_request_appointment': new Set([
     'p_slug', 'p_service_id', 'p_resource_id', 'p_local_date', 'p_local_time',
     'p_customer_name', 'p_customer_phone', 'p_customer_email', 'p_customer_note',
   ]),
-  'booking-stay-request': new Set([
+  'booking_public_request_stay': new Set([
     'p_slug', 'p_service_id', 'p_resource_id', 'p_check_in', 'p_check_out',
     'p_guest_count', 'p_customer_name', 'p_customer_phone', 'p_customer_email', 'p_customer_note',
   ]),
@@ -201,3 +201,4 @@ export function makeBookingHandler(requestRpcName) {
     }
   };
 }
+
