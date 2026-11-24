@@ -1,0 +1,2 @@
+// TEMPORARY TEST-PROJECT CONFIGURATION FOR THE PRIVATE PR PREVIEW ONLY.
+window.APP_CONFIG={SUPABASE_URL:'https://ejsiymcevzdxeefptvmq.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable__tqSzPccUEuhSAvo63h_7w_dMS2-Q0X'};
