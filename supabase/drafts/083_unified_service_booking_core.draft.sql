@@ -95,6 +95,7 @@ CREATE TABLE public.service_bookings (
   starts_at timestamptz NOT NULL,
   ends_at timestamptz NOT NULL,
   status text NOT NULL DEFAULT 'requested' CHECK (status IN ('requested','awaiting_deposit','confirmed','completed','cancelled','no_show')),
+  expires_at timestamptz NOT NULL DEFAULT (now()+interval '30 minutes'),
   deposit_status text NOT NULL DEFAULT 'not_required' CHECK (deposit_status IN ('not_required','pending','verified','refunded')),
   service_name_snapshot text NOT NULL CHECK (length(trim(service_name_snapshot)) BETWEEN 1 AND 120),
   price_cents_snapshot integer CHECK (price_cents_snapshot IS NULL OR price_cents_snapshot>=0),
