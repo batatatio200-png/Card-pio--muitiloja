@@ -46,5 +46,5 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 
 - Carrossel acrescenta Itaguaré com referência municipal à praia preservada e sem comércio, recomendando conferir acesso/regras do parque.
 - Prainha Branca está identificada como Guarujá/região de divisa; fonte da Prefeitura de Guarujá descreve acesso parcial por trilha e marítimo. Não tratar como praia de Bertioga nem presumir condições atuais.
-- A fala “Praia do Uno” foi interpretada provisoriamente como Barra do Una: fonte de turismo de São Sebastião mostra que é outro município. O card explicita “se você quis dizer” e não sugere proximidade/rota validada. Confirmar o nome com o usuário antes de consolidar conteúdo editorial final.
+- A fala “Praia do Uno” foi interpretada provisoriamente como Barra do Una: fonte de turismo de São Sebastião mostra que é outro município. O card indica o município e não sugere proximidade/rota validada. Confirmar o nome com o usuário antes de consolidar conteúdo editorial final.
 - Eventos/passeios de escuna antigos não foram publicados como disponíveis agora. Destinos vizinhos estão no carrossel como opções regionais, não como recomendações automáticas de proximidade.
