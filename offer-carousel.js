@@ -79,11 +79,14 @@
       }
       const imageUrl = safeHttpsUrl(card.image_path || card.image_url);
       if (imageUrl) {
+        surface.classList.add('hero-card-has-image');
         const image = document.createElement('img'); image.className = 'hero-image';
         image.src = imageUrl; image.alt = ''; image.loading = 'lazy';
+        image.onerror = () => { image.remove(); surface.classList.remove('hero-card-has-image'); };
         surface.append(image);
       }
       const shade = document.createElement('span'); shade.className = 'hero-shade'; shade.setAttribute('aria-hidden', 'true');
+      surface.append(shade);
       const copy = document.createElement('span'); copy.className = 'sticky-partner-copy';
       const kind = document.createElement('span'); kind.className = 'sticky-partner-kind';
       kind.textContent = card.platform_banner ? 'Oferta' : 'Parceiro';
@@ -92,7 +95,7 @@
       if (card.description) {
         const desc = document.createElement('span'); desc.className = 'hero-subtitle'; desc.textContent = String(card.description); copy.append(desc);
       }
-      surface.append(shade, copy);
+      surface.append(copy);
       slide.append(surface);
       count.textContent = (index + 1) + ' / ' + items.length;
       slide.setAttribute('aria-live', manuallyChanged ? 'polite' : 'off');
