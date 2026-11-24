@@ -48,3 +48,12 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - Prainha Branca está identificada como Guarujá/região de divisa; fonte da Prefeitura de Guarujá descreve acesso parcial por trilha e marítimo. Não tratar como praia de Bertioga nem presumir condições atuais.
 - A fala “Praia do Uno” foi interpretada provisoriamente como Barra do Una: fonte de turismo de São Sebastião mostra que é outro município. O card indica o município e não sugere proximidade/rota validada. Confirmar o nome com o usuário antes de consolidar conteúdo editorial final.
 - Eventos/passeios de escuna antigos não foram publicados como disponíveis agora. Destinos vizinhos estão no carrossel como opções regionais, não como recomendações automáticas de proximidade.
+
+
+## Fluxo por praia e regras antes das atrações (prévia)
+
+- Tela de experiências passa a começar pela escolha da praia; experiência/carrossel fica oculto até selecionar uma praia, ler o resumo e tocar “Entendi — ver o que tem por aqui”.
+- Para cada praia selecionável, mostrar nome e município e orientação ligada à municipalidade correspondente: praias de Bertioga usam aviso municipal como resumo com aviso de antiguidade; Prainha Branca aponta a Prefeitura de Guarujá e acesso parcial por trilha/mar; Barra do Una aponta Turismo de São Sebastião e diz explicitamente que não se deve aplicar automaticamente regra de Bertioga.
+- Links abrem fonte oficial/municipal antes da descoberta de conteúdo. O botão de continuar é um passo de navegação, não declaração legal de que o visitante leu ou aceitou termos.
+- QR pode levar `praia=<chave>` para abrir regras daquela praia; o mapa/descoberta completa e o conteúdo de parceiro permanecem sem integração/cadastro nesta etapa.
+- Não há fiscalização de aceitação, GPS, comparação de proximidade ou parceiros atuais.
