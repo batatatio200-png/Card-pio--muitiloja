@@ -3,7 +3,9 @@
 ALTER TABLE public.regional_package_templates
   ADD COLUMN IF NOT EXISTS store_banner_addon_price numeric(12,2);
 ALTER TABLE public.regional_master_grants
-  ADD COLUMN IF NOT EXISTS store_banner_addon_price_snapshot numeric(12,2);
+  ADD COLUMN IF NOT EXISTS store_banner_addon_price_snapshot numeric(12,2),
+  ADD COLUMN IF NOT EXISTS store_banner_addon_paid_at timestamptz,
+  ADD COLUMN IF NOT EXISTS store_banner_addon_paid_by uuid REFERENCES auth.users(id);
 
 ALTER TABLE public.regional_package_templates
   DROP CONSTRAINT IF EXISTS regional_package_templates_banner_addon_price_check;
@@ -17,10 +19,12 @@ ALTER TABLE public.regional_master_grants
   DROP CONSTRAINT IF EXISTS regional_master_grants_banner_addon_snapshot_check;
 ALTER TABLE public.regional_master_grants
   ADD CONSTRAINT regional_master_grants_banner_addon_snapshot_check
-  CHECK (store_banner_addon_price_snapshot IS NULL OR (
-    store_banner_addon_price_snapshot BETWEEN 0 AND 99999999.99
-    AND 'store_banner'=ANY(capabilities)
-  ));
+  CHECK (
+    (store_banner_addon_price_snapshot IS NULL AND store_banner_addon_paid_at IS NULL AND store_banner_addon_paid_by IS NULL)
+    OR (store_banner_addon_price_snapshot BETWEEN 0 AND 99999999.99
+      AND 'store_banner'=ANY(capabilities)
+      AND store_banner_addon_paid_at IS NOT NULL AND store_banner_addon_paid_by IS NOT NULL)
+  );
 
 -- Extend existing owner-only package list without exposing package templates directly.
 CREATE OR REPLACE FUNCTION public.owner_list_regional_package_templates_with_banner_addon()
@@ -105,7 +109,7 @@ BEGIN
   END IF;
   UPDATE public.regional_master_grants SET package_template_id=v_package.id,
     package_name_snapshot=v_package.name,capabilities=v_package.capabilities,
-    store_license_quota=p_store_license_quota,store_banner_addon_price_snapshot=NULL,
+    store_license_quota=p_store_license_quota,store_banner_addon_price_snapshot=NULL,store_banner_addon_paid_at=NULL,store_banner_addon_paid_by=NULL,
     note=nullif(trim(p_note),'') WHERE id=p_grant_id;
   RETURN jsonb_build_object('grant_id',p_grant_id,'package_template_id',v_package.id,
     'package_name_snapshot',v_package.name,'store_license_quota',p_store_license_quota,'stores_consumed',v_row.stores_consumed);
@@ -117,7 +121,7 @@ GRANT EXECUTE ON FUNCTION public.owner_assign_regional_package(uuid,uuid,integer
 -- and its price is snapshotted for later manual payment confirmation/audit.
 CREATE OR REPLACE FUNCTION public.owner_create_regional_grant_from_package_with_banner_addon(
   p_email text,p_package_id uuid,p_store_license_quota integer,p_note text,
-  p_include_store_banner_addon boolean
+  p_include_store_banner_addon boolean,p_addon_payment_received boolean
 )
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE v_package public.regional_package_templates%rowtype; v_result jsonb; v_id uuid;
@@ -126,7 +130,8 @@ BEGIN
   IF auth.uid() IS NULL OR NOT public.is_platform_admin() THEN
     RAISE EXCEPTION 'Somente o dono da plataforma pode criar uma delegação.';
   END IF;
-  IF p_include_store_banner_addon IS NULL THEN RAISE EXCEPTION 'Informe se o cliente comprou o adicional de banners.'; END IF;
+  IF p_include_store_banner_addon IS NULL OR p_addon_payment_received IS NULL THEN RAISE EXCEPTION 'Informe se o cliente comprou o adicional e se o recebimento foi conferido.'; END IF;
+  IF p_include_store_banner_addon AND NOT p_addon_payment_received THEN RAISE EXCEPTION 'Confirme o recebimento manual do adicional antes de liberá-lo.'; END IF;
   SELECT * INTO v_package FROM public.regional_package_templates WHERE id=p_package_id AND is_active FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Escolha um pacote ativo.'; END IF;
   IF p_include_store_banner_addon AND (
@@ -140,18 +145,21 @@ BEGIN
     v_caps:=array_append(v_caps,'store_banner');
     v_price:=v_package.store_banner_addon_price;
   END IF;
-  UPDATE public.regional_master_grants SET capabilities=v_caps,store_banner_addon_price_snapshot=v_price
+  UPDATE public.regional_master_grants SET capabilities=v_caps,store_banner_addon_price_snapshot=v_price,
+    store_banner_addon_paid_at=CASE WHEN p_include_store_banner_addon THEN now() ELSE NULL END,
+    store_banner_addon_paid_by=CASE WHEN p_include_store_banner_addon THEN auth.uid() ELSE NULL END
     WHERE id=v_id;
   RETURN v_result || jsonb_build_object('capabilities',v_caps,'store_banner_addon_price_snapshot',v_price);
 END; $$;
 REVOKE ALL ON FUNCTION public.owner_create_regional_grant_from_package_with_banner_addon(text,uuid,integer,text,boolean) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.owner_create_regional_grant_from_package_with_banner_addon(text,uuid,integer,text,boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public.owner_create_regional_grant_from_package_with_banner_addon(text,uuid,integer,text,boolean,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.owner_create_regional_grant_from_package_with_banner_addon(text,uuid,integer,text,boolean,boolean) TO authenticated;
 
 -- Reassign a root grant while retaining the existing quota and child-reservation
 -- protections, then snapshot the selected optional module if the owner confirms it.
 CREATE OR REPLACE FUNCTION public.owner_assign_regional_package_with_banner_addon(
   p_grant_id uuid,p_package_id uuid,p_store_license_quota integer,p_note text,
-  p_include_store_banner_addon boolean
+  p_include_store_banner_addon boolean,p_addon_payment_received boolean
 )
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE v_package public.regional_package_templates%rowtype; v_result jsonb;
@@ -160,7 +168,8 @@ BEGIN
   IF auth.uid() IS NULL OR NOT public.is_platform_admin() THEN
     RAISE EXCEPTION 'Somente o dono da plataforma pode alterar o pacote da delegação.';
   END IF;
-  IF p_include_store_banner_addon IS NULL THEN RAISE EXCEPTION 'Informe se o cliente comprou o adicional de banners.'; END IF;
+  IF p_include_store_banner_addon IS NULL OR p_addon_payment_received IS NULL THEN RAISE EXCEPTION 'Informe se o cliente comprou o adicional e se o recebimento foi conferido.'; END IF;
+  IF p_include_store_banner_addon AND NOT p_addon_payment_received THEN RAISE EXCEPTION 'Confirme o recebimento manual do adicional antes de liberá-lo.'; END IF;
   SELECT * INTO v_package FROM public.regional_package_templates WHERE id=p_package_id AND is_active FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Escolha um pacote ativo.'; END IF;
   IF p_include_store_banner_addon AND (
@@ -173,12 +182,15 @@ BEGIN
     v_caps:=array_append(v_caps,'store_banner');
     v_price:=v_package.store_banner_addon_price;
   END IF;
-  UPDATE public.regional_master_grants SET capabilities=v_caps,store_banner_addon_price_snapshot=v_price
+  UPDATE public.regional_master_grants SET capabilities=v_caps,store_banner_addon_price_snapshot=v_price,
+    store_banner_addon_paid_at=CASE WHEN p_include_store_banner_addon THEN now() ELSE NULL END,
+    store_banner_addon_paid_by=CASE WHEN p_include_store_banner_addon THEN auth.uid() ELSE NULL END
     WHERE id=p_grant_id;
   RETURN v_result || jsonb_build_object('capabilities',v_caps,'store_banner_addon_price_snapshot',v_price);
 END; $$;
 REVOKE ALL ON FUNCTION public.owner_assign_regional_package_with_banner_addon(uuid,uuid,integer,text,boolean) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.owner_assign_regional_package_with_banner_addon(uuid,uuid,integer,text,boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public.owner_assign_regional_package_with_banner_addon(uuid,uuid,integer,text,boolean,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.owner_assign_regional_package_with_banner_addon(uuid,uuid,integer,text,boolean,boolean) TO authenticated;
 
 -- Extend the existing owner grant list with the per-client price snapshot.
 CREATE OR REPLACE FUNCTION public.owner_list_regional_grants_with_banner_addon()
@@ -190,7 +202,9 @@ BEGIN
   END IF;
   v_base:=public.owner_list_regional_grants();
   SELECT COALESCE(jsonb_agg(item || jsonb_build_object(
-    'store_banner_addon_price_snapshot',g.store_banner_addon_price_snapshot
+    'store_banner_addon_price_snapshot',g.store_banner_addon_price_snapshot,
+    'store_banner_addon_paid_at',g.store_banner_addon_paid_at,
+    'store_banner_addon_paid_by',g.store_banner_addon_paid_by
   ) ORDER BY g.created_at DESC),'[]'::jsonb)
   INTO v_result
   FROM jsonb_array_elements(COALESCE(v_base,'[]'::jsonb)) item
