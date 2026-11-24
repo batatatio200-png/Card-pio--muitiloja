@@ -51,7 +51,7 @@ assert 'href="#praias">Escolher praia' in experiences
 assert 'Veja o que tem para curtir nas praias' in experiences
 assert 'id="localBusinesses"' in experiences and 'id="businessGrid"' in experiences
 assert all(x in experiences for x in ['Índia das Ostras','Barraca do Carvalho','Giselle Restaurante e Bar','Barraca do Careca','Barraca Débora','Petisco da Mary'])
-assert 'Google Maps' in experiences and 'cruzados com fontes públicas em 24/11/2026' in experiences
+assert 'Google Maps' in experiences and 'consultados em fontes públicas em 24/11/2026' in experiences
 assert 'não significa parceria contratada' in experiences
 assert all(x in experiences for x in ['Barraca da Dai','Barraca do Carlinho','Point da Família','Sol e Mar Barraca de Praia','Barraca do Denis'])
 assert 'Barraca da Hélia' not in experiences, 'unmatched public identity/photo stays out of showcase'
