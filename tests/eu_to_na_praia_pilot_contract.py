@@ -108,6 +108,7 @@ assert 'Simular leitura deste QR' in demo and 'Você encontrou esta criança?' i
 assert 'Procure o salva-vidas mais próximo.' in demo and 'Ligar para o responsável' in demo
 assert 'Telefone do responsável (fictício)' in demo and 'Ponto informado pela família:' in demo
 assert 'shareGuardian' in demo and 'showChild1' in demo and 'showPoint1' in demo
+assert "guardianName.value.trim().split(/\\s+/)[0]" in demo, 'public preview only displays guardian first name'
 assert 'não aparece como texto' in demo and 'serviço de intermediação de chamadas' in demo
 assert "call.addEventListener('click'" in demo and 'nenhuma ligação foi iniciada' in demo
 assert 'tel:' not in demo.lower(), 'demonstration must not trigger a real call'
