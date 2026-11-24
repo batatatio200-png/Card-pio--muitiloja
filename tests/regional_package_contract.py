@@ -61,6 +61,7 @@ def test_panel_offers_only_server_protected_modules_and_keeps_sublicensing_locke
     assert "client_list_marketing_stores" in migration
     assert "store_has_marketing_capability" in migration
     assert "store_public_marketing_enabled" in migration
+    assert "c.is_active=true" in migration and "s.is_published=true" in migration
     assert "drop policy if exists storefront_cards_public_read" in migration
     assert "p_capabilities is distinct from v_current" in migration
     assert "owner_assign_regional_package" in migration

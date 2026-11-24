@@ -94,7 +94,12 @@ GRANT EXECUTE ON FUNCTION public.store_has_marketing_capability(uuid,text) TO au
 -- manually activated package grant and an active store license.
 CREATE OR REPLACE FUNCTION public.store_public_marketing_enabled(p_store_id uuid,p_capability text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
-  SELECT p_store_id IS NOT NULL AND p_capability IN ('store_banner','partner_ads') AND (
+  SELECT p_store_id IS NOT NULL AND p_capability IN ('store_banner','partner_ads')
+    AND EXISTS (
+      SELECT 1 FROM public.stores s JOIN public.storefront_cards c ON c.store_id=s.id
+      WHERE s.id=p_store_id AND s.is_published=true AND c.is_active=true
+        AND (CASE WHEN c.kind='partnership' THEN 'partner_ads' ELSE 'store_banner' END)=p_capability
+    ) AND (
     (
       NOT EXISTS (SELECT 1 FROM public.regional_store_licenses l WHERE l.store_id=p_store_id)
       AND NOT EXISTS (
