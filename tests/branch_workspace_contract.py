@@ -20,3 +20,11 @@ assert "estoque:['catalog','productsPanel']" in admin
 assert "vendas:['sales','salesPanel']" in admin
 print('Branch-specific workspace and authorized deep-link contract: PASS')
 
+
+
+# Sales dashboard: readable contrast, period shortcuts, payment/status/channel and text filters.
+for token in ("id=\"salesPaymentFilter\"", "id=\"salesStatusFilter\"", "id=\"salesChannelFilter\"", "id=\"salesSearch\"", "data-sales-range=\"today\"", "function renderSalesOrders()", "methodCard", "methodPix", "methodCash", "sales-order-card"):
+    assert token in admin, token
+assert "#salesPanel .channel-sales-grid .item" in admin
+assert "background:#f5f9f7!important" in admin
+print('Sales dashboard filters and contrast contract: PASS')
