@@ -137,7 +137,7 @@ BEGIN
   SELECT b.starts_at,jsonb_build_object('id',b.id,'customer_id',b.customer_id,'customer_name',c.display_name,
    'customer_phone',c.phone,'customer_email',c.email,'service_id',b.service_id,'service_name',b.service_name_snapshot,
    'resource_id',b.resource_id,'resource_name',r.name,'booking_kind',b.booking_kind,'starts_at',b.starts_at,'ends_at',b.ends_at,
-   'status',b.status,'expires_at',b.expires_at,'deposit_status',b.deposit_status,'price_cents',b.price_cents_snapshot,'deposit_cents',b.deposit_cents_snapshot,
+   'status',b.status,'expires_at',b.expires_at,'guest_count',b.guest_count,'stay_nights',b.stay_nights,'total_price_cents',b.total_price_cents_snapshot,'deposit_status',b.deposit_status,'price_cents',b.price_cents_snapshot,'deposit_cents',b.deposit_cents_snapshot,
    'payment_reference',b.payment_reference,'customer_note',b.customer_note) AS row_json
   FROM public.service_bookings b JOIN public.booking_customers c ON c.id=b.customer_id AND c.store_id=b.store_id
   LEFT JOIN public.booking_resources r ON r.id=b.resource_id AND r.store_id=b.store_id
