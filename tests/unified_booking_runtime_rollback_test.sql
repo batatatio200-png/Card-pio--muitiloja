@@ -51,4 +51,19 @@ BEGIN
  RAISE NOTICE 'PASS: free slots, resource, public request, overlap rejection, manual confirmation, completed service history and tenant-scoped admin read';
 END $$;
 RESET ROLE;
+UPDATE public.service_bookings SET status='requested',expires_at=now()-interval '1 second' WHERE store_id='70000000-0000-0000-0000-000000000111';
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE d date := (now() at time zone 'America/Sao_Paulo')::date+2; old_id uuid; sid uuid; rid uuid; new_result jsonb; err text;
+BEGIN
+ SELECT (x->>'id')::uuid,(x->>'service_id')::uuid,(x->>'resource_id')::uuid INTO old_id,sid,rid
+ FROM jsonb_array_elements(public.booking_admin_list_bookings('70000000-0000-0000-0000-000000000111',now(),now()+interval '60 days',null)) x LIMIT 1;
+ IF NOT EXISTS(SELECT 1 FROM public.booking_public_list_slots('booking-core-test',sid,d,rid) WHERE local_label='10:00') THEN RAISE EXCEPTION 'FAIL: expired hold did not release the slot'; END IF;
+ new_result:=public.booking_public_request_appointment('booking-core-test',sid,rid,d,'10:00','Cliente Alternativo','11988887776',null,null);
+ BEGIN
+  PERFORM public.booking_admin_set_status('70000000-0000-0000-0000-000000000111',old_id,'confirmed','not_required',null);
+  RAISE EXCEPTION 'FAIL: expired request confirmed into newly occupied slot';
+ EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS err=MESSAGE_TEXT; IF err NOT LIKE 'Este horário já foi ocupado%' THEN RAISE; END IF; END;
+END $$;
+RESET ROLE;
 ROLLBACK;
