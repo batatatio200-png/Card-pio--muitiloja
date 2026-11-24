@@ -27,4 +27,6 @@ assert 'OpenStreetMap' in html and 'geojson' not in html.lower()
 assert 'tio-batata' not in html.lower(), 'pilot must not route into the Tio Batata store'
 assert 'tio batata' in (root/'docs'/'eu-to-na-praia-pilot.md').read_text().lower(), 'docs must declare no store changes'
 assert all(s in html for s in ['Praia da Enseada','Praia de Itaguaré','Forte São João','São Lourenço'])
+assert 'class="beach-guide"' in html and html.index('class="beach-guide"') < html.index('id="novidades"'), 'beach rules should be prominent before news'
+assert all(s in html for s in ['o que pode e o que é melhor evitar','Camping e churrasco','Tendas e barracas','Animais e caixas de som','Veja o alerta da Prefeitura'])
 print('Eu Tô Na Praia contract checks passed (static source checks only).')
