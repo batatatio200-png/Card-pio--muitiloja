@@ -50,16 +50,29 @@ BEGIN
    NULL,'Catálogo com banner incluso','',ARRAY['catalog_store','store_banner']::text[],1,NULL,NULL);
  v_pkg_bundle:=(v_json->>'package_id')::uuid;
  v_json:=public.owner_create_regional_grant_from_package_with_banner_addon(
-   'banner-test-plain-e133@example.invalid',v_pkg_addon,1,NULL,false);
+   'banner-test-plain-e133@example.invalid',v_pkg_addon,1,NULL,false,false);
  v_grant:=(v_json->>'grant_id')::uuid;
  IF 'store_banner'=ANY(ARRAY(SELECT jsonb_array_elements_text(v_json->'capabilities'))) OR v_json->'store_banner_addon_price_snapshot'<>'null'::jsonb THEN
    RAISE EXCEPTION 'FAIL base client received optional feature without selection';
  END IF;
+ BEGIN
+   PERFORM public.owner_create_regional_grant_from_package_with_banner_addon(
+     'banner-test-addon-e133@example.invalid',v_pkg_addon,1,NULL,true,false);
+   RAISE EXCEPTION 'EXPECTED add-on payment confirmation requirement';
+ EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM='EXPECTED add-on payment confirmation requirement' THEN RAISE; END IF;
+ END;
  v_json:=public.owner_create_regional_grant_from_package_with_banner_addon(
-   'banner-test-addon-e133@example.invalid',v_pkg_addon,1,NULL,true);
+   'banner-test-addon-e133@example.invalid',v_pkg_addon,1,NULL,true,true);
  IF NOT ('store_banner'=ANY(ARRAY(SELECT jsonb_array_elements_text(v_json->'capabilities'))))
    OR (v_json->>'store_banner_addon_price_snapshot')::numeric<>19.90 OR v_json->>'status'<>'pending_payment' THEN
    RAISE EXCEPTION 'FAIL selected add-on was not granted and snapshotted';
+ END IF;
+ v_json:=public.owner_list_regional_grants_with_banner_addon();
+ IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_json) x WHERE x->>'email'='banner-test-addon-e133@example.invalid'
+   AND x->'store_banner_addon_paid_at'<>'null'::jsonb
+   AND x->>'store_banner_addon_paid_by'='e1333333-0000-4000-8000-000000000001') THEN
+   RAISE EXCEPTION 'FAIL manual add-on receipt audit snapshot';
  END IF;
  v_json:=public.owner_save_regional_package_with_banner_addon(
    v_pkg_addon,'Catálogo básico com banner opcional','',ARRAY['catalog_store']::text[],3,NULL,29.90);
@@ -68,15 +81,15 @@ BEGIN
    RAISE EXCEPTION 'FAIL existing client price snapshot changed after template edit';
  END IF;
  v_json:=public.owner_create_regional_grant_from_package_with_banner_addon(
-   'banner-test-bundled-e133@example.invalid',v_pkg_bundle,1,NULL,false);
+   'banner-test-bundled-e133@example.invalid',v_pkg_bundle,1,NULL,false,false);
  IF NOT ('store_banner'=ANY(ARRAY(SELECT jsonb_array_elements_text(v_json->'capabilities'))))
    OR v_json->'store_banner_addon_price_snapshot'<>'null'::jsonb THEN
    RAISE EXCEPTION 'FAIL bundled module semantics';
  END IF;
  v_json:=public.owner_create_regional_grant_from_package_with_banner_addon(
-   'banner-test-reassign-e133@example.invalid',v_pkg_addon,1,NULL,false);
+   'banner-test-reassign-e133@example.invalid',v_pkg_addon,1,NULL,false,false);
  v_grant:=(v_json->>'grant_id')::uuid;
- v_json:=public.owner_assign_regional_package_with_banner_addon(v_grant,v_pkg_addon,1,NULL,true);
+ v_json:=public.owner_assign_regional_package_with_banner_addon(v_grant,v_pkg_addon,1,NULL,true,true);
  IF NOT ('store_banner'=ANY(ARRAY(SELECT jsonb_array_elements_text(v_json->'capabilities'))))
    OR (v_json->>'store_banner_addon_price_snapshot')::numeric<>29.90 THEN
    RAISE EXCEPTION 'FAIL reassignment did not activate and snapshot add-on';
