@@ -57,7 +57,7 @@
     const combined = [...platformOffers,
       ...orderPartners.filter(card => card && card.is_active !== false).map(card => ({ ...card, kind: 'partnership', is_active: true }))];
     const normalized = window.OfferCarousel.uniqueActiveCards(combined);
-    const key = JSON.stringify(normalized.map(card => [card.id, card.title, card.description, card.link_url, card.image_path || card.image_url, card.platform_banner]));
+    const key = JSON.stringify(normalized.map(card => [card.id, card.title, card.description, card.link_url, card.image_path || card.image_url, card.platform_banner, card.price_amount]));
     if (key !== renderedKey) { renderedKey = key; window.OfferCarousel.mount(rail, normalized); }
   }
   async function loadPlatformOffers() {
@@ -66,12 +66,12 @@
     try {
       if (typeof sb === 'undefined') return;
       const result = await sb.from('platform_banners')
-        .select('id,title,description,image_url,link_url,sort_order,is_active')
+        .select('id,title,description,image_url,link_url,price_amount,sort_order,is_active')
         .eq('is_active', true).order('sort_order').order('created_at');
       if (!result.error && Array.isArray(result.data)) {
         platformOffers = result.data.map(row => ({
           id: 'platform-' + row.id, title: row.title, description: row.description || '',
-          image_path: row.image_url, link_url: row.link_url, kind: 'promotion',
+          image_path: row.image_url, link_url: row.link_url, price_amount: row.price_amount, kind: 'promotion',
           platform_banner: true, is_active: row.is_active
         }));
       }
