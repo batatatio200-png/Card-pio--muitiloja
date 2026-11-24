@@ -20,12 +20,20 @@ CREATE INDEX booking_audit_events_booking_idx ON public.booking_audit_events(sto
 ALTER TABLE public.booking_audit_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.booking_audit_events FROM PUBLIC,anon,authenticated;
 
+CREATE OR REPLACE FUNCTION public.booking_store_module_enabled(p_store_id uuid,p_module text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT EXISTS(SELECT 1 FROM public.stores s WHERE s.id=p_store_id AND
+  ((p_module='appointment' AND s.business_model IN ('salon','catalog_appointments'))
+   OR (p_module='stay' AND s.business_model='hospitality')))
+$$;
+REVOKE ALL ON FUNCTION public.booking_store_module_enabled(uuid,text) FROM PUBLIC,anon,authenticated;
+
 CREATE OR REPLACE FUNCTION public.booking_admin_save_settings(
  p_store_id uuid,p_timezone text,p_minimum_notice_minutes integer,p_days_ahead integer,
  p_slot_interval_minutes integer,p_public_listing_enabled boolean,p_require_manual_confirmation boolean
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
- IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
+ IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) OR NOT (public.booking_store_module_enabled(p_store_id,'appointment') OR public.booking_store_module_enabled(p_store_id,'stay')) THEN RAISE EXCEPTION 'Acesso restrito ao administrador de um negócio com agenda.'; END IF;
  IF p_timezone IS NULL OR NOT EXISTS(SELECT 1 FROM pg_catalog.pg_timezone_names WHERE name=p_timezone)
    OR p_minimum_notice_minutes NOT BETWEEN 0 AND 10080 OR p_days_ahead NOT BETWEEN 1 AND 365
    OR p_slot_interval_minutes NOT BETWEEN 5 AND 120 THEN RAISE EXCEPTION 'Configuração da agenda inválida.'; END IF;
@@ -41,9 +49,11 @@ CREATE OR REPLACE FUNCTION public.booking_admin_save_service(
  p_store_id uuid,p_service_id uuid,p_name text,p_description text,p_booking_kind text,
  p_duration_minutes integer,p_price_cents integer,p_deposit_cents integer,p_is_active boolean
 ) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE v_id uuid;
+DECLARE v_id uuid; v_model text;
 BEGIN
  IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
+ SELECT business_model INTO v_model FROM public.stores WHERE id=p_store_id;
+ IF NOT ((p_booking_kind='appointment' AND v_model IN ('salon','catalog_appointments')) OR (p_booking_kind='stay' AND v_model='hospitality')) THEN RAISE EXCEPTION 'Este tipo de agendamento não está habilitado para o ramo da loja.'; END IF;
  IF length(trim(coalesce(p_name,''))) NOT BETWEEN 1 AND 120 OR length(coalesce(p_description,''))>1000
    OR p_booking_kind NOT IN ('appointment','stay')
    OR (p_booking_kind='appointment' AND p_duration_minutes NOT BETWEEN 5 AND 1440)
@@ -67,7 +77,7 @@ CREATE OR REPLACE FUNCTION public.booking_admin_save_resource(
 ) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_id uuid;
 BEGIN
- IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
+ IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) OR NOT (public.booking_store_module_enabled(p_store_id,'appointment') OR public.booking_store_module_enabled(p_store_id,'stay')) THEN RAISE EXCEPTION 'Acesso restrito ao administrador de um negócio com agenda.'; END IF;
  IF length(trim(coalesce(p_name,''))) NOT BETWEEN 1 AND 120 OR p_resource_kind NOT IN ('professional','room','chair','bay','unit','vehicle','other')
    OR p_capacity NOT BETWEEN 1 AND 1000 THEN RAISE EXCEPTION 'Recurso inválido.'; END IF;
  IF p_resource_id IS NULL THEN
@@ -84,7 +94,7 @@ END; $$;
 CREATE OR REPLACE FUNCTION public.booking_admin_assign_resource(p_store_id uuid,p_service_id uuid,p_resource_id uuid,p_enabled boolean)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
- IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
+ IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) OR NOT (public.booking_store_module_enabled(p_store_id,'appointment') OR public.booking_store_module_enabled(p_store_id,'stay')) THEN RAISE EXCEPTION 'Acesso restrito ao administrador de um negócio com agenda.'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.booking_services WHERE id=p_service_id AND store_id=p_store_id)
    OR NOT EXISTS(SELECT 1 FROM public.booking_resources WHERE id=p_resource_id AND store_id=p_store_id) THEN RAISE EXCEPTION 'Serviço ou recurso não pertence a esta loja.'; END IF;
  IF coalesce(p_enabled,false) THEN
@@ -99,7 +109,7 @@ CREATE OR REPLACE FUNCTION public.booking_admin_save_availability(
  p_store_id uuid,p_availability_id uuid,p_resource_id uuid,p_weekday_iso smallint,p_is_open boolean,p_opens_at time,p_closes_at time
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
- IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
+ IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) OR NOT (public.booking_store_module_enabled(p_store_id,'appointment') OR public.booking_store_module_enabled(p_store_id,'stay')) THEN RAISE EXCEPTION 'Acesso restrito ao administrador de um negócio com agenda.'; END IF;
  IF p_weekday_iso NOT BETWEEN 1 AND 7 OR (p_is_open AND (p_opens_at IS NULL OR p_closes_at IS NULL OR p_closes_at<=p_opens_at)) THEN RAISE EXCEPTION 'Faixa de expediente inválida.'; END IF;
  IF p_resource_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.booking_resources WHERE id=p_resource_id AND store_id=p_store_id) THEN RAISE EXCEPTION 'Recurso não pertence a esta loja.'; END IF;
  IF p_is_open AND EXISTS(SELECT 1 FROM public.booking_availability a WHERE a.store_id=p_store_id AND a.resource_id IS NOT DISTINCT FROM p_resource_id
@@ -120,14 +130,14 @@ END; $$;
 CREATE OR REPLACE FUNCTION public.booking_admin_list_bookings(p_store_id uuid,p_from timestamptz,p_to timestamptz,p_status text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 BEGIN
- IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
+ IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) OR NOT (public.booking_store_module_enabled(p_store_id,'appointment') OR public.booking_store_module_enabled(p_store_id,'stay')) THEN RAISE EXCEPTION 'Acesso restrito ao administrador de um negócio com agenda.'; END IF;
  IF p_from IS NULL OR p_to IS NULL OR p_to<=p_from OR p_to-p_from>interval '366 days'
    OR (p_status IS NOT NULL AND p_status NOT IN ('requested','awaiting_deposit','confirmed','completed','cancelled','no_show')) THEN RAISE EXCEPTION 'Filtro de período ou estado inválido.'; END IF;
  RETURN coalesce((SELECT jsonb_agg(x.row_json ORDER BY x.starts_at) FROM (
   SELECT b.starts_at,jsonb_build_object('id',b.id,'customer_id',b.customer_id,'customer_name',c.display_name,
    'customer_phone',c.phone,'customer_email',c.email,'service_id',b.service_id,'service_name',b.service_name_snapshot,
    'resource_id',b.resource_id,'resource_name',r.name,'booking_kind',b.booking_kind,'starts_at',b.starts_at,'ends_at',b.ends_at,
-   'status',b.status,'deposit_status',b.deposit_status,'price_cents',b.price_cents_snapshot,'deposit_cents',b.deposit_cents_snapshot,
+   'status',b.status,'expires_at',b.expires_at,'deposit_status',b.deposit_status,'price_cents',b.price_cents_snapshot,'deposit_cents',b.deposit_cents_snapshot,
    'payment_reference',b.payment_reference,'customer_note',b.customer_note) AS row_json
   FROM public.service_bookings b JOIN public.booking_customers c ON c.id=b.customer_id AND c.store_id=b.store_id
   LEFT JOIN public.booking_resources r ON r.id=b.resource_id AND r.store_id=b.store_id
@@ -140,7 +150,7 @@ CREATE OR REPLACE FUNCTION public.booking_admin_set_status(
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_booking public.service_bookings%ROWTYPE; v_deposit text;
 BEGIN
- IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
+ IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) OR NOT (public.booking_store_module_enabled(p_store_id,'appointment') OR public.booking_store_module_enabled(p_store_id,'stay')) THEN RAISE EXCEPTION 'Acesso restrito ao administrador de um negócio com agenda.'; END IF;
  IF p_status IS NULL OR p_deposit_status IS NULL OR p_status NOT IN ('requested','awaiting_deposit','confirmed','completed','cancelled','no_show')
    OR p_deposit_status NOT IN ('not_required','pending','verified','refunded') OR length(coalesce(p_payment_reference,''))>160 THEN RAISE EXCEPTION 'Estado ou referência inválidos.'; END IF;
  SELECT * INTO v_booking FROM public.service_bookings WHERE id=p_booking_id AND store_id=p_store_id FOR UPDATE;
@@ -167,7 +177,7 @@ CREATE OR REPLACE FUNCTION public.booking_admin_record_service(
 ) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_booking public.service_bookings%ROWTYPE; v_id uuid;
 BEGIN
- IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
+ IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) OR NOT (public.booking_store_module_enabled(p_store_id,'appointment') OR public.booking_store_module_enabled(p_store_id,'stay')) THEN RAISE EXCEPTION 'Acesso restrito ao administrador de um negócio com agenda.'; END IF;
  IF length(trim(coalesce(p_summary,''))) NOT BETWEEN 1 AND 2000 OR length(coalesce(p_private_notes,''))>5000 THEN RAISE EXCEPTION 'Resumo ou anotação fora do limite.'; END IF;
  SELECT * INTO v_booking FROM public.service_bookings WHERE id=p_booking_id AND store_id=p_store_id FOR UPDATE;
  IF NOT FOUND OR v_booking.status NOT IN ('confirmed','completed') THEN RAISE EXCEPTION 'Só é possível registrar o serviço de um agendamento confirmado.'; END IF;
@@ -183,7 +193,7 @@ CREATE OR REPLACE FUNCTION public.booking_admin_customer_history(p_store_id uuid
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_customer public.booking_customers%ROWTYPE; v_digits text;
 BEGIN
- IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
+ IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) OR NOT (public.booking_store_module_enabled(p_store_id,'appointment') OR public.booking_store_module_enabled(p_store_id,'stay')) THEN RAISE EXCEPTION 'Acesso restrito ao administrador de um negócio com agenda.'; END IF;
  v_digits:=pg_catalog.regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');
  IF length(v_digits) NOT BETWEEN 8 AND 15 THEN RAISE EXCEPTION 'Informe um telefone válido.'; END IF;
  SELECT * INTO v_customer FROM public.booking_customers WHERE store_id=p_store_id AND phone_digits=v_digits;
