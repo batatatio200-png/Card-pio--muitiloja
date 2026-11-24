@@ -89,3 +89,14 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 
 
 - A prévia privada foi atualizada com um sétimo card, “Barraca da Hélia”, em Maitinga entre Carlinho e Dai segundo informação direta do responsável. Foto e ficha pública exata continuam pendentes; o card deixa isso explícito.
+
+
+
+## Expansão do levantamento no trecho Maitinga (24/11/2026)
+
+- A pedido do responsável, a prospecção se estende além de barracas para pousadas/hospedagens e comércios próximos ao trecho do Carlinho e da Dai. Pesquisas públicas em Google Places foram executadas com ponto de referência em Maitinga e raio aproximado de até 1,8 km; distâncias, quando citadas, são de linha reta e não distância por ruas. O recorte é uma amostra de busca, não inventário completo nem prova de operação presencial.
+- A prévia da Enseada recebeu 7 referências de hospedagem: POUSADA MAITINGA, Cádiz Pousada e Lazer, Pé na Areia Hotel Pousada, Inn 12 Acquaville, Pousada La Naila, Pousada do Francês Bertioga e Praia Maitinga - Hospedagem. Fichas públicas localizam as primeiras quatro em Maitinga; La Naila e Pousada do Francês aparecem em Jardim Rio da Praia; o último resultado usa “Vila Agao” no endereço retornado. Não presumir que todas ficam imediatamente ao lado da barraca.
+- Também foram incluídos 5 estabelecimentos de outros tipos na amostra: Bella Casa Pães e Doces, Farma Saúde, Supermercado Krill, Dom Miguel Espaço Gourmet e Sorveteria Napoleta Bertioga. Regiões/endereço ficam visíveis no card, com link para conferir a ficha individual no mapa.
+- O conjunto anterior de barracas foi mantido; cartões são marcados como prospectos, não parceiros. O filtro de QR continua ocultando outras barracas para QR de barraca e hospedagens para QR de hospedagem.
+- Os endereços de imagens do Google Places podem expirar e o acesso público não equivale a autorização de republicação. Cada card credita a imagem pública; antes de exposição duradoura, pedir imagem oficial/autorizada. Nada foi contatado.
+- Busca nominal por “Barraca da Thaia/Thais” no Maitinga não encontrou correspondência inequívoca (resultados irrelevantes ou de outras cidades). Não criar card separado até confirmar nome/endereço com o responsável.
