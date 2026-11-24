@@ -54,7 +54,10 @@ assert all(x in experiences for x in ['Índia das Ostras','Barraca do Carvalho',
 assert 'Google Maps' in experiences and 'consultados em fontes públicas em 24/11/2026' in experiences
 assert 'não significa parceria contratada' in experiences
 assert all(x in experiences for x in ['Barraca da Dai','Barraca do Carlinho','Point da Família','Sol e Mar Barraca de Praia','Barraca do Denis'])
-assert 'Barraca da Hélia' not in experiences, 'unmatched public identity/photo stays out of showcase'
+assert 'Barraca da Hélia' in experiences and 'Foto a confirmar' in experiences
+assert 'Maitinga · entre Carlinho e Dai · Bertioga' in experiences and 'Sem imagem pública identificada' in experiences
+assert experiences.index("name:'Barraca do Carlinho'") < experiences.index("name:'Barraca da Hélia'") < experiences.index("name:'Barraca da Dai'")
+assert 'photoPending:true' in experiences and 'item.photoPending?' in experiences and 'foto pendente.' in experiences
 assert 'Barraca do Careca' in experiences
 assert 'Sou responsável — quero anunciar' in experiences and 'openJoin(item,cta)' in experiences
 assert 'role="dialog" aria-modal="true"' in experiences and 'Cadastro, planos/preços, pagamento e confirmação ainda não estão conectados' in experiences
@@ -65,5 +68,6 @@ assert "safeType==='barraca'&&item.category==='barraca'" in experiences and 'obj
 assert 'class="beach-guide"' in html and html.index('class="beach-guide"') < html.index('id="novidades"'), 'beach rules should be prominent before news'
 assert all(s in html for s in ['o que pode e o que é melhor evitar','Camping e churrasco','Tendas e barracas','Animais e caixas de som','Veja o alerta da Prefeitura'])
 print('Eu Tô Na Praia contract checks passed (static source checks only).')
+
 
 
