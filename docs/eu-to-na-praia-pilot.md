@@ -119,3 +119,11 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - A ação do visitante simula seleção e repete que não é reserva, ingresso nem confirmação. Não há backend, capacidade, pagamento, envio de dados nem persistência. Nenhum prazo, tarifa ou horário real da Escuna Gênesis é afirmado.
 - Informações sobre saída pelo Canal de Bertioga e atrações a bordo aparecem no site público consultado, mas devem ser confirmadas pelo responsável antes de uso promocional. Imagem tem crédito Google Maps e permissão para uso permanente não foi confirmada.
 - Botão do card abre a demonstração. A vitrine continua privada e não foi publicada em produção; nada foi enviado à empresa.
+
+
+## Categoria Adegas e tabacarias (24/11/2026)
+
+- Incluída na vitrine privada a categoria própria “Adegas e tabacarias”, com fichas de fontes públicas do Google Maps: Adega & Tabacaria Siqueira (Centro), Smoke Culture headshop (Centervalle), Salsa Tabacaria Headshop (Jardim Albatroz), Tabacaria Bert's narguilé (Jardim Vicente de Carvalho), Adega Diretoria Drinks, Adega Litoral e Adega Império Drink’s (Maitinga), e ADEGA CAMALEÃO (Centro).
+- Cada card apresenta bairro/região conforme o endereço público e a imagem com crédito apontado pelo Google Maps, além de link para a ficha do mapa. Prospectos distribuídos em Bertioga, não necessariamente próximos entre si nem todos na orla.
+- Listagem é uma amostra e snapshots públicos não confirmam funcionamento presencial, identidade atual, parceria, disponibilidade ou autorização para republicar imagens. Sem contato com os negócios. Revisar e substituir por imagens autorizadas antes de divulgação pública.
+- Pesquisa via Places retornou mais candidatos e resultados paginados; cobertura parcial, aberta para correções e expansão.

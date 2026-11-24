@@ -63,11 +63,14 @@ assert all(x in experiences for x in ['POUSADA MAITINGA','Cádiz Pousada e Lazer
 assert all(x in experiences for x in ['Bella Casa Pães e Doces','Farma Saúde','Supermercado Krill','Dom Miguel Espaço Gourmet','Sorveteria Napoleta Bertioga'])
 assert '\"category\":\"hospedagem\"' in experiences and "safeType==='hospedagem'||safeType==='camping'" in experiences
 assert 'Conferir no mapa ↗' in experiences and 'mapsUrl' in experiences
-assert all(v in experiences for v in ['Barracas','Hospedagem','Restaurantes','Passeios e experiências','Outros comércios e serviços'])
-assert "categoryOrder=['barraca','hospedagem','restaurante','passeio','comercio']" in experiences
+assert all(v in experiences for v in ['Barracas','Hospedagem','Restaurantes','Passeios e experiências','Adegas e tabacarias','Outros comércios e serviços'])
+assert "categoryOrder=['barraca','hospedagem','restaurante','passeio','adega_tabacaria','comercio']" in experiences
 assert "categoryLabels[category]+' ('+items.length+')'" in experiences
 assert 'business-category-group' in experiences and 'business-category-title' in experiences
 assert 'Passeio de Escuna em Bertioga — barco do pirata' in experiences and "category:'passeio'" in experiences
+assert all(n in experiences for n in ['Adega & Tabacaria Siqueira','Smoke Culture headshop','Salsa Tabacaria Headshop',"Tabacaria Bert's narguilé",'Adega Diretoria Drinks','Adega Litoral','Adega Império Drink’s','ADEGA CAMALEÃO'])
+assert '"category":"adega_tabacaria"' in experiences and "Adegas e tabacarias" in experiences
+assert all(x in experiences for x in ['Centro · Bertioga','Centervalle · Bertioga','Jardim Albatroz · Bertioga','Jardim Vicente de Carvalho · Bertioga','Maitinga · Bertioga'])
 assert 'Ver como funcionaria' in experiences and 'demoUrl' in experiences
 assert 'categoryFilters' in experiences and "group.hidden=value!=='todas'" in experiences
 assert "area:'Itaguaré · Bertioga',category:'restaurante'" in experiences and "area:'Barra do Una · São Sebastião',category:'restaurante'" in experiences
