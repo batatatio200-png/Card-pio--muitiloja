@@ -1,5 +1,5 @@
 from pathlib import Path
-sql=Path('scratch/unified-booking-public-appointments.draft.sql').read_text().lower()
+sql=(Path('supabase/drafts/085_unified_booking_public_appointments.draft.sql') if Path('supabase/drafts/085_unified_booking_public_appointments.draft.sql').exists() else Path('scratch/unified-booking-public-appointments.draft.sql')).read_text().lower()
 checks={
  'public catalog only exposes approved, explicitly listed stores':"approval_status='approved'" in sql and 'public_listing_enabled' in sql,
  'availability is appointment-only and date-windowed':"booking_kind='appointment'" in sql and 'v_settings.days_ahead' in sql,
