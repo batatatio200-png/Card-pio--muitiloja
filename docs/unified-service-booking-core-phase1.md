@@ -38,8 +38,16 @@ O salão atual tem catálogo e grade de horários, mas a solicitação é redire
 - Confirmado por leitura que as tabelas têm RLS, sem SELECT/INSERT direto de `anon`/`authenticated`; RPCs administrativas negadas a `anon` e disponíveis a `authenticated`, com verificação de `is_store_admin` dentro de cada função.
 - Testes SQL transacionais e contratos estáticos não substituem a validação visual/autenticada em navegador, o teste físico no celular ou a revisão de concorrência com duas sessões simultâneas.
 
+## Atualização da fase 2 — painel comum de atendimentos (somente PR/TEST)
+- `booking-admin.html` adiciona uma interface reutilizável para `salon` e `catalog_appointments`; o ADM da loja ganha link no menu de Atuação. A página verifica sessão, associação à loja, papel `owner/admin`, ramo e novamente a autorização no servidor.
+- A interface configura regras da agenda, serviços/preço/sinal, profissionais e recursos, vínculos serviço-recurso e faixas de expediente; lista solicitações; exige conferência humana antes de confirmar sinal; permite cancelamento/ausência, conclusão com resumo/notas privadas e consulta de histórico pelo telefone dentro da loja.
+- A página acessa dados de agendamentos/histórico exclusivamente por RPCs administrativos protegidas, sem SELECT direto das tabelas privadas. As notas são operacionais e não um prontuário médico.
+- Draft 088 adiciona a leitura de configuração autorizada e impede confirmar solicitação pública após expirar; protege também contra marcar ausência antes do horário e concluir atendimento futuro ou duplicar conclusão.
+- Nenhuma configuração real ou produção foi alterada. Este draft permanece restrito ao projeto TEST e a prévia privada.
+
 ## Limites da fatia ainda em andamento
-- Os RPCs públicos e administrativos cobrem pedido de horário `appointment`; o modo `stay` já tem estrutura compartilhada no esquema, mas ainda falta busca/criação pública de reserva por período e recursos do tipo quarto/unidade.
-- Ainda falta interface de administração integrada, lembrete, pagamento online, migração dos registros antigos de salão/hospedagem e integração com o diretório regional.
+- O núcleo público cobre pedidos `appointment`; `stay` ainda não possui busca/criação pública de reserva por período nem UI de hospedagem/camping. A estrutura atual não é uma implementação pronta para pousada/camping.
+- A taxa atual limita por telefone a até 3 solicitações em 10 minutos; ainda não há limitação independente por IP, CAPTCHA ou mitigação completa contra abuso por números falsos. Não considerar a limitação atual defesa anti-spam suficiente.
+- Ainda faltam teste concorrente com duas sessões simultâneas, teste visual autenticado do novo painel em prévia privada, revisão independente de segurança/privacidade, lembretes, integração de pagamento online, migração dos registros antigos e diretório regional.
 - A configuração de TEST em qualquer página de demonstração é temporária; deve ser removida antes de qualquer merge.
-- Não é fluxo comercial pronto para cliente até fechar as lacunas acima e testar a interface.
+- Não é fluxo comercial pronto para cliente até fechar as lacunas acima e testar em ambiente autorizado.
