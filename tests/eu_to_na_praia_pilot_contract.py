@@ -49,6 +49,16 @@ assert 'selectedBeachSource' in experiences and 'confirm' in experiences.lower()
 assert all(x in experiences for x in ['c.dataset.beachMatch===currentBeach','data-beach-match="barra-do-una"','data-beach-match="riviera"'])
 assert 'href="#praias">Escolher praia' in experiences
 assert 'Veja o que tem para curtir nas praias' in experiences
+assert 'id="localBusinesses"' in experiences and 'id="businessGrid"' in experiences
+assert all(x in experiences for x in ['Índia das Ostras','Barraca do Carvalho','Giselle Restaurante e Bar','Barraca do Careca','Barraca Débora','Petisco da Mary'])
+assert 'Google Maps' in experiences and 'consultados em fontes públicas em 24/11/2026' in experiences
+assert 'não significa parceria confirmada' in experiences
+assert 'Sou responsável — quero anunciar' in experiences and 'openJoin(item,cta)' in experiences
+assert 'role="dialog" aria-modal="true"' in experiences and 'Cadastro, planos/preços, pagamento e confirmação ainda não estão conectados' in experiences
+assert 'nenhum dado será enviado ou salvo' in experiences
+assert 'businessGrid.append(card)' in experiences and 'item.photo' in experiences and 'item.creditUrl' in experiences
+assert 'showcase.scrollIntoView' in experiences and 'renderBusinesses(currentBeach)' in experiences
 assert 'class="beach-guide"' in html and html.index('class="beach-guide"') < html.index('id="novidades"'), 'beach rules should be prominent before news'
 assert all(s in html for s in ['o que pode e o que é melhor evitar','Camping e churrasco','Tendas e barracas','Animais e caixas de som','Veja o alerta da Prefeitura'])
 print('Eu Tô Na Praia contract checks passed (static source checks only).')
+

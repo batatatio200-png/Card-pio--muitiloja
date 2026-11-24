@@ -66,3 +66,13 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - Riviera de São Lourenço substituiu Prainha Branca na seleção. A Prefeitura de Bertioga descreve infraestrutura/comércio na área e mantém página específica para Praia de São Lourenço.
 - Para Riviera, o resumo de regras aponta o aviso municipal geral de Bertioga, datado de 06/11/2023, sem afirmar que sejam regras especiais da Riviera; avisa para confirmar condições e serviços atuais.
 - Link oficial da praia: https://www.bertioga.sp.gov.br/turismo/pontos-turisticos/praias/praia-de-sao-lourenco.
+
+
+
+## Apresentação de prospectos e adesão (prévia, 24/11/2026)
+
+- Depois de selecionar praia e ler os combinados, mostrar um showcase visual por praia com alguns candidatos de fonte pública: imagem, nome, tipo e região, sem tratar como parceiro confirmado. Cada card tem CTA “Sou responsável — quero anunciar”.
+- O CTA abre um modal demonstrativo que explica confirmação do perfil, escolha de plano/módulos e ativação após aprovação. Não coleta nem envia dados, e informa que cadastro, preço/plano, pagamento e confirmação ainda não estão conectados.
+- O texto explica a proposta de divulgação cruzada entre negócios que aderirem, sem promessa de alcance.
+- Fotos são uma demonstração obtida via Google Places, com crédito no card. URLs de foto da API são temporárias/cacheáveis por um dia; não usar esses endereços como ativos permanentes de produção. Antes de qualquer publicação real, substituir por imagens enviadas/consentidas pelo comércio ou por integração permitida e estável, verificar identidade do responsável e confirmação/adesão.
+- O conteúdo é estático e a lista é parcial, não exaustiva. Nada foi contatado, contratado, cobrado ou publicado como parceiro. PR/deploy preview privado; fluxo comercial real pendente de decisão de planos/preços, termos, captura de interesse, integração e pagamentos.
