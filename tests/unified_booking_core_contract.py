@@ -1,6 +1,6 @@
 from pathlib import Path
-sql=Path('scratch/unified-booking-core.draft.sql').read_text().lower()
-doc=Path('scratch/unified-booking-core-phase1.md').read_text().lower()
+sql=(Path('supabase/drafts/083_unified_service_booking_core.draft.sql') if Path('supabase/drafts/083_unified_service_booking_core.draft.sql').exists() else Path('scratch/unified-booking-core.draft.sql')).read_text().lower()
+doc=(Path('docs/unified-service-booking-core-phase1.md') if Path('docs/unified-service-booking-core-phase1.md').exists() else Path('scratch/unified-booking-core-phase1.md')).read_text().lower()
 required={
  'services are tenant scoped':'booking_services' in sql and 'store_id uuid not null references public.stores' in sql,
  'supports appointments and stays':"'appointment','stay'" in sql,
