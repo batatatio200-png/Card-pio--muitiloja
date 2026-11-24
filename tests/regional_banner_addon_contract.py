@@ -25,9 +25,11 @@ class RegionalBannerAddonContract(unittest.TestCase):
   self.assertIn('owner_save_regional_package_with_banner_addon',html)
   self.assertIn('owner_create_regional_grant_from_package_with_banner_addon',html)
   self.assertIn('owner_assign_regional_package_with_banner_addon',html)
+  self.assertIn('grantBannerAddonPaid',html)
+  self.assertIn('recebi e conferi o pagamento',html)
   self.assertIn('store_banner_addon_price_snapshot',html)
   self.assertIn('não da taxa única de adesão',html)
-  self.assertIn('A licença só é liberada após confirmação manual do pagamento.',html)
+  self.assertIn('Confirmo que recebi e conferi o pagamento deste adicional',html)
 
  def test_banner_image_expands_to_intrinsic_image_not_crop(self):
   js=(ROOT/'offer-carousel.js').read_text()
