@@ -14,11 +14,25 @@ VALUES
  ('e5110000-0000-4000-8000-000000000102','e5110000-0000-4000-8000-000000000003','sublicense-root-b@example.invalid',ARRAY['catalog_store','catalog_sublicense'],2,0,'active','e5110000-0000-4000-8000-000000000003');
 INSERT INTO public.regional_master_regions(grant_id,boundary_type,center_latitude,center_longitude,radius_meters,polygon_lat_lon,updated_by)
 VALUES
- ('e5110000-0000-4000-8000-000000000101','circle',0,0,10000,NULL,'e5110000-0000-4000-8000-000000000001'),
+ ('e5110000-0000-4000-8000-000000000101','polygon',NULL,NULL,NULL,'[[-1,-1],[-1,1],[1,1],[1,-1]]'::jsonb,'e5110000-0000-4000-8000-000000000001'),
  ('e5110000-0000-4000-8000-000000000102','circle',0,0,10000,NULL,'e5110000-0000-4000-8000-000000000003');
 INSERT INTO public.regional_master_grants(id,regional_user_id,regional_email,capabilities,store_license_quota,stores_consumed,status,created_by,parent_grant_id,note)
 VALUES ('e5110000-0000-4000-8000-000000000202','e5110000-0000-4000-8000-000000000004','sublicense-child-b@example.invalid',ARRAY['catalog_store'],1,0,'pending_payment','e5110000-0000-4000-8000-000000000003','e5110000-0000-4000-8000-000000000102','synthetic cross-tenant child');
 
+DO $$
+BEGIN
+  -- This helper is intentionally not executable by authenticated clients;
+  -- exercise polygon geometry as migration owner before testing RPC sessions.
+  -- Inherited polygon geofence: inside and boundary-edge points are accepted;
+  -- outside points and malformed polygons are rejected at runtime.
+  IF NOT public.regional_point_inside_boundary(0,0,'polygon',NULL,NULL,NULL,'[[-1,-1],[-1,1],[1,1],[1,-1]]'::jsonb)
+     OR NOT public.regional_point_inside_boundary(0,0.5,'polygon',NULL,NULL,NULL,'[[-1,-1],[-1,1],[1,1],[1,-1]]'::jsonb)
+     OR public.regional_point_inside_boundary(1.5,0,'polygon',NULL,NULL,NULL,'[[-1,-1],[-1,1],[1,1],[1,-1]]'::jsonb)
+     OR public.regional_point_inside_boundary(0,0,'polygon',NULL,NULL,NULL,'[[0,0],[1,1]]'::jsonb) THEN
+    RAISE EXCEPTION 'polygon inside/edge/outside/invalid geofence runtime mismatch';
+  END IF;
+END;
+$$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','e5110000-0000-4000-8000-000000000001',true);
 DO $$
@@ -83,14 +97,13 @@ BEGIN
   v_fail:=false;
   BEGIN PERFORM public.client_set_partner_store_grant_status('e5110000-0000-4000-8000-000000000202','suspended'); EXCEPTION WHEN OTHERS THEN v_fail:=true; END;
   IF NOT v_fail THEN RAISE EXCEPTION 'cross-tenant child status change was not rejected'; END IF;
-  -- Inherited geography accepts the center and rejects a point outside the root circle.
   v_created:=public.regional_master_create_store(v_child,'Synthetic Child Store','sublicense-child-store-test',NULL,0,0);
   v_store:=(v_created->>'store_id')::uuid;
   IF v_store IS NULL OR v_created->>'license_status'<>'pending_store_approval' THEN RAISE EXCEPTION 'child store/license creation failed'; END IF;
   IF public.regional_has_capability(v_child,'catalog_store',v_store) THEN RAISE EXCEPTION 'pending store unexpectedly has active regional capability'; END IF;
   v_fail:=false;
-  BEGIN PERFORM public.regional_master_create_store(v_child,'Synthetic Outside Store','sublicense-outside-test',NULL,1,1); EXCEPTION WHEN OTHERS THEN v_fail:=true; END;
-  IF NOT v_fail THEN RAISE EXCEPTION 'child store outside inherited region was not rejected'; END IF;
+  BEGIN PERFORM public.regional_master_create_store(v_child,'Synthetic Outside Store','sublicense-outside-test',NULL,1.5,0); EXCEPTION WHEN OTHERS THEN v_fail:=true; END;
+  IF NOT v_fail THEN RAISE EXCEPTION 'child store outside inherited polygon was not rejected'; END IF;
 END;
 $$;
 RESET ROLE;
