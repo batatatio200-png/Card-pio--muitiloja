@@ -94,4 +94,5 @@ END; $$;
 REVOKE ALL ON FUNCTION public.booking_public_list_stays(text,uuid,date,date,integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.booking_public_request_stay(text,uuid,uuid,date,date,integer,text,text,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.booking_public_list_stays(text,uuid,date,date,integer) TO anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.booking_public_request_stay(text,uuid,uuid,date,date,integer,text,text,text,text) TO anon,authenticated;
+-- Booking writes are fail-closed for browser roles until the trusted server gateway is deployed.
+GRANT EXECUTE ON FUNCTION public.booking_public_request_stay(text,uuid,uuid,date,date,integer,text,text,text,text) TO service_role;

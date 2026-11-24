@@ -12,8 +12,8 @@ checks={
  'price is snapshotted by night and total':'total_price_cents_snapshot bigint' in sql and 'v_service.price_cents::bigint*v_nights' in sql,
  'store admin list exposes dates/guest/totals':all(x in (Path('supabase/drafts/084_unified_booking_admin_rpcs.draft.sql') if Path('supabase/drafts/084_unified_booking_admin_rpcs.draft.sql').exists() else Path('scratch/unified-booking-admin-rpcs.draft.sql')).read_text().lower() for x in ["'guest_count',b.guest_count","'stay_nights',b.stay_nights","'total_price_cents',b.total_price_cents_snapshot"]),
  'public page has date range, guests, unit selection and customer form':all(f'id="{x}"' in ui for x in ['checkIn','checkOut','guests','units','name','phone']),
- 'public page sends stay request through shared base':"booking_public_list_stays" in ui and "booking_public_request_stay" in ui,
- 'confirmation copy does not falsely confirm':'não confirma reserva' in ui and 'aguardando confirmação da hospedagem' in ui,
+ 'public write request is sent through Netlify gateway':"booking_public_list_stays" in ui and "/.netlify/functions/booking-stay-request" in ui and "db.rpc('booking_public_request_stay'" not in ui,
+ 'confirmation copy does not falsely confirm':'não confirma reserva' in ui and 'Aguarde a confirmação da hospedagem' in ui,
 }
 for name,ok in checks.items():print(('PASS' if ok else 'FAIL'),name)
 if not all(checks.values()):raise SystemExit(1)

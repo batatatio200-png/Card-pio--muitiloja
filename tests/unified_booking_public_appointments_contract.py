@@ -13,7 +13,7 @@ checks={
  'deposit request is not confirmed before payment':'then \'awaiting_deposit\'' in sql and "then 'pending'" in sql,
  'rate limits repeated requests by customer':'count(*) from public.service_bookings b where b.store_id=v_store.id and b.customer_id=v_customer_id' in sql,
  'audit records requests':'booking_audit_events(store_id,booking_id,event_type,to_status,details)' in sql,
- 'public endpoints only executable by anon and authenticated':'grant execute on function public.booking_public_request_appointment' in sql and 'to anon,authenticated' in sql,
+ 'public write RPC only executable by service_role': 'grant execute on function public.booking_public_request_appointment' in sql and 'to service_role' in sql and 'to anon,authenticated' not in sql.split('grant execute on function public.booking_public_request_appointment',1)[1],
 }
 for name,ok in checks.items(): print(('PASS' if ok else 'FAIL'),name)
 if not all(checks.values()): raise SystemExit(1)

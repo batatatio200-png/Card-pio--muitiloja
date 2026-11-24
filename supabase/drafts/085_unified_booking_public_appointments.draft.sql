@@ -111,4 +111,5 @@ REVOKE ALL ON FUNCTION public.booking_public_list_slots(text,uuid,date,uuid) FRO
 REVOKE ALL ON FUNCTION public.booking_public_request_appointment(text,uuid,uuid,date,time,text,text,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.booking_public_get_catalog(text) TO anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.booking_public_list_slots(text,uuid,date,uuid) TO anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.booking_public_request_appointment(text,uuid,uuid,date,time,text,text,text,text) TO anon,authenticated;
+-- Booking writes are fail-closed for browser roles until the trusted server gateway is deployed.
+GRANT EXECUTE ON FUNCTION public.booking_public_request_appointment(text,uuid,uuid,date,time,text,text,text,text) TO service_role;
