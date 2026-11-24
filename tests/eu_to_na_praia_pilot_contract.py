@@ -103,11 +103,17 @@ for icon in manifest['icons']:
 brace=Parse();demo=(root/'eu-to-na-praia-pulseirinha-demo.html').read_text();brace.feed(demo)
 assert len(brace.ids)==len(set(brace.ids)), 'duplicate demo HTML IDs'
 assert 'máximo 2' in demo and 'Perfil de exemplo 1' in demo and 'Perfil de exemplo 2' in demo
-assert 'não gera QR válido, não salva nem envia informações' in demo
-assert 'Atualizar prévia de quem escaneia' in demo and 'Nada foi salvo, enviado ou rastreado.' in demo
-assert 'showAlias1' in demo and 'showPoint1' in demo and 'showAlias2' in demo and 'showPoint2' in demo
+assert 'não há login, qr válido, armazenamento ou envio' in demo.lower()
+assert 'Simular leitura deste QR' in demo and 'Você encontrou esta criança?' in demo
+assert 'Procure o salva-vidas mais próximo.' in demo and 'Ligar para o responsável' in demo
+assert 'Telefone do responsável (fictício)' in demo and 'Ponto informado pela família:' in demo
+assert 'shareGuardian' in demo and 'showChild1' in demo and 'showPoint1' in demo
+assert 'não aparece como texto' in demo and 'serviço de intermediação de chamadas' in demo
+assert "call.addEventListener('click'" in demo and 'nenhuma ligação foi iniciada' in demo
+assert 'tel:' not in demo.lower(), 'demonstration must not trigger a real call'
 assert not re.search(r'\b(fetch|XMLHttpRequest|sendBeacon)\s*\(',demo), 'demo must not upload profile data'
 assert not any(x in demo.lower() for x in ['localstorage','sessionstorage','watchposition','geolocation','serviceworker.register'])
+assert 'guardianPhone' in demo and 'textContent=guardianPhone' not in demo and "phone.value" not in demo, 'guardian phone must not render in public preview'
 print('Eu Tô Na Praia contract checks passed (static source checks only).')
 prototype=(root/'eu-to-na-praia-escuna-demo.html').read_text()
 assert 'Passeio de Escuna em Bertioga' in prototype and 'Escuna Gênesis' in prototype

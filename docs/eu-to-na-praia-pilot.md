@@ -135,3 +135,10 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - Nova página `eu-to-na-praia-pulseirinha-demo.html` é somente demonstração local da seleção de dois perfis/apelidos fictícios e ponto de referência fictício. Não há login, QR funcional, gravação, transmissão ou rastreamento. A página avisa para não inserir dados reais.
 - Testes estáticos verificam os links de entrada, limite de dois perfis, permissões de exibição, ausência de envio/armazenamento no protótipo e integridade do manifest/ícones. Esses testes não substituem teste físico de instalação, leitura do QR ou auditoria de backend.
 - Login, conta por responsável, compartilhamento seguro de até dois perfis infantis, criação/revogação de QRs e página pública restrita a dados autorizados continuam pendentes. Não usar a demonstração como ferramenta real de proteção/emergência.
+
+## Página de leitura da pulseirinha — teste de fluxo (24/11/2026)
+
+- Protótipo atualizado para mostrar fluxo com dois perfis fictícios: responsável preenche nome/telefone de exemplo, identifica a criança e informa manualmente a barraca/ponto. Pode escolher se o primeiro nome do responsável, nome/identificação da criança e ponto aparecem na página de leitura simulada.
+- Ao simular a leitura, a página exibe a marca Eu Tô Na Praia, “Você encontrou esta criança?”, orientação para procurar o salva-vidas e pedir ajuda a funcionário de barraca, ponto autorizado e botão “Ligar para o responsável”. Telefone não é exibido no mock; o botão é deliberadamente inerte, não chama ninguém. Não há QR real, login, salvamento ou envio.
+- A chamada direta via link de discador pode ocultar o telefone visualmente, mas o aparelho recebe o número; ocultá-lo também do dispositivo exige serviço de intermediação de chamadas. Avaliar privacidade, custos e regras antes da arquitetura final.
+- Em produção: autenticação do responsável, proteção dos dados, consentimentos granulares, QR aleatório revogável por perfil, página pública mínima, botão de chamada validado, fluxo de emergência e testes de abuso/segurança ainda são pendentes. Não usar dados reais nem apresentar a demonstração como sistema de proteção ativo.
