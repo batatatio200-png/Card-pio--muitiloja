@@ -42,14 +42,16 @@ def test_existing_grants_remain_nullable_and_snapshots_are_explicit():
     assert "p_store_license_quota<v_used" in SQL
 
 
-def test_panel_offers_only_server_protected_modules_and_keeps_sublicensing_locked():
+def test_panel_offers_only_server_protected_modules_and_explicit_sublicensing_control():
     assert "owner_create_regional_grant_from_package" in HTML
     assert "owner_assign_regional_package" in HTML
     assert "owner_save_regional_package" in HTML
     assert "owner_set_regional_package_active" in HTML
     for capability in ("packageStoreBanner", "packagePartnerDirectory", "packagePartnerAds"):
         assert capability in HTML
-    assert "distribuir/sublicenciar licenças de catálogo" in HTML.lower()
+    assert 'id="packageSublicense"' in HTML
+    assert "catalog_sublicense" in HTML
+    assert "distribuir licenças de catálogo aos parceiros" in HTML.lower()
     assert "owner_activate_regional_grant" in HTML
     assert "Ainda falta conferir o pagamento e ativar manualmente" in HTML
     assert "package_template_id" in HTML
