@@ -45,16 +45,24 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 ## Destaques de praias regionais (revisado em 24/11/2026)
 
 - Carrossel acrescenta Itaguaré com referência municipal à praia preservada e sem comércio, recomendando conferir acesso/regras do parque.
-- Prainha Branca está identificada como Guarujá/região de divisa; fonte da Prefeitura de Guarujá descreve acesso parcial por trilha e marítimo. Não tratar como praia de Bertioga nem presumir condições atuais.
-- A fala “Praia do Uno” foi interpretada provisoriamente como Barra do Una: fonte de turismo de São Sebastião mostra que é outro município. O card indica o município e não sugere proximidade/rota validada. Confirmar o nome com o usuário antes de consolidar conteúdo editorial final.
-- Eventos/passeios de escuna antigos não foram publicados como disponíveis agora. Destinos vizinhos estão no carrossel como opções regionais, não como recomendações automáticas de proximidade.
+- A seleção atual destaca Riviera de São Lourenço (Bertioga) no lugar da antiga opção regional Prainha Branca. A Prefeitura de Bertioga destaca infraestrutura/comércio na Riviera e descreve Praia de São Lourenço; não prometer disponibilidade de serviços.
+- A fala “Praia do Uno” foi interpretada provisoriamente como Barra do Una: fonte de turismo de São Sebastião mostra que é outro município. O card indica o município e não sugere proximidade/rota validada; o usuário confirmou que era Barra do Una.
+- Eventos/passeios de escuna antigos não foram publicados como disponíveis agora. Barra do Una aparece como destino de São Sebastião, separado das praias de Bertioga; não há recomendação automática de proximidade.
 
 
 ## Fluxo por praia e regras antes das atrações (prévia)
 
 - Tela de experiências passa a começar pela escolha da praia; experiência/carrossel fica oculto até selecionar uma praia, ler o resumo e tocar “Entendi — ver o que tem por aqui”.
-- Para cada praia selecionável, mostrar nome e município e orientação ligada à municipalidade correspondente: praias de Bertioga usam aviso municipal como resumo com aviso de antiguidade; Prainha Branca aponta a Prefeitura de Guarujá e acesso parcial por trilha/mar; Barra do Una aponta Turismo de São Sebastião e diz explicitamente que não se deve aplicar automaticamente regra de Bertioga.
+- Para cada praia selecionável, mostrar nome e município e orientação ligada à municipalidade correspondente: praias de Bertioga usam aviso municipal como resumo com aviso de antiguidade; Riviera de São Lourenço aponta as fontes municipais de Bertioga; Barra do Una aponta Turismo de São Sebastião e diz explicitamente que não se deve aplicar automaticamente regra de Bertioga.
 - Links abrem fonte oficial/municipal antes da descoberta de conteúdo. O botão de continuar é um passo de navegação, não declaração legal de que o visitante leu ou aceitou termos.
 - QR pode levar `praia=<chave>` para abrir regras daquela praia; o mapa/descoberta completa e o conteúdo de parceiro permanecem sem integração/cadastro nesta etapa.
 - Não há fiscalização de aceitação, GPS, comparação de proximidade ou parceiros atuais.
 - Após continuar, o carrossel mostra apenas o card da praia selecionada; praias sem conteúdo confirmado exibem aviso de preparação. Categorias e outras praias ficam ocultas para não misturar destinos. O resumo de Bertioga indica que a fonte é de 2023.
+
+
+## Ajuste de chamada e Riviera (24/11/2026)
+
+- A chamada agora convida a ver o que há para curtir nas praias, sem perguntar qual a pessoa já conhece. A pessoa seleciona uma opção, confere primeiro os combinados e segue para o conteúdo daquela praia.
+- Riviera de São Lourenço substituiu Prainha Branca na seleção. A Prefeitura de Bertioga descreve infraestrutura/comércio na área e mantém página específica para Praia de São Lourenço.
+- Para Riviera, o resumo de regras aponta o aviso municipal geral de Bertioga, datado de 06/11/2023, sem afirmar que sejam regras especiais da Riviera; avisa para confirmar condições e serviços atuais.
+- Link oficial da praia: https://www.bertioga.sp.gov.br/turismo/pontos-turisticos/praias/praia-de-sao-lourenco.
