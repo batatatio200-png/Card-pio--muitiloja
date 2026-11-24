@@ -30,3 +30,13 @@ Marca, cidade, chamada e texto ficam em `eu-to-na-praia-config.js`. Para rebatiz
 ## Limites desta etapa
 
 Sem integração com o Painel Regional, gestão de parceiros, notícias automáticas, cadastro editorial, fotos licenciadas, reservas, compra, raspadinha ou publicação em produção. Essas fases exigem implementação e validação próprias. A página é apenas um protótipo para revisão do conceito.
+
+
+## Próxima tela: experiências e origem do QR (prévia privada)
+
+- Mantém-se a página inicial e o bloco dos combinados; o CTA principal abre `eu-to-na-praia-experiencias.html`, tela separada com carrossel horizontal de experiências/dicas de fontes públicas verificadas.
+- A tela lê `tipo` (direto, barraca, hospedagem ou camping) e `origem_nome` somente para ajustar texto e ocultar a categoria repetida: vindo de hospedagem/camping não mostra hospedagens/campings; vindo de barraca não mostra a categoria de barracas. O QR direto apresenta todas as categorias gerais. Isso é lógica de interface nesta prévia, ainda sem catálogo/listagem de parceiros.
+- O conteúdo editorial inicial usa Portal de Turismo da Prefeitura, páginas oficiais de praias e trilhas. Passeios de escuna são apresentados como ideia citada no portal, sem afirmar disponibilidade; o visitante precisa confirmar agenda com o operador.
+- As categorias de hospedagem/camping e serviços de barracas aparecem como avisos de que ainda não há estabelecimentos verificados cadastrados; não inventar nomes, vagas, preços, agendamento ou parceria.
+- Se um QR já levar `loja=<slug-publicado>`, a prévia mostra um botão interno para `web.html?loja=<slug>`; o cardápio público existente resolve nome e logo da loja pelo slug. Ainda não há cadastro/mapeamento do QR do guia para uma loja parceira, nem fluxo comercial/admin deste projeto. Não usar links de teste para pedidos reais.
+- Somente PR/Deploy Preview privado; não mesclado, sem publicação no site de produção.

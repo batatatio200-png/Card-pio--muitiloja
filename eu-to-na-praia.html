@@ -28,7 +28,7 @@
   </header>
   <main class="wrap" id="inicio">
     <section class="hero" aria-labelledby="heroTitle">
-      <div class="hero-copy"><span class="eyebrow">☀ Um guia para aproveitar mais</span><h1 id="heroTitle">Seu próximo dia especial começa aqui.</h1><p id="heroText">Bertioga tem muito mais para descobrir. Encontre praias, natureza, passeios, cultura, eventos e experiências para curtir no seu ritmo — com a família, com os amigos ou do seu jeito.</p><a class="btn" href="#descobrir">Explore Bertioga <span aria-hidden="true">↓</span></a></div>
+      <div class="hero-copy"><span class="eyebrow">☀ Um guia para aproveitar mais</span><h1 id="heroTitle">Seu próximo dia especial começa aqui.</h1><p id="heroText">Bertioga tem muito mais para descobrir. Encontre praias, natureza, passeios, cultura, eventos e experiências para curtir no seu ritmo — com a família, com os amigos ou do seu jeito.</p><a class="btn" id="experienceEntry" href="eu-to-na-praia-experiencias.html">Explore Bertioga <span aria-hidden="true">↓</span></a></div>
       <div class="hero-art" aria-label="Arte ilustrativa de mar, sol e areia; não representa um ponto turístico específico"><span class="sun"></span><span class="wave"></span><span class="wave two"></span><img id="heroLogo" class="hero-logo" src="assets/eu-to-na-praia-wordmark.webp" alt="Eu Tô Na Praia"></div>
     </section>
 
@@ -94,6 +94,7 @@
     document.getElementById('brandArea').textContent='Seu guia de '+(cfg.city||'Bertioga');
     document.getElementById('heroTitle').textContent=cfg.heroTitle||'Seu próximo dia especial começa aqui.';
     document.getElementById('heroText').textContent=cfg.heroText||'Bertioga tem muito mais para descobrir. Encontre praias, natureza, passeios, cultura, eventos e experiências para curtir no seu ritmo — com a família, com os amigos ou do seu jeito.';
+    const entranceParams=new URLSearchParams(location.search),experienceUrl=new URL('eu-to-na-praia-experiencias.html',location.href);['tipo','loja','mesa','origem','origem_nome'].forEach(k=>{const v=entranceParams.get(k);if(v)experienceUrl.searchParams.set(k,v)});document.getElementById('experienceEntry').href=experienceUrl.href;
     const logo=document.getElementById('brandLogo'),heroLogo=document.getElementById('heroLogo'); if(cfg.logoImage){logo.src=cfg.logoImage;heroLogo.src=cfg.logoImage} logo.alt=brand;heroLogo.alt=brand;
     const places=[
       {id:'enseada',name:'Praia da Enseada',category:'Praia',description:'Trecho extenso entre a região central e Indaiá; confira as condições locais e tenha atenção perto do canal.',lat:-23.8354181,lng:-46.1180534,map:'https://maps.google.com/?cid=1285472237041683895&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA'},

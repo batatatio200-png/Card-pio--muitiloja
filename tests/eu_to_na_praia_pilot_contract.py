@@ -27,6 +27,17 @@ assert 'OpenStreetMap' in html and 'geojson' not in html.lower()
 assert 'tio-batata' not in html.lower(), 'pilot must not route into the Tio Batata store'
 assert 'tio batata' in (root/'docs'/'eu-to-na-praia-pilot.md').read_text().lower(), 'docs must declare no store changes'
 assert all(s in html for s in ['Praia da Enseada','Praia de Itaguaré','Forte São João','São Lourenço'])
+experiences=(root/'eu-to-na-praia-experiencias.html').read_text()
+assert 'id="experienceEntry"' in html and "new URL('eu-to-na-praia-experiencias.html'" in html
+assert 'eu-to-na-praia-experiencias.html' in html
+assert 'data-kind="hospedagem"' in experiences and 'data-kind="barraca"' in experiences
+assert "safeType==='hospedagem'||safeType==='camping'" in experiences
+assert "safeType==='barraca'" in experiences
+assert "x.hidden=true" in experiences and 'experienceCarousel' in experiences
+assert 'originContext' in experiences and 'origem_nome' in experiences
+assert "new URL('web.html'" in experiences and "link.hidden=false" in experiences
+assert 'estabelecimentos parceiros ainda não estão cadastrados' in experiences
+assert 'bertioga.sp.gov.br/turismo/pontos-turisticos/trilhas' in experiences
 assert 'class="beach-guide"' in html and html.index('class="beach-guide"') < html.index('id="novidades"'), 'beach rules should be prominent before news'
 assert all(s in html for s in ['o que pode e o que é melhor evitar','Camping e churrasco','Tendas e barracas','Animais e caixas de som','Veja o alerta da Prefeitura'])
 print('Eu Tô Na Praia contract checks passed (static source checks only).')
