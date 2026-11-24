@@ -72,6 +72,9 @@ assert not re.search(r'\bINSERT\s+INTO\s+(auth\.users|public\.(regional_package_
 assert not re.search(r'\bDELETE\s+FROM\s+public\.(regional_master_grants|regional_store_licenses)\b', DDL_ONLY, re.I)
 # The store-create gate cannot trust a caller-set custom GUC. Its internal
 # single-use authorization is bound to this transaction/session and exact row.
+RUNTIME = (ROOT / 'tests/regional_sublicense_runtime_rollback.sql').read_text()
+for token in ("'polygon'",'polygon inside/edge/outside/invalid geofence runtime mismatch','outside inherited polygon'):
+    assert token in RUNTIME, token
 HARDENING = (ROOT / 'supabase/migrations/20261124140000_regional_store_create_context_hardening.sql').read_text()
 for token in ('REVOKE ALL ON SCHEMA regional_private',
               'REVOKE ALL ON TABLE regional_private.store_create_contexts',
