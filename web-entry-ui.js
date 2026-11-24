@@ -46,6 +46,7 @@
     header.replaceChildren();
     header.id = 'originHeader';
     header.className = 'origin-sticky';
+    header.dataset.storeSlug = String(storeData.slug || '');
 
     const identity = document.createElement('div');
     identity.className = 'origin-main';
