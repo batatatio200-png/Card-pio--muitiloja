@@ -138,7 +138,16 @@ BEGIN
    OR (v_booking.status='awaiting_deposit' AND p_status IN ('confirmed','cancelled'))
    OR (v_booking.status='confirmed' AND p_status IN ('cancelled','no_show'))
  ) THEN RAISE EXCEPTION 'Transição de estado inválida para este agendamento.'; END IF;
- IF p_status='confirmed' AND coalesce(v_booking.deposit_cents_snapshot,0)>0 AND p_deposit_status<>'verified' AND v_booking.deposit_status<>'verified' THEN RAISE EXCEPTION 'Confirme o sinal recebido antes de confirmar o agendamento.'; END IF;
+ IF p_status='confirmed' AND v_booking.status<>'confirmed' THEN
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_store_id::text||':'||coalesce(v_booking.resource_id::text,'shared'),0));
+  IF EXISTS(SELECT 1 FROM public.service_bookings other WHERE other.store_id=p_store_id AND other.id<>p_booking_id
+    AND other.resource_id IS NOT DISTINCT FROM v_booking.resource_id AND other.status IN ('requested','awaiting_deposit','confirmed')
+    AND (other.status='confirmed' OR other.expires_at>now())
+    AND other.starts_at<v_booking.ends_at AND other.ends_at>v_booking.starts_at) THEN
+   RAISE EXCEPTION 'Este horário já foi ocupado; não é possível confirmar.';
+  END IF;
+ END IF;
+ IF p_status='confirmed' AND coalesce(v_booking.deposit_cents_snapshot,0)>0 AND p_deposit_status<>'verified' THEN RAISE EXCEPTION 'Confirme o sinal recebido antes de confirmar o agendamento.'; END IF;
  IF p_deposit_status='verified' AND length(trim(coalesce(p_payment_reference,v_booking.payment_reference,'')))=0 THEN RAISE EXCEPTION 'Informe a referência conferida do pagamento.'; END IF;
  v_deposit:=p_deposit_status;
  UPDATE public.service_bookings SET status=p_status,deposit_status=v_deposit,payment_reference=coalesce(nullif(trim(p_payment_reference),''),payment_reference),updated_at=now()
