@@ -63,11 +63,16 @@ assert all(x in experiences for x in ['POUSADA MAITINGA','Cádiz Pousada e Lazer
 assert all(x in experiences for x in ['Bella Casa Pães e Doces','Farma Saúde','Supermercado Krill','Dom Miguel Espaço Gourmet','Sorveteria Napoleta Bertioga'])
 assert '\"category\":\"hospedagem\"' in experiences and "safeType==='hospedagem'||safeType==='camping'" in experiences
 assert 'Conferir no mapa ↗' in experiences and 'mapsUrl' in experiences
+assert all(v in experiences for v in ['Barracas','Hospedagem','Restaurantes','Outros comércios e serviços'])
+assert "categoryOrder=['barraca','hospedagem','restaurante','comercio']" in experiences
+assert "categoryLabels[category]+' ('+items.length+')'" in experiences
+assert 'business-category-group' in experiences and 'business-category-title' in experiences
+assert "Dom Miguel Espaço Gourmet" in experiences and '"category":"restaurante"' in experiences
 assert 'separados pela região' in experiences and 'Fotos têm crédito abaixo' in experiences
 assert 'Sou responsável — quero anunciar' in experiences and 'openJoin(item,cta)' in experiences
 assert 'role="dialog" aria-modal="true"' in experiences and 'Cadastro, planos/preços, pagamento e confirmação ainda não estão conectados' in experiences
 assert 'nenhum dado será enviado ou salvo' in experiences
-assert 'businessGrid.append(card)' in experiences and 'item.photo' in experiences and 'item.creditUrl' in experiences
+assert 'grid.append(card)' in experiences and 'businessGrid.append(group)' in experiences and 'item.photo' in experiences and 'item.creditUrl' in experiences
 assert '(showcase.hidden?activities:showcase).scrollIntoView' in experiences and 'renderBusinesses(currentBeach)' in experiences
 assert "safeType==='barraca'&&item.category==='barraca'" in experiences and 'object-fit:contain' in experiences
 assert 'class="beach-guide"' in html and html.index('class="beach-guide"') < html.index('id="novidades"'), 'beach rules should be prominent before news'

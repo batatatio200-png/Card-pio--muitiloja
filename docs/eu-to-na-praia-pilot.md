@@ -100,3 +100,10 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - O conjunto anterior de barracas foi mantido; cartões são marcados como prospectos, não parceiros. O filtro de QR continua ocultando outras barracas para QR de barraca e hospedagens para QR de hospedagem.
 - Os endereços de imagens do Google Places podem expirar e o acesso público não equivale a autorização de republicação. Cada card credita a imagem pública; antes de exposição duradoura, pedir imagem oficial/autorizada. Nada foi contatado.
 - Busca nominal por “Barraca da Thaia/Thais” no Maitinga não encontrou correspondência inequívoca (resultados irrelevantes ou de outras cidades). Não criar card separado até confirmar nome/endereço com o responsável.
+
+
+## Organização visual dos prospectos por categoria (24/11/2026)
+
+- A vitrine agora divide cards em seções distintas com título e quantidade: Barracas, Hospedagem, Restaurantes e Outros comércios e serviços. Categorias sem resultados não aparecem; cards mantêm sua região, fonte de foto e link para mapa.
+- O grupo “Outros comércios e serviços” reúne padaria, farmácia e mercado. O restaurante Dom Miguel entra em “Restaurantes”.
+- Os filtros de tipo de QR permanecem aplicados antes de organizar os grupos: QR de barraca não repete barracas; QR de hospedagem não repete hospedagens.
