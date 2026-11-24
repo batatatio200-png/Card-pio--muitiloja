@@ -34,6 +34,10 @@ BEGIN
  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS err=MESSAGE_TEXT; IF err NOT LIKE 'Esta unidade acabou de ficar indisponível%' THEN RAISE; END IF; END;
  out:=public.booking_admin_list_bookings('70000000-0000-0000-0000-000000000311',now(),now()+interval '30 days',null);
  IF jsonb_array_length(out)<>1 THEN RAISE EXCEPTION 'FAIL: store admin list missing stay'; END IF;
+ PERFORM public.booking_admin_save_settings('70000000-0000-0000-0000-000000000311','America/Sao_Paulo',0,30,15,true,false);
+ PERFORM public.booking_admin_save_service('70000000-0000-0000-0000-000000000311',s,'Chalé','Unidade fictícia','stay',null,20000,0,true);
+ out:=public.booking_public_request_stay('stay-core-test',s,r,d2,d2+2,2,'Cliente Sem Sinal','11988887779','nosinal@example.invalid','TESTE');
+ IF out->>'status'<>'requested' THEN RAISE EXCEPTION 'FAIL: stay without deposit must still wait for store confirmation: %',out; END IF;
  RAISE NOTICE 'PASS: date-range search, occupancy, exclusive check-out, capacity, deposit state, per-night total, overlap block and admin list';
 END $$;
 RESET ROLE;
