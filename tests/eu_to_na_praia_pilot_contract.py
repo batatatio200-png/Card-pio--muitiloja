@@ -57,7 +57,8 @@ assert 'Sou responsável — quero anunciar' in experiences and 'openJoin(item,c
 assert 'role="dialog" aria-modal="true"' in experiences and 'Cadastro, planos/preços, pagamento e confirmação ainda não estão conectados' in experiences
 assert 'nenhum dado será enviado ou salvo' in experiences
 assert 'businessGrid.append(card)' in experiences and 'item.photo' in experiences and 'item.creditUrl' in experiences
-assert 'showcase.scrollIntoView' in experiences and 'renderBusinesses(currentBeach)' in experiences
+assert '(showcase.hidden?activities:showcase).scrollIntoView' in experiences and 'renderBusinesses(currentBeach)' in experiences
+assert "safeType==='barraca'&&item.category==='barraca'" in experiences and 'object-fit:contain' in experiences
 assert 'class="beach-guide"' in html and html.index('class="beach-guide"') < html.index('id="novidades"'), 'beach rules should be prominent before news'
 assert all(s in html for s in ['o que pode e o que é melhor evitar','Camping e churrasco','Tendas e barracas','Animais e caixas de som','Veja o alerta da Prefeitura'])
 print('Eu Tô Na Praia contract checks passed (static source checks only).')
