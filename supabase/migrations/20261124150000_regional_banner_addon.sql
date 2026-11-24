@@ -151,7 +151,6 @@ BEGIN
     WHERE id=v_id;
   RETURN v_result || jsonb_build_object('capabilities',v_caps,'store_banner_addon_price_snapshot',v_price);
 END; $$;
-REVOKE ALL ON FUNCTION public.owner_create_regional_grant_from_package_with_banner_addon(text,uuid,integer,text,boolean) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.owner_create_regional_grant_from_package_with_banner_addon(text,uuid,integer,text,boolean,boolean) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.owner_create_regional_grant_from_package_with_banner_addon(text,uuid,integer,text,boolean,boolean) TO authenticated;
 
@@ -188,7 +187,6 @@ BEGIN
     WHERE id=p_grant_id;
   RETURN v_result || jsonb_build_object('capabilities',v_caps,'store_banner_addon_price_snapshot',v_price);
 END; $$;
-REVOKE ALL ON FUNCTION public.owner_assign_regional_package_with_banner_addon(uuid,uuid,integer,text,boolean) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.owner_assign_regional_package_with_banner_addon(uuid,uuid,integer,text,boolean,boolean) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.owner_assign_regional_package_with_banner_addon(uuid,uuid,integer,text,boolean,boolean) TO authenticated;
 
