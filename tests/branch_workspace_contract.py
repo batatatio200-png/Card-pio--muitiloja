@@ -10,6 +10,8 @@ for token in ("module('Cardápio e estoque'", "label:'Cadastrar produto'", "labe
 # The URL constructor must bind its local argument rather than an undefined variable.
 assert "new URLSearchParams({loja:store.slug,painel:panel})" in hub
 assert "new URLSearchParams({loja:store.slug,painel})" not in hub
+# The table payment dialog must exist when the synchronous admin script binds handlers.
+assert admin.index('<dialog id="adminCloseTableBillDialog"') < admin.index('<script>\nlet activeAdminPage=')
 assert "section.hidden=true" in hub
 assert "showAdminPage(safePanels.has(requestedPanel)?requestedPanel:defaultAdminPage)" in admin
 assert "sectionTargets[new URLSearchParams(location.search).get('secao')]" in admin
