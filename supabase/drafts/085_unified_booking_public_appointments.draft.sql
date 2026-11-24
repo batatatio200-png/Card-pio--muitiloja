@@ -6,7 +6,7 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_store public.stores%ROWTYPE; v_settings public.booking_settings%ROWTYPE;
 BEGIN
  SELECT * INTO v_store FROM public.stores WHERE slug=lower(trim(coalesce(p_slug,''))) AND approval_status='approved' LIMIT 1;
- IF NOT FOUND THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
+ IF NOT FOUND OR NOT (public.booking_store_module_enabled(v_store.id,'appointment') OR public.booking_store_module_enabled(v_store.id,'stay')) THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
  SELECT * INTO v_settings FROM public.booking_settings WHERE store_id=v_store.id AND public_listing_enabled;
  IF NOT FOUND THEN RAISE EXCEPTION 'A agenda pública ainda não está ativa.'; END IF;
  RETURN jsonb_build_object(
@@ -27,7 +27,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_store public.stores%ROWTYPE; v_settings public.booking_settings%ROWTYPE; v_service public.booking_services%ROWTYPE; v_local_now timestamp;
 BEGIN
  SELECT * INTO v_store FROM public.stores WHERE slug=lower(trim(coalesce(p_slug,''))) AND approval_status='approved' LIMIT 1;
- IF NOT FOUND THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
+ IF NOT FOUND OR NOT public.booking_store_module_enabled(v_store.id,'appointment') THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
  SELECT * INTO v_settings FROM public.booking_settings WHERE store_id=v_store.id AND public_listing_enabled;
  IF NOT FOUND THEN RAISE EXCEPTION 'A agenda pública ainda não está ativa.'; END IF;
  SELECT * INTO v_service FROM public.booking_services WHERE id=p_service_id AND store_id=v_store.id AND is_active AND booking_kind='appointment';
@@ -55,7 +55,7 @@ BEGIN
  SELECT (x.local_start at time zone v_settings.timezone),to_char(x.local_start,'HH24:MI'),x.rid,x.rname
  FROM starts x WHERE NOT EXISTS(
    SELECT 1 FROM public.service_bookings b WHERE b.store_id=v_store.id AND b.resource_id IS NOT DISTINCT FROM x.rid
-     AND b.status IN ('requested','awaiting_deposit','confirmed')
+     AND b.status IN ('requested','awaiting_deposit','confirmed') AND (b.status='confirmed' OR b.expires_at>now())
      AND b.starts_at < (x.local_start+make_interval(mins=>v_service.duration_minutes)) at time zone v_settings.timezone
      AND b.ends_at > x.local_start at time zone v_settings.timezone
  ) ORDER BY x.local_start,x.rname;
@@ -69,7 +69,7 @@ DECLARE v_store public.stores%ROWTYPE; v_settings public.booking_settings%ROWTYP
  v_digits text; v_start timestamptz; v_end timestamptz; v_customer_id uuid; v_booking_id uuid; v_status text; v_deposit_status text;
 BEGIN
  SELECT * INTO v_store FROM public.stores WHERE slug=lower(trim(coalesce(p_slug,''))) AND approval_status='approved' LIMIT 1;
- IF NOT FOUND THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
+ IF NOT FOUND OR NOT public.booking_store_module_enabled(v_store.id,'appointment') THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
  SELECT * INTO v_settings FROM public.booking_settings WHERE store_id=v_store.id AND public_listing_enabled;
  IF NOT FOUND THEN RAISE EXCEPTION 'A agenda pública ainda não está ativa.'; END IF;
  SELECT * INTO v_service FROM public.booking_services WHERE id=p_service_id AND store_id=v_store.id AND is_active AND booking_kind='appointment';
@@ -98,9 +98,9 @@ BEGIN
  v_status:=CASE WHEN coalesce(v_service.deposit_cents,0)>0 THEN 'awaiting_deposit' WHEN v_settings.require_manual_confirmation THEN 'requested' ELSE 'confirmed' END;
  v_deposit_status:=CASE WHEN coalesce(v_service.deposit_cents,0)>0 THEN 'pending' ELSE 'not_required' END;
  INSERT INTO public.service_bookings(store_id,customer_id,service_id,resource_id,booking_kind,starts_at,ends_at,status,deposit_status,
-  service_name_snapshot,price_cents_snapshot,deposit_cents_snapshot,customer_note)
+  service_name_snapshot,price_cents_snapshot,deposit_cents_snapshot,customer_note,expires_at)
  VALUES(v_store.id,v_customer_id,v_service.id,p_resource_id,'appointment',v_start,v_end,v_status,v_deposit_status,
-  v_service.name,v_service.price_cents,v_service.deposit_cents,nullif(trim(coalesce(p_customer_note,'')),'')) RETURNING id INTO v_booking_id;
+  v_service.name,v_service.price_cents,v_service.deposit_cents,nullif(trim(coalesce(p_customer_note,'')),''),now()+interval '30 minutes') RETURNING id INTO v_booking_id;
  INSERT INTO public.booking_audit_events(store_id,booking_id,event_type,to_status,details)
  VALUES(v_store.id,v_booking_id,'requested',v_status,jsonb_build_object('public_request',true,'resource_id',p_resource_id));
  RETURN jsonb_build_object('booking_id',v_booking_id,'status',v_status,'message','Pedido enviado; aguarde a confirmação do estabelecimento.');
