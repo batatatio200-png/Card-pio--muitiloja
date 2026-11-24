@@ -92,6 +92,11 @@
       if (card.description) {
         const desc = document.createElement('span'); desc.className = 'hero-subtitle'; desc.textContent = String(card.description); copy.append(desc);
       }
+      if (card.platform_banner && card.price_amount !== null && card.price_amount !== undefined && Number.isFinite(Number(card.price_amount)) && Number(card.price_amount) >= 0) {
+        const price = document.createElement('span'); price.className = 'hero-price';
+        price.textContent = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(card.price_amount));
+        price.setAttribute('aria-label', 'Preço do banner: ' + price.textContent); copy.append(price);
+      }
       surface.append(shade, copy);
       slide.append(surface);
       count.textContent = (index + 1) + ' / ' + items.length;
