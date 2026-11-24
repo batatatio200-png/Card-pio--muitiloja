@@ -33,21 +33,14 @@ O salão atual tem catálogo e grade de horários, mas a solicitação é redire
 
 ## Evidência atual (somente TEST)
 - Núcleo de 8 tabelas, APIs administrativas, leitura pública e pedido público de horário aplicados no projeto isolado TEST `ejsiymcevzdxeefptvmq`; nada foi aplicado em produção.
-- Teste transacional com dados fictícios e `ROLLBACK`: setup de serviço/profissional/expediente, catálogo e disponibilidade públicos, criação de pedido, bloqueio de intervalo sobreposto, duplicata recusada, confirmação manual, registro do que foi realizado e recuperação do histórico do cliente na mesma loja.
+- Teste transacional com dados fictícios e `ROLLBACK` para atendimento: setup de serviço/profissional/expediente, catálogo e disponibilidade públicos, criação de pedido, bloqueio de intervalo sobreposto, duplicata recusada, confirmação manual, registro do que foi realizado e recuperação do histórico do cliente na mesma loja.
+- Teste adicional transacional de hospedagem/camping: pesquisa por entrada/saída e hóspedes, comparação de capacidade, pedido com sinal pendente, cálculo de noites/total, bloqueio do intervalo e liberação da mesma unidade na data de checkout (exclusiva); todos os registros revertidos.
 - O teste também confirma que loja comum de catálogo não acessa as RPCs de agenda sem modo autorizado. Todas as fixtures (usuário, lojas, cliente e agendamentos) foram revertidas; contagens finais zeradas.
 - Confirmado por leitura que as tabelas têm RLS, sem SELECT/INSERT direto de `anon`/`authenticated`; RPCs administrativas negadas a `anon` e disponíveis a `authenticated`, com verificação de `is_store_admin` dentro de cada função.
 - Testes SQL transacionais e contratos estáticos não substituem a validação visual/autenticada em navegador, o teste físico no celular ou a revisão de concorrência com duas sessões simultâneas.
 
-## Atualização da fase 2 — painel comum de atendimentos (somente PR/TEST)
-- `booking-admin.html` adiciona uma interface reutilizável para `salon` e `catalog_appointments`; o ADM da loja ganha link no menu de Atuação. A página verifica sessão, associação à loja, papel `owner/admin`, ramo e novamente a autorização no servidor.
-- A interface configura regras da agenda, serviços/preço/sinal, profissionais e recursos, vínculos serviço-recurso e faixas de expediente; lista solicitações; exige conferência humana antes de confirmar sinal; permite cancelamento/ausência, conclusão com resumo/notas privadas e consulta de histórico pelo telefone dentro da loja.
-- A página acessa dados de agendamentos/histórico exclusivamente por RPCs administrativos protegidas, sem SELECT direto das tabelas privadas. As notas são operacionais e não um prontuário médico.
-- Draft 088 adiciona a leitura de configuração autorizada e impede confirmar solicitação pública após expirar; protege também contra marcar ausência antes do horário e concluir atendimento futuro ou duplicar conclusão.
-- Nenhuma configuração real ou produção foi alterada. Este draft permanece restrito ao projeto TEST e a prévia privada.
-
 ## Limites da fatia ainda em andamento
-- O núcleo público cobre pedidos `appointment`; `stay` ainda não possui busca/criação pública de reserva por período nem UI de hospedagem/camping. A estrutura atual não é uma implementação pronta para pousada/camping.
-- A taxa atual limita por telefone a até 3 solicitações em 10 minutos; ainda não há limitação independente por IP, CAPTCHA ou mitigação completa contra abuso por números falsos. Não considerar a limitação atual defesa anti-spam suficiente.
-- Ainda faltam teste concorrente com duas sessões simultâneas, teste visual autenticado do novo painel em prévia privada, revisão independente de segurança/privacidade, lembretes, integração de pagamento online, migração dos registros antigos e diretório regional.
+- RPCs públicos e administrativos agora cobrem consulta/pedido para atendimento `appointment` e pesquisa/pedido de estadia `stay` com entrada/saída e hóspedes. O modo `stay` usa recursos `unit`, capacidade por unidade, datas com saída exclusiva e valor estimado por noite. Ainda faltam calendário de bloqueios/exceções, regras de check-in/out e refinamento de preço por temporada.
+- Ainda falta interface de administração integrada, lembrete, pagamento online, migração dos registros antigos de salão/hospedagem e integração com o diretório regional.
 - A configuração de TEST em qualquer página de demonstração é temporária; deve ser removida antes de qualquer merge.
-- Não é fluxo comercial pronto para cliente até fechar as lacunas acima e testar em ambiente autorizado.
+- Não é fluxo comercial pronto para cliente até fechar as lacunas acima e testar a interface.
