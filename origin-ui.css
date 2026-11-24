@@ -15,11 +15,15 @@
 .sticky-partner-bar { display:block; max-width:1050px; margin:8px auto 0; }
 .sticky-partner-label { display:block; margin:0 0 7px; color:#d9c6a8; font-size:11px; font-weight:800; letter-spacing:.02em; }
 .hero-carousel { position:relative; width:100%; }
-.hero-slide { min-height:clamp(190px,31vw,260px); max-height:260px; overflow:hidden; border:1px solid #ffffff20; border-radius:20px; background:radial-gradient(ellipse at 78% 20%,#775022 0,#4a2c13 45%,#29190d 100%); box-shadow:0 10px 25px #0005; }
+.hero-slide { min-height:0; height:auto; max-height:none; overflow:hidden; border:1px solid #ffffff20; border-radius:20px; background:radial-gradient(ellipse at 78% 20%,#775022 0,#4a2c13 45%,#29190d 100%); box-shadow:0 10px 25px #0005; }
 .sticky-partner-card.hero-card { position:relative; display:block; min-height:clamp(190px,31vw,260px); height:clamp(190px,31vw,260px); overflow:hidden; color:#fff; text-decoration:none; }
+.sticky-partner-card.hero-card.hero-card-has-image { height:auto; min-height:0; background:#17120f; }
 .hero-image { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
+.hero-card-has-image .hero-image { position:relative; inset:auto; width:100%; height:auto; max-height:70vh; object-fit:contain; background:#11100f; }
+.hero-card-has-image .hero-shade { display:none; }
 .hero-shade { position:absolute; inset:0; background:linear-gradient(90deg,#160f0caa 0%,#160f0c35 75%),linear-gradient(0deg,#160f0c90,transparent 70%); }
 .hero-card .sticky-partner-copy { position:absolute; z-index:1; left:clamp(68px,9vw,96px); right:70px; bottom:clamp(22px,7vw,38px); color:#fff; white-space:normal; }
+.hero-card-has-image .sticky-partner-copy { position:relative; inset:auto; display:block; padding:12px clamp(14px,3vw,24px) 15px; background:linear-gradient(180deg,#21180ff2,#17120f); }
 .sticky-partner-kind { display:block; margin-bottom:8px; color:#ffca58; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
 .hero-card .sticky-partner-copy strong { display:block; max-width:100%; font-size:clamp(22px,5vw,30px); line-height:1.15; white-space:normal; }
 .hero-subtitle { display:block; max-width:70ch; margin-top:8px; color:#fff3df; font-size:clamp(14px,3.7vw,18px); line-height:1.35; }
@@ -45,10 +49,13 @@ html.origin-ui-active #partnerFeatureArea { display:none !important; }
   .origin-tag { display:none; }
   .sticky-partner-bar { margin-top:6px; }
   .sticky-partner-label { margin-bottom:6px; }
-  .hero-slide, .sticky-partner-card.hero-card { min-height:clamp(190px,56vw,250px); height:clamp(190px,56vw,250px); }
+  .hero-slide { min-height:0; height:auto; }
+  .sticky-partner-card.hero-card:not(.hero-card-has-image) { min-height:clamp(190px,56vw,250px); height:clamp(190px,56vw,250px); }
+  .sticky-partner-card.hero-card.hero-card-has-image { min-height:0; height:auto; }
   .hero-arrow { width:40px; height:40px; }
   .hero-arrow.prev { left:8px; } .hero-arrow.next { right:8px; }
-  .hero-card .sticky-partner-copy { left:58px; right:58px; bottom:27px; }
+  .hero-card:not(.hero-card-has-image) .sticky-partner-copy { left:58px; right:58px; bottom:27px; }
+  .hero-card-has-image .sticky-partner-copy { left:auto; right:auto; bottom:auto; }
   .origin-order-summary { max-width:48%; }
   .origin-order-number { font-size:10px; } .origin-order-status { font-size:11px; }
   .tracking-origin { margin:-17px -17px 12px; padding:9px 12px; }
