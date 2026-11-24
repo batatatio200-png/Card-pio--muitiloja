@@ -76,3 +76,13 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - O texto explica a proposta de divulgação cruzada entre negócios que aderirem, sem promessa de alcance.
 - Fotos são uma demonstração obtida via Google Places, com crédito no card. URLs de foto da API são temporárias/cacheáveis por um dia; não usar esses endereços como ativos permanentes de produção. Antes de qualquer publicação real, substituir por imagens enviadas/consentidas pelo comércio ou por integração permitida e estável, verificar identidade do responsável e confirmação/adesão.
 - O conteúdo é estático e a lista é parcial, não exaustiva. Nada foi contatado, contratado, cobrado ou publicado como parceiro. PR/deploy preview privado; fluxo comercial real pendente de decisão de planos/preços, termos, captura de interesse, integração e pagamentos.
+
+
+
+## Prospectos confirmados pelo responsável (24/11/2026)
+
+- O responsável do projeto confirmou que conhece e sabe que existem em Bertioga: Barraca da Dai, Barraca do Carlinho, Point da Família, Barraca da Hélia, Sol e Mar, Barraca do Careca e Barraca do Denis. Confirmar existência com ele não significa parceria/contratação.
+- Nesta revisão visual foram incluídos cards para Barraca da Dai, Barraca do Carlinho (listagem pública escreve “Carlinhos”), Point da Família, Sol e Mar Barraca de Praia, Barraca do Careca e Barraca do Denis. Os registros públicos informam setores diferentes: Centro/Vila Clais, Maitinga e Vista Linda; exibir a região explicitamente para não sugerir que todos ficam no mesmo trecho. Careca e Denis devem permanecer como dois prospectos distintos por confirmação do responsável, apesar dos endereços aproximados no Maps.
+- “Barraca da Hélia” foi confirmada verbalmente pelo responsável, mas ainda não há correspondência pública exata comprovada entre o nome e uma imagem/endereço. Não substituir por “Barraca da Hellen” ou “Barraca da Ellen”; manter como pista interna pendente de identidade e foto.
+- Imagens da demonstração são referências do Google Places com atribuição; suas URLs podem expirar. Para produto publicado, obter foto oficial autorizada ou integração com uso permitido; não assumir autorização comercial de qualquer imagem apenas por estar pública.
+- Nenhum dos estabelecimentos foi contatado. A lista e a página continuam sendo uma amostra de prospectos, não inventário completo.
