@@ -40,3 +40,11 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - As categorias de hospedagem/camping e serviços de barracas aparecem como avisos de que ainda não há estabelecimentos verificados cadastrados; não inventar nomes, vagas, preços, agendamento ou parceria.
 - Se um QR já levar `loja=<slug-publicado>`, a prévia mostra um botão interno para `web.html?loja=<slug>`; o cardápio público existente resolve nome e logo da loja pelo slug. Ainda não há cadastro/mapeamento do QR do guia para uma loja parceira, nem fluxo comercial/admin deste projeto. Não usar links de teste para pedidos reais.
 - Somente PR/Deploy Preview privado; não mesclado, sem publicação no site de produção.
+
+
+## Destaques de praias regionais (revisado em 24/11/2026)
+
+- Carrossel acrescenta Itaguaré com referência municipal à praia preservada e sem comércio, recomendando conferir acesso/regras do parque.
+- Prainha Branca está identificada como Guarujá/região de divisa; fonte da Prefeitura de Guarujá descreve acesso parcial por trilha e marítimo. Não tratar como praia de Bertioga nem presumir condições atuais.
+- A fala “Praia do Uno” foi interpretada provisoriamente como Barra do Una: fonte de turismo de São Sebastião mostra que é outro município. O card explicita “se você quis dizer” e não sugere proximidade/rota validada. Confirmar o nome com o usuário antes de consolidar conteúdo editorial final.
+- Eventos/passeios de escuna antigos não foram publicados como disponíveis agora. Destinos vizinhos estão no carrossel como opções regionais, não como recomendações automáticas de proximidade.
