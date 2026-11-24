@@ -127,3 +127,11 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - Cada card apresenta bairro/região conforme o endereço público e a imagem com crédito apontado pelo Google Maps, além de link para a ficha do mapa. Prospectos distribuídos em Bertioga, não necessariamente próximos entre si nem todos na orla.
 - Listagem é uma amostra e snapshots públicos não confirmam funcionamento presencial, identidade atual, parceria, disponibilidade ou autorização para republicar imagens. Sem contato com os negócios. Revisar e substituir por imagens autorizadas antes de divulgação pública.
 - Pesquisa via Places retornou mais candidatos e resultados paginados; cobertura parcial, aberta para correções e expansão.
+
+## Pulseirinha de proteção e instalação no celular — etapa inicial (24/11/2026)
+
+- A apresentação principal agora destaca pulseirinha por QR e página web instalável, com chamada adicional na área de avisos/combinados. O texto informa até dois perfis infantis por responsável, dados autorizados e ponto atualizado manualmente; sem rastreamento automático.
+- Incluídos manifest, ícones e service worker para instalar o guia como PWA e manter um shell limitado de páginas do piloto disponível offline. O service worker não persiste dados de perfil; mapas e conteúdos externos podem continuar indisponíveis offline. Instalação efetiva depende do navegador/aparelho e precisa ser validada em Android/iPhone reais.
+- Nova página `eu-to-na-praia-pulseirinha-demo.html` é somente demonstração local da seleção de dois perfis/apelidos fictícios e ponto de referência fictício. Não há login, QR funcional, gravação, transmissão ou rastreamento. A página avisa para não inserir dados reais.
+- Testes estáticos verificam os links de entrada, limite de dois perfis, permissões de exibição, ausência de envio/armazenamento no protótipo e integridade do manifest/ícones. Esses testes não substituem teste físico de instalação, leitura do QR ou auditoria de backend.
+- Login, conta por responsável, compartilhamento seguro de até dois perfis infantis, criação/revogação de QRs e página pública restrita a dados autorizados continuam pendentes. Não usar a demonstração como ferramenta real de proteção/emergência.

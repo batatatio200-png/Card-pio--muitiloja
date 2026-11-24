@@ -1,0 +1,6 @@
+const CACHE_NAME='eu-to-na-praia-shell-v1';
+const APP_FILES=['./eu-to-na-praia.html','./eu-to-na-praia-experiencias.html','./eu-to-na-praia-pulseirinha-demo.html','./eu-to-na-praia-escuna-demo.html','./eu-to-na-praia-config.js','./eu-to-na-praia.webmanifest','./assets/eu-to-na-praia-wordmark.webp','./assets/praia-app-192.png','./assets/praia-app-512.png'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_FILES)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('eu-to-na-praia-shell-')&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+const OFFLINE_PATHS=new Set(APP_FILES.map(file=>new URL(file,self.registration.scope).pathname));
+self.addEventListener('fetch',event=>{const request=event.request;if(request.method!=='GET')return;const url=new URL(request.url);if(url.origin!==self.location.origin||!OFFLINE_PATHS.has(url.pathname))return;event.respondWith(fetch(request).then(async response=>{if(response.ok)await caches.open(CACHE_NAME).then(cache=>cache.put(request,response.clone()));return response}).catch(()=>caches.match(request).then(cached=>cached||caches.match('./eu-to-na-praia.html'))))});
