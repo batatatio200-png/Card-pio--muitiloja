@@ -1,5 +1,5 @@
 from pathlib import Path
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parent.parent
 NAV=(ROOT/'owner-workspace.js').read_text()
 HUB=(ROOT/'store-workspace.html').read_text()
 UP=(ROOT/'store-upgrades.html').read_text()
