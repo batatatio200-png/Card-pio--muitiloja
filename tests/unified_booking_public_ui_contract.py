@@ -1,5 +1,5 @@
 from pathlib import Path
-p=Path('scratch/booking-public.html').read_text()
+p=(Path('booking-public.html') if Path('booking-public.html').exists() else Path('scratch/booking-public.html')).read_text()
 checks={
  'responsive mobile form':'@media(max-width:600px)' in p,
  'appointment service, date, resource and time selection':all(f'id="{x}"' in p for x in ['service','date','resource','slots']),
