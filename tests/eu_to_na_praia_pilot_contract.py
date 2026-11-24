@@ -67,6 +67,8 @@ assert all(v in experiences for v in ['Barracas','Hospedagem','Restaurantes','Ou
 assert "categoryOrder=['barraca','hospedagem','restaurante','comercio']" in experiences
 assert "categoryLabels[category]+' ('+items.length+')'" in experiences
 assert 'business-category-group' in experiences and 'business-category-title' in experiences
+assert 'categoryFilters' in experiences and "group.hidden=value!=='todas'" in experiences
+assert "area:'Itaguaré · Bertioga',category:'restaurante'" in experiences and "area:'Barra do Una · São Sebastião',category:'restaurante'" in experiences
 assert "Dom Miguel Espaço Gourmet" in experiences and '"category":"restaurante"' in experiences
 assert 'separados pela região' in experiences and 'Fotos têm crédito abaixo' in experiences
 assert 'Sou responsável — quero anunciar' in experiences and 'openJoin(item,cta)' in experiences

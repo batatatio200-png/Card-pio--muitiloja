@@ -107,3 +107,5 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - A vitrine agora divide cards em seções distintas com título e quantidade: Barracas, Hospedagem, Restaurantes e Outros comércios e serviços. Categorias sem resultados não aparecem; cards mantêm sua região, fonte de foto e link para mapa.
 - O grupo “Outros comércios e serviços” reúne padaria, farmácia e mercado. O restaurante Dom Miguel entra em “Restaurantes”.
 - Os filtros de tipo de QR permanecem aplicados antes de organizar os grupos: QR de barraca não repete barracas; QR de hospedagem não repete hospedagens.
+
+- Botões de filtro exibem “Todas” ou uma categoria disponível; escolha visual não altera nem grava dados. As fichas de restaurantes de Itaguaré e Barra do Una têm categoria explícita para continuar aparecendo em suas praias.
