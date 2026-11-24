@@ -49,9 +49,10 @@ BEGIN
   BEGIN
     INSERT INTO public.stores(name,slug,owner_user_id,is_published,approval_status)
     VALUES('Synthetic unauthorised store','sublicense-bypass-test','e5110000-0000-4000-8000-000000000001',false,'payment_pending');
-  EXCEPTION WHEN OTHERS THEN v_fail:=true;
+  EXCEPTION WHEN OTHERS THEN
+    v_fail:=SQLERRM='Conta com licença regional: cadastre lojas somente pelo fluxo autorizado e dentro da quota.';
   END;
-  IF NOT v_fail THEN RAISE EXCEPTION 'direct store INSERT bypassed the regional create RPC despite forged GUCs'; END IF;
+  IF NOT v_fail THEN RAISE EXCEPTION 'forged-GUC store INSERT did not hit the regional security guard'; END IF;
   -- Parent has one unreserved slot and creates exactly one store through the RPC.
   PERFORM set_config('request.jwt.claim.sub','e5110000-0000-4000-8000-000000000001',true);
   v_created:=public.regional_master_create_store('e5110000-0000-4000-8000-000000000101','Synthetic Root Store','sublicense-root-store-test',NULL,0,0);
