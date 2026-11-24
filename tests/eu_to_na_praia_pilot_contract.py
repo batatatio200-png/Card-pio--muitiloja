@@ -45,6 +45,8 @@ assert 'id="continueBeach"' in experiences and "detail.hidden=true;activities.hi
 assert all(x in experiences for x in ['data-beach="itag-uare"','data-beach="branca"','data-beach="barra-do-una"','data-beach="enseada"','data-beach="guaratuba"','data-beach="boraceia"'])
 assert "params.get('praia')" in experiences and "chooseBeach(requestedBeach)" in experiences
 assert 'selectedBeachSource' in experiences and 'confirm' in experiences.lower()
+assert 'c.dataset.beachMatch===currentBeach' in experiences and 'data-beach-match="barra-do-una"' in experiences
+assert 'href="#praias">Escolher praia' in experiences
 assert 'class="beach-guide"' in html and html.index('class="beach-guide"') < html.index('id="novidades"'), 'beach rules should be prominent before news'
 assert all(s in html for s in ['o que pode e o que é melhor evitar','Camping e churrasco','Tendas e barracas','Animais e caixas de som','Veja o alerta da Prefeitura'])
 print('Eu Tô Na Praia contract checks passed (static source checks only).')

@@ -57,3 +57,4 @@ Sem integração com o Painel Regional, gestão de parceiros, notícias automát
 - Links abrem fonte oficial/municipal antes da descoberta de conteúdo. O botão de continuar é um passo de navegação, não declaração legal de que o visitante leu ou aceitou termos.
 - QR pode levar `praia=<chave>` para abrir regras daquela praia; o mapa/descoberta completa e o conteúdo de parceiro permanecem sem integração/cadastro nesta etapa.
 - Não há fiscalização de aceitação, GPS, comparação de proximidade ou parceiros atuais.
+- Após continuar, o carrossel mostra apenas o card da praia selecionada; praias sem conteúdo confirmado exibem aviso de preparação. Categorias e outras praias ficam ocultas para não misturar destinos. O resumo de Bertioga indica que a fonte é de 2023.
