@@ -4,6 +4,7 @@ doc=Path('scratch/unified-booking-core-phase1.md').read_text().lower()
 required={
  'services are tenant scoped':'booking_services' in sql and 'store_id uuid not null references public.stores' in sql,
  'supports appointments and stays':"'appointment','stay'" in sql,
+ 'pending requests have an expiring slot hold':'expires_at timestamptz not null default (now()+interval \'30 minutes\')' in sql,
  'staff and physical resources':'booking_resources' in sql and "'professional'" in sql and "'bay'" in sql and "'unit'" in sql,
  'maps services to eligible resources':'booking_service_resources' in sql,
  'split daily hours allowed':'multiple windows per day are allowed' in sql,
