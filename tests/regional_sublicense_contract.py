@@ -70,4 +70,16 @@ assert 'regional_grant_audit_no_mutation' in SQL
 DDL_ONLY = re.sub(r'\$\$.*?\$\$', '$$BODY$$', SQL, flags=re.S)
 assert not re.search(r'\bINSERT\s+INTO\s+(auth\.users|public\.(regional_package_templates|regional_master_grants))\b', DDL_ONLY, re.I)
 assert not re.search(r'\bDELETE\s+FROM\s+public\.(regional_master_grants|regional_store_licenses)\b', DDL_ONLY, re.I)
+# The store-create gate cannot trust a caller-set custom GUC. Its internal
+# single-use authorization is bound to this transaction/session and exact row.
+HARDENING = (ROOT / 'supabase/migrations/20261124140000_regional_store_create_context_hardening.sql').read_text()
+for token in ('REVOKE ALL ON SCHEMA regional_private',
+              'REVOKE ALL ON TABLE regional_private.store_create_contexts',
+              'pg_catalog.pg_backend_pid()', 'pg_catalog.txid_current()',
+              'c.owner_user_id=auth.uid()', 'c.store_id=NEW.id',
+              'DELETE FROM regional_private.store_create_contexts',
+              "app.regional_store_create_token", "INSERT INTO regional_private.store_create_contexts"):
+    assert token in HARDENING, token
+assert "set_config('app.regional_store_create'," not in HARDENING
+
 print('Regional sublicensing source contract: PASS')
