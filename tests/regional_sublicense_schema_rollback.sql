@@ -40,6 +40,17 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='cascade_regional_parent_status' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'Parent status cascade is missing';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_class WHERE oid='regional_private.store_create_contexts'::regclass AND relrowsecurity) THEN
+    RAISE EXCEPTION 'Private store-create context table or RLS is missing';
+  END IF;
+  IF has_schema_privilege('authenticated','regional_private','USAGE,CREATE')
+     OR has_table_privilege('authenticated','regional_private.store_create_contexts','SELECT,INSERT,UPDATE,DELETE') THEN
+    RAISE EXCEPTION 'Authenticated role can access the private store-create authorization context';
+  END IF;
+  IF has_function_privilege('authenticated','public.guard_regional_store_insert()','EXECUTE')
+     OR has_function_privilege('anon','public.guard_regional_store_insert()','EXECUTE') THEN
+    RAISE EXCEPTION 'Trigger-only regional store guard is directly executable';
+  END IF;
 END;
 $$;
 ROLLBACK;
