@@ -64,3 +64,11 @@ html.origin-ui-active #partnerFeatureArea { display:none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+/* Keep the storefront offer rail compact without cutting or stretching images. */
+#originHeader[data-store-slug="tio-batata"] .hero-card-has-image .hero-image {
+  width: 100%; height: auto; max-height: clamp(80px, calc(50vh - 150px), 300px); object-fit: contain;
+}
+#originHeader[data-store-slug="tio-batata"] .hero-card-has-image .sticky-partner-copy { padding: 6px 18px 8px; }
+#originHeader[data-store-slug="tio-batata"] .hero-card-has-image .sticky-partner-kind { margin-bottom: 2px; }
+#originHeader[data-store-slug="tio-batata"] .hero-card-has-image .sticky-partner-copy strong { font-size: clamp(16px, 3vw, 21px); }
