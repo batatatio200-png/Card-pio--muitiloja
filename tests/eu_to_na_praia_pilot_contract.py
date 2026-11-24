@@ -1,0 +1,30 @@
+from pathlib import Path
+from html.parser import HTMLParser
+import re
+
+root=Path(__file__).parent
+html=(root/'eu-to-na-praia-v2.html').read_text()
+config=(root/'eu-to-na-praia-config.js').read_text()
+class Parse(HTMLParser):
+    def __init__(self): super().__init__(); self.ids=[]; self.inline=[]; self.in_inline=False
+    def handle_starttag(self,tag,attrs):
+        attrs=dict(attrs)
+        if 'id' in attrs:self.ids.append(attrs['id'])
+        if tag=='script' and 'src' not in attrs:self.in_inline=True
+    def handle_endtag(self,tag):
+        if tag=='script':self.in_inline=False
+    def handle_data(self,data):
+        if self.in_inline:self.inline.append(data)
+p=Parse();p.feed(html);js=''.join(p.inline)
+assert len(p.ids)==len(set(p.ids)), 'duplicate HTML IDs'
+assert "brandName: 'Eu Tô Na Praia'" in config and 'city: \'Bertioga\'' in config
+assert 'navigator.geolocation.getCurrentPosition' in js
+assert "getElementById('locateMe').addEventListener('click'" in js, 'GPS must require an explicit click'
+assert not re.search(r'\b(fetch|XMLHttpRequest|sendBeacon)\s*\(',js), 'no location or guide data upload in this static pilot'
+assert not any(x in js.lower() for x in ['localstorage','sessionstorage','watchposition'])
+assert 'navigator.geolocation.getCurrentPosition' not in html.split("<script>")[0], 'no geolocation request on initial page load'
+assert 'OpenStreetMap' in html and 'geojson' not in html.lower()
+assert 'tio-batata' not in html.lower(), 'pilot must not route into the Tio Batata store'
+assert 'tio batata' in (root/'eu-to-na-praia-pilot.md').read_text().lower(), 'docs must declare no store changes'
+assert all(s in html for s in ['Praia da Enseada','Praia de Itaguaré','Forte São João','São Lourenço'])
+print('Eu Tô Na Praia contract checks passed (static source checks only).')
