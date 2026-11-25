@@ -10,7 +10,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.spec.GCMParameterSpec
 
 /** Stores only AES-GCM ciphertext in private app preferences. The AES key never leaves AndroidKeyStore. */
-internal class SecretVault(context: Context) {
+internal class SecretVault(context: Context) : ExistingTerminalRecoveryVault {
     private val prefs = context.getSharedPreferences("device_secret_v1", Context.MODE_PRIVATE)
     private val alias = "tio_batata_tv_device_secret_v1"
 
@@ -35,16 +35,19 @@ internal class SecretVault(context: Context) {
         return false
     }
 
-    /** Internal primitive for a future reviewed server-ceremony verifier; never called by the WebView bridge. */
-    @Synchronized fun storeAfterVerifiedCeremony(terminalId: String, secretBytes: ByteArray): Boolean {
+    /** Called only by the native recovery coordinator after its fixed-HTTPS transport verifies server approval; never by the WebView bridge. */
+    @Synchronized override fun storeAfterVerifiedCeremony(terminalId: String, secretBytes: ByteArray): Boolean {
         if (!SecurityRules.isTerminalId(terminalId) || secretBytes.size != 32) return false
+        val key = storageKey(terminalId)
+        // Recovery may only restore a missing local credential; never silently replace an existing one.
+        if (prefs.contains(key)) return false
         return try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, getKey())
             cipher.updateAAD(terminalId.toByteArray(Charsets.UTF_8))
             val ciphertext = cipher.doFinal(secretBytes)
             val packed = cipher.iv + ciphertext
-            prefs.edit().putString(storageKey(terminalId), Base64.encodeToString(packed, Base64.NO_WRAP)).commit()
+            prefs.edit().putString(key, Base64.encodeToString(packed, Base64.NO_WRAP)).commit()
         } catch (_: Exception) { false }
     }
 
