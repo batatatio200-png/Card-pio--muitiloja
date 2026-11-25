@@ -68,8 +68,8 @@ BEGIN
 
   -- Serialize code allocation to avoid even a theoretical collision among live display codes.
   PERFORM pg_advisory_xact_lock(407249102813::bigint);
-  DELETE FROM tv_recovery_lab.unbound_challenges
-  WHERE consumed_at IS NULL AND expires_at <= v_now;
+  DELETE FROM tv_recovery_lab.unbound_challenges AS expired
+  WHERE expired.consumed_at IS NULL AND expired.expires_at <= v_now;
 
   FOR v_try IN 1..20 LOOP
     v_code := '';
