@@ -27,6 +27,7 @@ class AdminGuardRegressionTests(unittest.TestCase):
         self.assertIn("function bindResize", source)
         self.assertIn("function bindKeys", source)
         self.assertIn("Shift+ArrowRight", source)
+        self.assertNotIn("return;e.preventDefault();const r=$('canvas')", source)
         self.assertIn("add('catalog',c.id)", source)
         self.assertIn("categories:[{id:", source)
 
