@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#075e57"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Consulte experiências e saídas de turismo. Reserva sujeita à confirmação do servidor.">
+  <title>Experiências — Eu Tô Na Praia</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topbar"><a class="brand" href="index.html" aria-label="Eu Tô Na Praia — início"><span class="brand-mark" aria-hidden="true">☀</span><span>eu tô na praia<small>EXPERIÊNCIAS LOCAIS</small></span></a><a class="top-link" href="admin.html">Área do operador</a></header>
+  <main id="conteudo" class="wrap">
+    <section class="hero"><div class="hero-copy"><p class="eyebrow">MAR, NATUREZA E NOVAS HISTÓRIAS</p><h1>Seu próximo passeio<br><em>começa por aqui.</em></h1><p>Conheça experiências da região, escolha uma saída e envie sua solicitação de reserva.</p></div><div class="hero-art" aria-hidden="true"><span>☼</span><b>✦</b></div></section>
+    <div id="system-status" class="notice info" role="status" aria-live="polite">Esta interface está em modo de conexão.</div>
+    <section class="section-head"><div><p class="eyebrow">CATÁLOGO</p><h2>Experiências disponíveis</h2><p>Consulte detalhes e datas com o estabelecimento.</p></div></section>
+    <section class="panel catalog-panel" aria-label="Catálogo de experiências">
+      <div class="step-title"><span>1</span><div><p class="eyebrow">CATÁLOGO</p><h2>Escolha uma experiência</h2></div></div>
+      <p class="muted">Informe o link público da loja para carregar experiências ativas no servidor.</p>
+      <form id="catalog-form" class="stack">
+        <label for="catalog-store-slug">Link da loja (parte final do endereço)</label>
+        <input id="catalog-store-slug" name="slug" autocomplete="off" required maxlength="120" placeholder="ex.: passeio-da-ilha">
+        <button class="button primary" type="submit">Buscar experiências <span aria-hidden="true">→</span></button>
+      </form>
+      <p id="catalog-state" class="quiet-state" aria-live="polite">As experiências publicadas serão carregadas do servidor.</p>
+      <div id="experiences-list" class="departure-list"></div>
+    </section>
+    <section class="flow-grid" aria-label="Consultar uma experiência">
+      <div class="panel flow-panel"><div class="step-title"><span>2</span><div><p class="eyebrow">CONSULTAR DATAS</p><h2>Ver saídas e vagas</h2></div></div>
+        <p class="muted">Selecione primeiro uma experiência no catálogo. Depois escolha uma data para consultar as saídas.</p>
+        <div id="selected-experience" class="selected-box">Nenhuma experiência selecionada.</div>
+        <form id="lookup-form" class="stack">
+          <input id="store-slug" name="slug" type="hidden">
+          <input id="experience-id" name="experience_id" type="hidden">
+          <label for="date-from">A partir de</label><input id="date-from" name="date" type="date" required>
+          <button class="button primary" type="submit">Ver saídas disponíveis <span aria-hidden="true">→</span></button>
+        </form>
+      </div>
+      <div class="panel results-panel" id="results-panel" aria-live="polite"><div class="step-title"><span>2</span><div><p class="eyebrow">DATAS E VAGAS</p><h2>Escolha uma saída</h2></div></div><div id="departures-state" class="quiet-state">As opções serão mostradas após a consulta.</div><div id="departures-list" class="departure-list"></div></div>
+    </section>
+    <section class="panel reservation-panel" id="reservation-panel" hidden>
+      <div class="step-title"><span>3</span><div><p class="eyebrow">SOLICITAÇÃO DE RESERVA</p><h2>Conte quem vai com você</h2></div></div>
+      <div id="selected-departure" class="selected-box"></div>
+      <form id="reservation-form" class="stack">
+        <label for="contact-name">Nome para contato</label><input id="contact-name" name="contact_name" autocomplete="name" required maxlength="100">
+        <label for="contact-phone">Telefone com DDD e país</label><input id="contact-phone" name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="+55 11 99999-9999"><span class="help">Somente números serão enviados ao servidor (8 a 15 dígitos).</span>
+        <label for="party-size">Quantidade de pessoas</label><input id="party-size" name="party_size" type="number" min="1" max="50" value="1" required>
+        <p id="price-note" class="price-note"></p>
+        <div class="notice warning" role="note">Pagamento online ainda não está disponível nesta interface. Se houver sinal, não pague por este formulário. A solicitação não é uma confirmação; aguarde a resposta do servidor e do operador.</div>
+        <button class="button primary" id="submit-reservation" type="submit">Enviar solicitação</button>
+      </form>
+      <div id="reservation-result" class="notice" role="status" aria-live="polite" hidden></div>
+    </section>
+    <footer class="footer">Eu Tô Na Praia <span>•</span> Consulte condições e confirmação diretamente com o operador.</footer>
+  </main>
+  <script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="shared.js"></script><script src="visitor.js"></script>
+</body></html>
