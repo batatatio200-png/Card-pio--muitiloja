@@ -11,7 +11,7 @@ ADMIN = (EDGE / "tv-terminal-recovery-admin-approve/index.ts").read_text()
 
 class EdgeContractTests(unittest.TestCase):
     def test_shared_transport_guards(self):
-        self.assertIn("TV_DEVICE_ALLOWED_ORIGIN", SHARED)
+        self.assertIn("TV_RECOVERY_ALLOWED_ORIGIN", SHARED)
         self.assertIn("content-length", SHARED)
         self.assertIn("JSON_LIMIT = 2048", SHARED)
         self.assertIn("application/json", SHARED)

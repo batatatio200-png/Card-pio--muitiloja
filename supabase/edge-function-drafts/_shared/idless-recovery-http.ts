@@ -1,6 +1,6 @@
 // Shared helpers for DRAFT-only existing-terminal ID-less recovery Edge Functions.
 // Never log request bodies, secrets, codes, bearer tokens, or upstream error bodies.
-export const allowedOrigin = Deno.env.get('TV_DEVICE_ALLOWED_ORIGIN') ?? '';
+export const allowedOrigin = Deno.env.get('TV_RECOVERY_ALLOWED_ORIGIN') ?? '';
 const JSON_LIMIT = 2048;
 
 export const isUuid = (value: unknown): value is string =>
