@@ -180,3 +180,43 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, uuid, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, uuid, text) TO authenticated;
+
+-- The TV proves possession after approval. The caller must send the encoded secret only in a
+-- fixed-origin HTTPS request body; this service-role-only function reveals no terminal ID without it.
+CREATE OR REPLACE FUNCTION tv_recovery_lab.check_unbound_recovery_approved(
+  p_challenge_id uuid,
+  p_device_secret text
+)
+RETURNS TABLE(challenge_id uuid, terminal_id uuid, verifier_hash text, expires_at timestamptz, approved_at timestamptz)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, tv_recovery_lab, extensions
+AS $function$
+DECLARE
+  c tv_recovery_lab.unbound_challenges%rowtype;
+  v_now timestamptz := clock_timestamp();
+BEGIN
+  IF p_challenge_id IS NULL OR p_device_secret IS NULL
+     OR p_device_secret !~ '^[A-Za-z0-9_-]{43}$' THEN RETURN; END IF;
+
+  SELECT * INTO c FROM tv_recovery_lab.unbound_challenges WHERE id = p_challenge_id;
+  IF NOT FOUND OR c.consumed_at IS NULL OR c.expires_at <= v_now
+     OR c.approved_store_id IS NULL OR c.approved_terminal_id IS NULL THEN RETURN; END IF;
+
+  IF NOT tv_recovery_lab.digest_equal(
+    decode(c.verifier_hash, 'hex'),
+    extensions.digest(p_device_secret, 'sha256')
+  ) THEN RETURN; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM tv_recovery_lab.terminals t
+    JOIN tv_recovery_lab.licenses l ON l.id = t.license_id AND l.store_id = t.store_id
+    WHERE t.id = c.approved_terminal_id AND t.store_id = c.approved_store_id
+      AND t.active AND t.paired_at IS NOT NULL AND l.status = 'active'
+  ) THEN RETURN; END IF;
+
+  RETURN QUERY SELECT c.id, c.approved_terminal_id, c.verifier_hash, c.expires_at, c.consumed_at;
+END;
+$function$;
+REVOKE ALL ON FUNCTION tv_recovery_lab.check_unbound_recovery_approved(uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION tv_recovery_lab.check_unbound_recovery_approved(uuid, text) TO service_role;
