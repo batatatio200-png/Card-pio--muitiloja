@@ -11,7 +11,6 @@ CREATE TABLE IF NOT EXISTS tv_recovery_lab.unbound_challenges (
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   expires_at timestamptz NOT NULL,
   consumed_at timestamptz,
-  failed_attempts integer NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 5),
   approved_store_id uuid,
   approved_terminal_id uuid
 );
@@ -99,7 +98,6 @@ REVOKE ALL ON FUNCTION tv_recovery_lab.begin_unbound_recovery(text, text) FROM P
 GRANT EXECUTE ON FUNCTION tv_recovery_lab.begin_unbound_recovery(text, text) TO service_role;
 
 CREATE OR REPLACE FUNCTION tv_recovery_lab.approve_unbound_recovery(
-  p_challenge_id uuid,
   p_terminal_id uuid,
   p_display_code text
 )
@@ -115,7 +113,7 @@ DECLARE
   v_challenge tv_recovery_lab.unbound_challenges%rowtype;
   v_count integer;
 BEGIN
-  IF v_actor IS NULL OR p_challenge_id IS NULL OR p_terminal_id IS NULL
+  IF v_actor IS NULL OR p_terminal_id IS NULL
      OR p_display_code IS NULL OR p_display_code !~ '^[0-9]{10}$' THEN
     RETURN false;
   END IF;
@@ -148,20 +146,13 @@ BEGIN
   RETURNING attempts INTO v_count;
   IF v_count > 20 THEN RETURN false; END IF;
 
+  -- A single 10-digit code is the admin input, not a terminal ID. Find its unique live request.
+  -- Wrong-code guesses are bounded by the authenticated admin's server-side attempt bucket.
   SELECT * INTO v_challenge FROM tv_recovery_lab.unbound_challenges
-  WHERE id = p_challenge_id FOR UPDATE;
-  IF NOT FOUND OR v_challenge.consumed_at IS NOT NULL OR v_challenge.expires_at <= v_now
-     OR v_challenge.failed_attempts >= 5 THEN RETURN false; END IF;
-
-  IF NOT tv_recovery_lab.digest_equal(
-    v_challenge.code_hash,
-    extensions.digest(p_display_code, 'sha256')
-  ) THEN
-    UPDATE tv_recovery_lab.unbound_challenges
-    SET failed_attempts = failed_attempts + 1
-    WHERE id = v_challenge.id;
-    RETURN false;
-  END IF;
+  WHERE consumed_at IS NULL AND expires_at > v_now
+    AND tv_recovery_lab.digest_equal(code_hash, extensions.digest(p_display_code, 'sha256'))
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN false; END IF;
 
   -- In-place credential recovery: change only verifier_hash on the already-paired terminal.
   -- No terminal/license/seat/schedule identity or active/paired fields are reassigned.
@@ -178,8 +169,8 @@ BEGIN
   RETURN true;
 END;
 $function$;
-REVOKE ALL ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, uuid, text) TO authenticated;
+REVOKE ALL ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, text) TO authenticated;
 
 -- The TV proves possession after approval. The caller must send the encoded secret only in a
 -- fixed-origin HTTPS request body; this service-role-only function reveals no terminal ID without it.

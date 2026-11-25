@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS tv_recovery_lab.unbound_challenges (
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   expires_at timestamptz NOT NULL,
   consumed_at timestamptz,
-  failed_attempts integer NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 5),
   approved_store_id uuid,
   approved_terminal_id uuid
 );
@@ -104,7 +103,6 @@ REVOKE ALL ON FUNCTION tv_recovery_lab.begin_unbound_recovery(text, text) FROM P
 GRANT EXECUTE ON FUNCTION tv_recovery_lab.begin_unbound_recovery(text, text) TO service_role;
 
 CREATE OR REPLACE FUNCTION tv_recovery_lab.approve_unbound_recovery(
-  p_challenge_id uuid,
   p_terminal_id uuid,
   p_display_code text
 )
@@ -120,7 +118,7 @@ DECLARE
   v_challenge tv_recovery_lab.unbound_challenges%rowtype;
   v_count integer;
 BEGIN
-  IF v_actor IS NULL OR p_challenge_id IS NULL OR p_terminal_id IS NULL
+  IF v_actor IS NULL OR p_terminal_id IS NULL
      OR p_display_code IS NULL OR p_display_code !~ '^[0-9]{10}$' THEN
     RETURN false;
   END IF;
@@ -153,20 +151,13 @@ BEGIN
   RETURNING attempts INTO v_count;
   IF v_count > 20 THEN RETURN false; END IF;
 
+  -- A single 10-digit code is the admin input, not a terminal ID. Find its unique live request.
+  -- Wrong-code guesses are bounded by the authenticated admin's server-side attempt bucket.
   SELECT * INTO v_challenge FROM tv_recovery_lab.unbound_challenges
-  WHERE id = p_challenge_id FOR UPDATE;
-  IF NOT FOUND OR v_challenge.consumed_at IS NOT NULL OR v_challenge.expires_at <= v_now
-     OR v_challenge.failed_attempts >= 5 THEN RETURN false; END IF;
-
-  IF NOT tv_recovery_lab.digest_equal(
-    v_challenge.code_hash,
-    extensions.digest(p_display_code, 'sha256')
-  ) THEN
-    UPDATE tv_recovery_lab.unbound_challenges
-    SET failed_attempts = failed_attempts + 1
-    WHERE id = v_challenge.id;
-    RETURN false;
-  END IF;
+  WHERE consumed_at IS NULL AND expires_at > v_now
+    AND tv_recovery_lab.digest_equal(code_hash, extensions.digest(p_display_code, 'sha256'))
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN false; END IF;
 
   -- In-place credential recovery: change only verifier_hash on the already-paired terminal.
   -- No terminal/license/seat/schedule identity or active/paired fields are reassigned.
@@ -183,8 +174,8 @@ BEGIN
   RETURN true;
 END;
 $function$;
-REVOKE ALL ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, uuid, text) TO authenticated;
+REVOKE ALL ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION tv_recovery_lab.approve_unbound_recovery(uuid, text) TO authenticated;
 
 -- The TV proves possession after approval. The caller must send the encoded secret only in a
 -- fixed-origin HTTPS request body; this service-role-only function reveals no terminal ID without it.
@@ -246,7 +237,6 @@ DECLARE
   v_schedule text;
   v_pair timestamptz := clock_timestamp() - interval '90 days';
   v_terminal_count bigint;
-  v_before_failed integer;
   v_i integer;
 BEGIN
   INSERT INTO tv_recovery_lab.stores(id, name)
@@ -283,22 +273,22 @@ BEGIN
   ) THEN RAISE EXCEPTION 'challenge was bound before an admin selected an existing terminal'; END IF;
 
   PERFORM set_config('request.jwt.claim.sub', v_other_admin::text, true);
-  IF tv_recovery_lab.approve_unbound_recovery(v_challenge, v_terminal, v_code) THEN
+  IF tv_recovery_lab.approve_unbound_recovery(v_terminal, v_code) THEN
     RAISE EXCEPTION 'cross-store admin approved recovery';
   END IF;
-  SELECT failed_attempts INTO v_before_failed
-  FROM tv_recovery_lab.unbound_challenges WHERE id = v_challenge;
-  IF v_before_failed <> 0 THEN RAISE EXCEPTION 'unauthorized admin consumed a code attempt'; END IF;
+  IF EXISTS (SELECT 1 FROM tv_recovery_lab.unbound_approval_limits WHERE user_id = v_other_admin) THEN
+    RAISE EXCEPTION 'unauthorized cross-store admin consumed the approval budget';
+  END IF;
 
   PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
   v_wrong := left(v_code, 9) || CASE WHEN right(v_code, 1) = '0' THEN '1' ELSE '0' END;
-  IF tv_recovery_lab.approve_unbound_recovery(v_challenge, v_terminal, v_wrong) THEN
+  IF tv_recovery_lab.approve_unbound_recovery(v_terminal, v_wrong) THEN
     RAISE EXCEPTION 'incorrect display code was accepted';
   END IF;
-  IF NOT tv_recovery_lab.approve_unbound_recovery(v_challenge, v_terminal, v_code) THEN
+  IF NOT tv_recovery_lab.approve_unbound_recovery(v_terminal, v_code) THEN
     RAISE EXCEPTION 'authorized same-store admin could not recover the selected terminal';
   END IF;
-  IF tv_recovery_lab.approve_unbound_recovery(v_challenge, v_terminal, v_code) THEN
+  IF tv_recovery_lab.approve_unbound_recovery(v_terminal, v_code) THEN
     RAISE EXCEPTION 'one-use challenge replay succeeded';
   END IF;
 
@@ -330,18 +320,18 @@ BEGIN
     RAISE EXCEPTION 'recovery created another terminal or consumed a seat';
   END IF;
 
-  -- The UUID alone is insufficient: same-store admin still needs the matching one-use code.
+  -- Selecting a terminal ID is still not enough: a same-store admin must present the TV code.
   SELECT challenge_id, display_code INTO v_challenge, v_code
   FROM tv_recovery_lab.begin_unbound_recovery(
     v_verifier, encode(extensions.digest((v_terminal::text || '2'), 'sha256'), 'hex')
   );
-  IF tv_recovery_lab.approve_unbound_recovery(v_challenge, v_terminal, NULL) THEN
+  IF tv_recovery_lab.approve_unbound_recovery(v_terminal, NULL) THEN
     RAISE EXCEPTION 'null code was accepted';
   END IF;
   UPDATE tv_recovery_lab.unbound_challenges
   SET expires_at = clock_timestamp() - interval '1 second'
   WHERE id = v_challenge;
-  IF tv_recovery_lab.approve_unbound_recovery(v_challenge, v_terminal, v_code) THEN
+  IF tv_recovery_lab.approve_unbound_recovery(v_terminal, v_code) THEN
     RAISE EXCEPTION 'expired recovery challenge was accepted';
   END IF;
 
@@ -351,16 +341,19 @@ BEGIN
     v_verifier, encode(extensions.digest((v_terminal::text || '3'), 'sha256'), 'hex')
   );
   v_wrong := left(v_code, 9) || CASE WHEN right(v_code, 1) = '0' THEN '1' ELSE '0' END;
-  FOR v_i IN 1..5 LOOP
-    IF tv_recovery_lab.approve_unbound_recovery(v_challenge, v_terminal, v_wrong) THEN
+  FOR v_i IN 1..20 LOOP
+    IF tv_recovery_lab.approve_unbound_recovery(v_terminal, v_wrong) THEN
       RAISE EXCEPTION 'wrong code unexpectedly approved';
     END IF;
   END LOOP;
-  IF tv_recovery_lab.approve_unbound_recovery(v_challenge, v_terminal, v_code) THEN
-    RAISE EXCEPTION 'challenge ignored its five-attempt cap';
+  IF tv_recovery_lab.approve_unbound_recovery(v_terminal, v_code) THEN
+    RAISE EXCEPTION 'admin approval limiter did not fail closed at its 20-attempt cap';
   END IF;
   IF (SELECT verifier_hash FROM tv_recovery_lab.terminals WHERE id = v_terminal) <> v_verifier THEN
     RAISE EXCEPTION 'failed recovery changed verifier';
+  END IF;
+  IF (SELECT attempts FROM tv_recovery_lab.unbound_approval_limits WHERE user_id = v_admin) <> 21 THEN
+    RAISE EXCEPTION 'admin recovery attempt bucket did not cap at 21 stored attempts';
   END IF;
 
   -- An unpaired terminal, inactive terminal, or terminal with a revoked license cannot recover.
@@ -370,7 +363,7 @@ BEGIN
     v_verifier, encode(extensions.digest((v_terminal::text || '4'), 'sha256'), 'hex')
   );
   PERFORM set_config('request.jwt.claim.sub', v_other_admin::text, true);
-  IF tv_recovery_lab.approve_unbound_recovery(v_challenge, v_other_terminal, v_code) THEN
+  IF tv_recovery_lab.approve_unbound_recovery(v_other_terminal, v_code) THEN
     RAISE EXCEPTION 'inactive terminal recovery succeeded';
   END IF;
   IF (SELECT count(*) FROM tv_recovery_lab.terminals) <> v_terminal_count THEN
