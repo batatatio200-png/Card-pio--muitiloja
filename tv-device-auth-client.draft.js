@@ -7,8 +7,15 @@
   const hex = bytes => [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
   const bridge = () => {
     const b = window.TV_DEVICE_CREDENTIALS;
-    if (!b || typeof b.getDeviceSecret !== 'function' || typeof b.storeDeviceSecret !== 'function') {
-      throw new Error('Armazenamento seguro da TV indisponível; pareamento bloqueado.');
+    if (!b || typeof b.getDeviceSecret !== 'function') {
+      throw new Error('Armazenamento seguro da TV indisponível.');
+    }
+    return b;
+  };
+  const pairingBridge = () => {
+    const b = bridge();
+    if (typeof b.storeDeviceSecret !== 'function') {
+      throw new Error('O pareamento está bloqueado até a confirmação segura do servidor ser integrada.');
     }
     return b;
   };
@@ -26,8 +33,9 @@
   }
   async function requestPairing({pairRequestEndpoint, terminalName='TV / Totem'}) {
     const endpoint = httpsEndpoint(pairRequestEndpoint);
-    const b = bridge();
-    // Create verifier-bound pending pairing first; persist secret securely as soon as terminal ID arrives.
+    const b = pairingBridge();
+    // Fail closed before creating a pending server row when the native secure-write contract is absent.
+    // Once the reviewed one-use ceremony is implemented, persist the secret only after the server response.
     const secret = await createSecret();
     const response = await fetch(endpoint, {method:'POST', cache:'no-store', credentials:'omit', headers:{'content-type':'application/json'}, body:JSON.stringify({terminal_name:String(terminalName).slice(0,80), device_verifier_hash:await verifier(secret)})});
     if (!response.ok) throw new Error('Não foi possível iniciar o pareamento seguro.');
