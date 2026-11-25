@@ -335,7 +335,7 @@ BEGIN
     RAISE EXCEPTION 'expired recovery challenge was accepted';
   END IF;
 
-  -- Wrong-code guesses are bounded per challenge and cannot replace credentials.
+  -- The authenticated admin's rolling budget caps guesses across selected terminals.
   SELECT challenge_id, display_code INTO v_challenge, v_code
   FROM tv_recovery_lab.begin_unbound_recovery(
     v_verifier, encode(extensions.digest((v_terminal::text || '3'), 'sha256'), 'hex')
