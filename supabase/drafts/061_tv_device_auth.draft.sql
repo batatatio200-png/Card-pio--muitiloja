@@ -69,7 +69,7 @@ BEGIN
   RETURN jsonb_build_object('terminal_id', v_id, 'token', v_token, 'expires_at', v_now + interval '5 minutes');
 END;
 $function$;
-REVOKE ALL ON FUNCTION public.create_tv_terminal_pairing_request_secure(text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.create_tv_terminal_pairing_request_secure(text,text,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_tv_terminal_pairing_request_secure(text,text,text) TO service_role;
 
 -- New signature consumes the same one-use 5 minute authorization, with verifier bound at pairing.
