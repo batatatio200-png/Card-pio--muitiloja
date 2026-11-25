@@ -130,7 +130,8 @@ async function postRpc(baseUrl, serviceKey, name, args) {
     method: 'POST',
     headers: {
       apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
+      // Modern sb_secret_ keys are not JWTs and must not be used as Bearer tokens.
+      ...(serviceKey.startsWith('sb_secret_') ? {} : { Authorization: `Bearer ${serviceKey}` }),
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
