@@ -16,6 +16,10 @@ class AdminGuardRegressionTests(unittest.TestCase):
         self.assertIn("$('delegate').onclick=()=>{if(role!=='master')", source)
         self.assertIn("if(!['enseada','itabg'].includes(store))return", source)
 
+    def test_composition_lab_is_separately_linked_from_admin(self):
+        source = ADMIN.read_text(encoding="utf-8")
+        self.assertIn("href=\"./layout.html\"", source)
+
     def test_store_save_and_reset_are_scoped(self):
         source = ADMIN.read_text(encoding="utf-8")
         self.assertIn("if(role==='master'){localStorage.setItem(GENERAL", source)
