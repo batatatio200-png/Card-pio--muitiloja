@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
             override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?) = false
         }
         webView.webViewClient = PlayerWebViewClient(model, ::onPlayerPageReady, ::showFailure)
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) OriginBoundCredentialBridge(applicationContext).install(webView)
+        installReadOnlyCredentialBridge(webView)
         root.addView(webView, 0, LinearLayout.LayoutParams(-1, 0, 1f))
         model.state.observe(this) { state ->
             when (state) {
@@ -154,6 +154,17 @@ class MainActivity : ComponentActivity() {
             }
         }
         model.load()
+    }
+
+    /** Installs a read-only JS adapter before page scripts. No credential provisioning is exposed. */
+    private fun installReadOnlyCredentialBridge(target: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        OriginBoundCredentialBridge(applicationContext).install(target)
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
+        runCatching {
+            val bootstrap = assets.open("tv-device-bridge.js").bufferedReader().use { it.readText() }
+            WebViewCompat.addDocumentStartJavaScript(target, bootstrap, setOf(SecurityRules.ORIGIN))
+        }
     }
 
     private fun isTelevision(): Boolean {
