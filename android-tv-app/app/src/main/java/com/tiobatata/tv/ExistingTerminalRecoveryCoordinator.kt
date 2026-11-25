@@ -70,7 +70,7 @@ internal class ExistingTerminalRecoveryCoordinator(
             return false
         }
         return try {
-            val approval = transport.checkApproved(current.challengeId, current.verifierHash) ?: return false
+            val approval = transport.checkApproved(current.challengeId, current.secret) ?: return false
             val now = clock()
             if (approval.challengeId != current.challengeId ||
                 !SecurityRules.isTerminalId(approval.terminalId) ||
@@ -122,7 +122,8 @@ internal class ExistingTerminalRecoveryCoordinator(
 /** Draft transport contract: implementation must be native-only and fixed-origin HTTPS. */
 internal interface ExistingTerminalRecoveryTransport {
     fun createUnbound(verifierHash: String): PendingRecoveryChallenge?
-    fun checkApproved(challengeId: String, verifierHash: String): TrustedRecoveryApproval?
+    /** deviceSecret is sent only in the fixed HTTPS request body; do not log, retain or mutate it. */
+    fun checkApproved(challengeId: String, deviceSecret: ByteArray): TrustedRecoveryApproval?
 }
 
 /** Unbound begin reply: no terminal ID or terminal/license/seat mutation is represented. */

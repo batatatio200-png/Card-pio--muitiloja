@@ -8,7 +8,7 @@ This is a **non-deployable foundation only**. Nothing here is wired to the live 
 - It does not save the secret or show recovery as complete until a native transport returns a `TrustedRecoveryApproval` matching challenge ID, verifier hash, an existing-terminal UUID, and challenge expiry.
 - `SecretVault` stores the secret only after that native coordinator path and refuses to overwrite an existing local credential.
 - Android unit tests cover unbound start, no vault write before approval, mismatched/untrusted response data, expired challenge, cancel, code redaction, and verifier encoding.
-- The paired PR #50 SQL additions are test-lab-only draft code under `tv_recovery_lab`; its synthetic test wraps all DDL and fixture writes in a transaction and ends in `ROLLBACK`.
+- The paired PR #50 SQL additions are test-lab-only draft code under `tv_recovery_lab`; the combined synthetic rollback harness wraps all DDL and fixture writes in one transaction and ends in `ROLLBACK`. Its poll function discloses the selected terminal only after the TV proves the same verifier secret.
 
 ## Remaining blockers before install/recovery
 

@@ -19,16 +19,16 @@ class ExistingTerminalRecoveryCoordinatorTest {
         var challenge = PendingRecoveryChallenge("223e4567-e89b-42d3-a456-426614174000", "0123456789", 1_700_000_300_000L)
         var approval: TrustedRecoveryApproval? = null
         var receivedChallengeId: String? = null
-        var receivedVerifierHash: String? = null
+        var receivedSecret: ByteArray? = null
 
         override fun createUnbound(verifierHash: String): PendingRecoveryChallenge? {
             this.verifierHash = verifierHash
             return challenge
         }
 
-        override fun checkApproved(challengeId: String, verifierHash: String): TrustedRecoveryApproval? {
+        override fun checkApproved(challengeId: String, deviceSecret: ByteArray): TrustedRecoveryApproval? {
             receivedChallengeId = challengeId
-            receivedVerifierHash = verifierHash
+            receivedSecret = deviceSecret.copyOf()
             return approval
         }
     }
@@ -70,7 +70,7 @@ class ExistingTerminalRecoveryCoordinatorTest {
         assertEquals(existingTerminalId, vault.savedId)
         assertArrayEquals(ByteArray(32), vault.savedSecret)
         assertEquals(challengeId, transport.receivedChallengeId)
-        assertEquals(transport.verifierHash, transport.receivedVerifierHash)
+        assertArrayEquals(ByteArray(32), transport.receivedSecret)
         assertTrue(vault.retainedReference!!.all { it == 0.toByte() })
         assertFalse(prompt.toString().contains("0123456789"))
         assertFalse(transport.approval.toString().contains(transport.verifierHash!!))
