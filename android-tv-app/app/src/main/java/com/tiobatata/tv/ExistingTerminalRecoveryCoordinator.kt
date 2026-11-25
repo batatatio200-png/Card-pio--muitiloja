@@ -22,6 +22,7 @@ internal class ExistingTerminalRecoveryCoordinator(
     private data class Pending(
         val challengeId: String,
         val displayCode: String,
+        val createdAtMillis: Long,
         val expiresAtMillis: Long,
         val verifierHash: String,
         val secret: ByteArray
@@ -46,6 +47,7 @@ internal class ExistingTerminalRecoveryCoordinator(
             pending = Pending(
                 challenge.challengeId,
                 challenge.displayCode,
+                now,
                 challenge.expiresAtMillis,
                 verifierHash,
                 secret
@@ -76,7 +78,7 @@ internal class ExistingTerminalRecoveryCoordinator(
                 !SecurityRules.isTerminalId(approval.terminalId) ||
                 approval.verifierHash != current.verifierHash ||
                 approval.expiresAtMillis != current.expiresAtMillis ||
-                approval.approvedAtMillis !in 1..current.expiresAtMillis ||
+                approval.approvedAtMillis !in current.createdAtMillis..current.expiresAtMillis ||
                 approval.approvedAtMillis > now) return false
             val stored = vault.storeAfterVerifiedCeremony(approval.terminalId, current.secret)
             if (stored) clearPending()
