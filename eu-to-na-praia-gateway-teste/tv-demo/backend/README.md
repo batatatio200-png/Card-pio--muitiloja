@@ -13,4 +13,4 @@ cd eu-to-na-praia-gateway-teste/tv-demo/backend
 python3 -m unittest -v
 ```
 
-O catálogo é representado por categoria → produtos vinculados, consultado por `store_id`; o editor de layout aceita módulos referenciando categorias/produtos existentes, conteúdo autorizado ou relógio. O preview/player existente ainda não consome este backend nem desenha os módulos. O limite de 16:9 e a composição são contratos do protótipo, não integração de TV.
+O catálogo é representado por categoria → produtos vinculados, consultado por `store_id`. `../layout.html` é um laboratório visual separado com categorias/produtos sintéticos e arraste/redimensionamento por ponteiro, além de mover/redimensionar por teclado; grava somente no `localStorage` do navegador. O serviço backend aceita módulos referenciando categorias/produtos existentes, conteúdo autorizado ou relógio e comprova a persistência da geometria nos testes SQLite. O laboratório visual não está conectado ao SQLite, catálogo vivo existente, preview/player ou TV física. O limite 16:9 e a composição são contratos do protótipo, não integração de TV.
