@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TV media library smoke test</title></head>
+<body>
+<p id="result">Carregando JS de biblioteca, sem conectar ao banco…</p>
+<script>window.addEventListener('error', e => { document.getElementById('result').textContent='Falha ao carregar/analisar JS: '+e.message; document.getElementById('result').dataset.result='fail'; });</script>
+<script src="../tv-media-library.js" onload="document.getElementById('result').textContent='JS carregado e analisado sem erro de sintaxe.';document.getElementById('result').dataset.result='pass'" onerror="document.getElementById('result').textContent='Falha no download do JS';document.getElementById('result').dataset.result='fail'"></script>
+</body></html>
