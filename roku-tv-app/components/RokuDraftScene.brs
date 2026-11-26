@@ -67,9 +67,9 @@ sub onSlideTimer()
     showCurrentItem()
 end sub
 
-sub moveBy(step as Integer)
+sub moveBy(delta as Integer)
     if m.items = invalid or m.items.count() = 0 then return
-    m.index = (m.index + step + m.items.count()) mod m.items.count()
+    m.index = (m.index + delta + m.items.count()) mod m.items.count()
     showCurrentItem()
 end sub
 
