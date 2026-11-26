@@ -1,0 +1,96 @@
+-- DRAFT ONLY — READ-ONLY DISCOVERY QUERIES + MIGRATION GATE
+-- NOT AN APPLIED MIGRATION. Every executable-looking query below is commented out.
+-- This file must never be pasted into migrations or applied as SQL.
+-- No customer_tv_* DDL was found in the repository's migration history.
+-- Read-only catalog inspection on 2026-11-25:
+--   TEST project ejsiymcevzdxeefptvmq (Supabase dashboard name:
+--     "Tio Batata TV Integration Test"): queried information_schema.columns for
+--     customer_tv_% in all schemas; result was 0 rows.
+--   Production project ghwzufzxshigdglyqksj (dashboard name:
+--     "Cardápio -muitilojas"): the same all-schema information_schema.columns
+--     SELECT returned 0 rows; Table Editor public search returned no results and
+--     PostgREST public OpenAPI exposed no customer_tv_* paths. config.js points here.
+--   Do not confuse the TEST project's database branch named "main Production" with
+--     the separate production project. Project ref is the environment discriminator.
+-- No customer, terminal, license, screen, schedule, or programming rows were read.
+-- No SQL migration, data write, deploy, pairing, or device action was performed.
+--
+-- READ-ONLY QUERY A — enumerate exact column/type metadata in all non-system schemas.
+-- Run separately in TEST and production SQL Editor. This is the query executed in TEST.
+-- SELECT c.table_schema, c.table_name, c.ordinal_position, c.column_name,
+--        c.data_type, c.udt_name, c.is_nullable
+-- FROM information_schema.columns AS c
+-- WHERE c.table_schema NOT IN ('pg_catalog', 'information_schema')
+--   AND (c.table_name LIKE 'customer_tv_%'
+--        OR c.table_name IN ('store_tv_terminals', 'store_tv_licenses', 'stores'))
+-- ORDER BY c.table_schema, c.table_name, c.ordinal_position;
+--
+-- READ-ONLY QUERY B — keys/FKs/unique/check constraints of relevant relations.
+-- SELECT tc.table_schema, tc.table_name, tc.constraint_name, tc.constraint_type,
+--        kcu.column_name, ccu.table_schema AS referenced_schema,
+--        ccu.table_name AS referenced_table, ccu.column_name AS referenced_column
+-- FROM information_schema.table_constraints AS tc
+-- LEFT JOIN information_schema.key_column_usage AS kcu
+--   ON kcu.constraint_catalog = tc.constraint_catalog
+--  AND kcu.constraint_schema = tc.constraint_schema
+--  AND kcu.constraint_name = tc.constraint_name
+--  AND kcu.table_name = tc.table_name
+-- LEFT JOIN information_schema.constraint_column_usage AS ccu
+--   ON ccu.constraint_catalog = tc.constraint_catalog
+--  AND ccu.constraint_schema = tc.constraint_schema
+--  AND ccu.constraint_name = tc.constraint_name
+-- WHERE tc.table_schema NOT IN ('pg_catalog', 'information_schema')
+--   AND (tc.table_name LIKE 'customer_tv_%'
+--        OR tc.table_name IN ('store_tv_terminals', 'store_tv_licenses', 'stores'))
+-- ORDER BY tc.table_schema, tc.table_name, tc.constraint_name, kcu.ordinal_position;
+--
+-- READ-ONLY QUERY C — row-level-security policies for only relevant relations.
+-- SELECT schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
+-- FROM pg_catalog.pg_policies
+-- WHERE tablename LIKE 'customer_tv_%'
+--    OR tablename IN ('store_tv_terminals', 'store_tv_licenses', 'stores')
+-- ORDER BY schemaname, tablename, policyname;
+--
+-- READ-ONLY QUERY D — routine signatures, bodies and client execute grants relevant
+-- to TV/screen/schedule names; review before designing a server-only read endpoint.
+-- SELECT n.nspname AS routine_schema, p.proname,
+--        pg_catalog.pg_get_function_identity_arguments(p.oid) AS arguments,
+--        p.prosecdef AS security_definer,
+--        has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_can_execute,
+--        has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_can_execute,
+--        pg_catalog.pg_get_functiondef(p.oid) AS definition
+-- FROM pg_catalog.pg_proc AS p
+-- JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+-- WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+--   AND (p.proname ILIKE '%tv%' OR p.proname ILIKE '%screen%'
+--        OR p.proname ILIKE '%schedule%')
+-- ORDER BY n.nspname, p.proname;
+--
+-- READ-ONLY QUERY E — inspect relation ownership and RLS enable/force state.
+-- SELECT n.nspname AS schema_name, c.relname AS relation_name,
+--        pg_catalog.pg_get_userbyid(c.relowner) AS owner,
+--        c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS rls_forced
+-- FROM pg_catalog.pg_class AS c
+-- JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+-- WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+--   AND (c.relname LIKE 'customer_tv_%'
+--        OR c.relname IN ('store_tv_terminals', 'store_tv_licenses', 'stores'))
+--   AND c.relkind IN ('r', 'p', 'v', 'm')
+-- ORDER BY n.nspname, c.relname;
+--
+-- NEXT TEST-ONLY MIGRATION DRAFT — no DDL until Queries A–E are reviewed and the
+-- actual screen/schedule schema is established. The migration design must add an
+-- explicit durable binding from an existing paired terminal and its same-store active
+-- license to exactly one existing scheduled screen; preserve all existing IDs and
+-- programming. Derive relation/column names and constraints from catalog results, not
+-- from client HTML. Enforce store equality and one-active-screen-per-terminal using
+-- authoritative keys/constraints or reviewed server-side validation. Keep credentials
+-- and nonce state server-only; do not create any client-read secret. Add server-only
+-- challenge issue/consume and authenticated read behavior only after the binding shape
+-- is reviewed. The read must re-check terminal/license/screen/store status and schedule
+-- on every request, use a short-lived single-use challenge, return typed EMPTY with an
+-- expiry, and perform no writes to schedule/terminal/license rows. Do not grant or use
+-- the legacy UUID-only get_store_tv_terminal_content RPC as native proof or fallback.
+-- Apply the eventual migration ONLY to an isolated TEST project after the operator
+-- verifies the project ref in the dashboard and explicitly authorizes that migration.
+-- Production is out of scope; never point an automated test at either project.
