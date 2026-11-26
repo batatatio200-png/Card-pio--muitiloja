@@ -11,7 +11,7 @@
 -- and public.store_tv_playlist_items (store-scoped ordered items via sort_order),
 -- alongside public.store_tv_terminals and public.store_tv_licenses.
 -- No screens, playlist graph, or schedule slots were found. Do not invent one or claim
--- the store_tv model represents a scheduled playlist. Verify FKs with corrected query.
+-- the store_tv model represents a scheduled playlist.
 --
 -- Observed relevant TEST columns:
 -- store_tv_settings: store_id, orientation, show_promotions/show_partners/show_products,
@@ -85,3 +85,10 @@
 -- programming model. They are not a client contract and must not be granted to app clients.
 -- The root cause is both the web client's missing customer_tv_* schema and the lack of an
 -- approved server endpoint that exposes the actual store_tv_* program to Android securely.
+--
+-- Grant audit finding (TEST, read-only): information_schema.role_table_grants showed
+-- authenticated has DELETE/INSERT/REFERENCES/SELECT/TRIGGER/TRUNCATE/UPDATE on
+-- public.store_tv_licenses. RLS is enabled but not forced. RLS does not constrain TRUNCATE;
+-- do not expose this table to Android/direct client writes. Treat as separate TEST security
+-- issue: identify grant source, prepare reviewed revoke/least-privilege change, and regression
+-- test admin flows before any application. No grant was altered in this task.
