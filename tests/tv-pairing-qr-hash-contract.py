@@ -1,0 +1,35 @@
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parent
+ADMIN = (ROOT / 'admin-main.html').read_text()
+TV_PAIR = (ROOT / 'tv-pair-main.html').read_text()
+
+class TvPairingQrHashTests(unittest.TestCase):
+    def test_scanner_extracts_token_from_qr_fragment(self):
+        match = re.search(r'function tokenFromQr\(raw\)\{.*?\}(?=async function pairTvToken)', ADMIN)
+        self.assertIsNotNone(match)
+        parser = match.group(0)
+        self.assertIn('new URL(raw,location.href)', parser)
+        self.assertIn('u.hash.replace(/^#/', parser)
+        self.assertIn("new URLSearchParams(hash)", parser)
+        self.assertIn("hp.get('tv_pair')||hp.get('token')", parser)
+        self.assertIn("valid(m?.[1])", parser)
+
+    def test_generated_tv_qr_and_scanner_share_hash_contract(self):
+        self.assertIn("adminUrl.hash='tv_pair='+encodeURIComponent(data.token)", TV_PAIR)
+        self.assertIn('const incomingPair=new URLSearchParams(location.search).get("tv_pair")||new URLSearchParams(location.hash.replace(/^#/,"")).get("tv_pair")', ADMIN)
+
+    def test_success_removes_pair_token_from_url_history(self):
+        self.assertIn("cleanPairUrl.searchParams.delete('tv_pair');cleanPairUrl.hash='';history.replaceState", ADMIN)
+
+    def test_rpc_only_runs_after_valid_token_and_store_admin_confirm(self):
+        pair = ADMIN.split('async function pairTvToken(raw)', 1)[1].split("document.getElementById('pairTvTerminal').onclick", 1)[0]
+        self.assertIn('const token=tokenFromQr(raw)', pair)
+        self.assertIn("if(!currentStore)", pair)
+        self.assertIn("if(!confirm('Vincular este terminal à loja '+currentStore.name+'?'))return false", pair)
+        self.assertIn("sb.rpc('complete_store_tv_terminal_pairing'", pair)
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
