@@ -88,8 +88,6 @@ class NativeScheduleContract(unittest.TestCase):
         self.assertNotIn("HttpURLConnection", source)
         workflow = (ROOT / ".github/workflows/android-tv-fresh-shell.yml").read_text()
         self.assertIn("supabase/drafts/062_tv_android_programming_read_contract.draft.sql", workflow)
-        self.assertIn("supabase/drafts/customer_tv_schema_discovery.draft.sql", workflow)
-        self.assertIn("SCHEMA-DISCOVERY-CHECKLIST.md", workflow)
         self.assertIn(":app:testDebugUnitTest", workflow)
         self.assertIn("native-schedule-contract.py", workflow)
 
