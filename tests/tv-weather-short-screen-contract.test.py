@@ -7,6 +7,7 @@ for marker in (
     '.sideInfo{padding-top:0;gap:6px}',
     '.stage{min-height:0;overflow:hidden}',
     '.slide{width:100%;height:100%;max-height:100%;min-height:0;border-radius:14px}',
+    '.media img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;border:0}',
     'object-fit:contain',
     '.portrait .screen{width:min(100vw,56.25vh)',
     'pairedTerminalContent?.playlist_id',
