@@ -17,6 +17,13 @@ class TvPairingQrHashTests(unittest.TestCase):
         self.assertIn("hp.get('tv_pair')||hp.get('token')", parser)
         self.assertIn("valid(m?.[1])", parser)
 
+    def test_pairing_screen_is_centered_without_vertical_overflow(self):
+        self.assertIn('display:flex;flex-direction:column;justify-content:flex-start', TV_PAIR)
+        self.assertIn('.wrap{width:min(700px,100%);text-align:center;margin:auto}', TV_PAIR)
+        self.assertIn('width:min(280px,72vw,42svh)', TV_PAIR)
+        self.assertIn('@media(max-height:620px)', TV_PAIR)
+        self.assertIn('object-fit:contain', TV_PAIR)
+
     def test_generated_tv_qr_and_scanner_share_hash_contract(self):
         self.assertIn("adminUrl.hash='tv_pair='+encodeURIComponent(data.token)", TV_PAIR)
         self.assertIn('const incomingPair=new URLSearchParams(location.search).get("tv_pair")||new URLSearchParams(location.hash.replace(/^#/,"")).get("tv_pair")', ADMIN)
