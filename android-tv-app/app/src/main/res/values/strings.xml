@@ -9,4 +9,25 @@
     <string name="player_retry_description">Recarregar o player confiável da TV</string>
     <string name="player_unavailable">Não foi possível carregar a tela. Verifique a internet e tente novamente.</string>
     <string name="mobile_unavailable">O gerenciamento das TVs e a edição de composição ainda não estão disponíveis neste app. O pareamento seguro e as APIs de gerenciamento precisam ser integrados e revisados primeiro.</string>
+    <string name="recovery_entry">Recuperar TV existente (teste)</string>
+    <string name="recovery_entry_description">Abrir recuperação de um terminal já vinculado; não cria nem reivindica outro terminal</string>
+    <string name="recovery_title">Recuperar vínculo desta TV</string>
+    <string name="recovery_test_note">TESTE / EM DESENVOLVIMENTO — somente projeto isolado. Não usar na TV de produção.</string>
+    <string name="recovery_code_hidden">Nenhum código de recuperação ativo</string>
+    <string name="recovery_no_challenge">Nenhuma solicitação ativa</string>
+    <string name="recovery_instructions">Use apenas para restaurar o segredo local de uma TV já vinculada após perda dos dados do app. O administrador precisa aprovar este código no painel de teste.</string>
+    <string name="recovery_start">Gerar código de teste</string>
+    <string name="recovery_cancel">Cancelar e voltar</string>
+    <string name="recovery_disabled">Recuperação indisponível neste build. Integração desativada com segurança.</string>
+    <string name="recovery_starting">Solicitando desafio seguro ao ambiente isolado…</string>
+    <string name="recovery_failed">Não foi possível iniciar. Verifique a rede/ambiente de teste e tente novamente.</string>
+    <string name="recovery_waiting_approval">Informe este código ao administrador do painel de teste para aprovação. O segredo não é exibido.</string>
+    <string name="recovery_countdown">Expira em %1$d:%2$02d</string>
+    <string name="recovery_countdown_description">Tempo restante até o desafio expirar</string>
+    <string name="recovery_code_accessible">Código de teste em 10 dígitos: %1$s</string>
+    <string name="recovery_expired">O código expirou e foi descartado. Você pode gerar outro.</string>
+    <string name="recovery_complete_code">✓</string>
+    <string name="recovery_stored_not_player">A aprovação foi validada e o segredo foi armazenado localmente. A integração com o player/retomada da programação ainda não está concluída; este app não está pronto para uso em produção.</string>
+    <string name="recovery_start_again">Recuperação concluída</string>
+    <string name="recovery_exit">Fechar sem iniciar novo pareamento</string>
 </resources>
