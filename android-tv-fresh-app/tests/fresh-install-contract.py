@@ -10,16 +10,36 @@ class FreshInstallContract(unittest.TestCase):
         self.assertIn('applicationId = "com.tiobatata.tv.fresh"', text)
         self.assertIn('namespace = "com.tiobatata.tv.fresh"', text)
 
-    def test_leanback_entry_without_runtime_permissions(self):
+    def test_leanback_entry_without_runtime_permissions_and_phone_portrait_lock(self):
         text = (ROOT / 'app/src/main/AndroidManifest.xml').read_text()
         self.assertIn('android.software.leanback', text)
         self.assertIn('android.intent.category.LEANBACK_LAUNCHER', text)
         self.assertNotIn('<uses-permission', text)
+        self.assertNotIn('screenOrientation', text)
 
-    def test_screen_fails_closed_and_has_no_old_app_or_network_path(self):
+    def test_local_demo_has_real_selection_controls_and_no_backend_path(self):
         text = (JAVA / 'MainActivity.java').read_text()
-        self.assertIn('Programação indisponível', text)
-        self.assertIn('Nenhum terminal', text)
+        for feature in ('DEMO LOCAL', 'Anterior', 'Próximo', 'Reproduzir', 'Pausar', 'showItem', 'setOnClickListener', 'postDelayed', 'DEMONSTRAÇÃO', 'Conteúdo fictício'):
+            self.assertIn(feature, text)
+        self.assertIn('new DemoItem[]', text)
+        self.assertGreaterEqual(text.count('new DemoItem('), 4)
+        for forbidden in ('SharedPreferences', 'get_store_tv_terminal_content', 'tv-screen.html', 'HttpURLConnection', 'https://', 'Supabase', 'device_verifier_hash'):
+            self.assertNotIn(forbidden, text)
+        manifest = (ROOT / 'app/src/main/AndroidManifest.xml').read_text()
+        self.assertNotIn('<uses-permission', manifest)
+
+    def test_readme_labels_demo_and_describes_download(self):
+        text = (ROOT / 'README.md').read_text()
+        self.assertIn('offline DEMO APK', text)
+        self.assertIn('fresh-android-tv-debug-untested', text)
+        self.assertIn('real store programming', text)
+        self.assertIn('device_verifier_hash', text)
+        self.assertIn('Package ID remains `com.tiobatata.tv.fresh`', text)
+
+    def test_screen_stays_fail_closed_without_demo_data_being_live_programming(self):
+        text = (JAVA / 'MainActivity.java').read_text()
+        self.assertIn('Fully offline interaction demo', text)
+        self.assertNotIn('UnconfiguredStoreProgrammingSource', text)
         for forbidden in ('SharedPreferences', 'get_store_tv_terminal_content', 'tv-screen.html', 'HttpURLConnection', 'Supabase'):
             self.assertNotIn(forbidden, text)
 

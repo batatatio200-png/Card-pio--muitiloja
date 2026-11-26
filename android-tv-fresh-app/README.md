@@ -1,20 +1,35 @@
-# Fresh Android TV app — secure programming source (draft)
+# Tio Batata TV — offline DEMO APK
 
-This is a separate Android application (`com.tiobatata.tv.fresh`), not a replacement or recovery of the installed TV app. It remains fail-closed and does not fetch programming.
+This PR now produces an installable Android debug APK so the screen and remote/touch interaction can be tried immediately. Package ID remains `com.tiobatata.tv.fresh`; the launcher app name/label is unchanged.
 
-## Actual programming model discovered
+## What this demo does
 
-Read-only Supabase TEST catalog inspection (project `ejsiymcevzdxeefptvmq`, dashboard **Tio Batata TV Integration Test**) found the existing `public.store_tv_settings` + `public.store_tv_playlist_items` model. Settings are per-store; items are per-store and ordered with `sort_order`, with title/media/duration/active fields. No `customer_tv_*`, screen, separate playlist, or schedule-slot relations appeared in the enumerated TEST catalog. Thus the current web player's `?tela=` branch asks for missing relations and is the immediate schema mismatch. The actual schema supports store-level ordered active items, not scheduled screens/time slots. Full evidence and approval gate are in `SCHEMA-DISCOVERY-CHECKLIST.md`.
+- Runs entirely offline: no Internet permission, backend URL, account, pairing, or store data.
+- Shows a synthetic food-programming screen with four sample items, illustrative emoji/poster gradients, descriptions and sample prices.
+- Tap a playlist item or use the Android TV remote's D-pad and OK to select it.
+- Use Previous / Pause-Resume / Next; when playing, the demo automatically advances every 7 seconds.
+- Layout adapts to portrait phones and landscape TV screens. It keeps the display awake while open.
 
-The source boundary is corrected to describe a future server-resolved store-program snapshot based on these verified relations. No direct native Supabase read is safe: the rows are public-readable for published stores, terminal UUID is not device proof, and legacy `get_store_tv_terminal_content(uuid)` is forbidden for native auth/fallback. The existing `UnconfiguredStoreProgrammingSource` still returns `SECURE_READ_API_NOT_CONFIGURED`.
+All content is fictitious and is not a live Tio Batata store menu. This is an interaction demo, **not** real store programming, image/video delivery, or a production player. The secure backend adapter remains deliberately unconfigured and is not called by Demo Mode. In particular, no endpoint uses `device_verifier_hash`: authenticated store admins can read that value from the existing terminal table, so treating it as an HMAC secret would let an admin forge device proofs.
 
-`ScheduleResolver` and its JVM tests are an isolated hypothetical security/schedule model only; they are not connected to the source and are not evidence that schedule tables exist. Do not infer scheduled playlist support from these classes.
+## Download and install
 
-## Required next work (not authorized/applied here)
+On PR #150, open **Checks** and select the successful **Fresh Android TV debug APK artifact** workflow run. Download the artifact named `fresh-android-tv-debug-untested`, unzip it, then open the APK on an Android phone/TV and allow installation from the file manager if Android prompts. For USB debugging, use:
 
-- Complete corrected read-only FK/unique constraints and TV routine definition/grant inspection in TEST.
-- Review a server-only, device-key/nonce-authenticated Edge Function that derives store from the authenticated terminal; rechecks terminal/license/store on every request and returns settings plus active items ordered by `sort_order,id`.
-- Decide whether scheduled slots are a real requirement; add their schema only after product approval and a separate reviewed TEST migration.
-- Implement/test endpoint in isolated TEST after explicit approval. No production, pairing, terminal/license writes or device install.
+```sh
+adb install -r app-debug.apk
+```
 
-No Supabase write/deploy or device action occurred. This is a programming-source blocker fix in design/tests, not an operational player or release.
+The artifact is a debug build for immediate test only, not signed for store release. CI retains it for 7 days. If Android refuses to install because a same-package build is already present with a different signing key, uninstall only the **separate fresh demo app** (`com.tiobatata.tv.fresh`) and try again; do not uninstall or alter the existing TV application.
+
+## Build and checks
+
+With JDK 17 and Android SDK platform 35:
+
+```sh
+gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+python3 tests/fresh-install-contract.py
+python3 tests/native-schedule-contract.py
+```
+
+CI runs Android unit tests/build and the Python source contracts on this PR. No physical-device test was performed by this change. Actual authenticated store playback remains blocked until a safe device-secret/public-key provisioning and server-verifiable endpoint are implemented and tested separately.
