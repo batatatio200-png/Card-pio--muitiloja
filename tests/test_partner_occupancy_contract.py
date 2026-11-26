@@ -14,7 +14,7 @@ class PartnerOccupancyContract(unittest.TestCase):
         self.assertIn("if (unavailable) button.dataset.adUnavailable = 'true'", JS)
         self.assertIn('if(forceUnavailable)', (ROOT / 'partner-ad-application.js').read_text())
         self.assertIn('occupiedSlotKeys.has(slot.slot_key) ? null : invitationCard(slot)', JS)
-        self.assertIn("occupiedSlotKeys.has('nearby-highlight')", JS)
+        self.assertIn("key === 'nearby-highlight'", JS)
 
     def test_nearby_demo_partner_area_is_removed_even_when_inventory_is_unknown(self):
         self.assertIn('function render(anchor)', JS)
