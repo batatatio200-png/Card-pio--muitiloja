@@ -117,7 +117,7 @@ BEGIN
   END IF;
   DELETE FROM public.store_tv_playlist_media WHERE playlist_id=v_playlist_id;
   INSERT INTO public.store_tv_playlist_media(playlist_id,media_id,sort_order,display_seconds)
-  SELECT v_playlist_id,(e->>'media_id')::uuid,(e.ordinality-1)::integer,coalesce((e.value->>'display_seconds')::integer,15)
+  SELECT v_playlist_id,(e.value->>'media_id')::uuid,(e.ordinality-1)::integer,coalesce((e.value->>'display_seconds')::integer,15)
   FROM jsonb_array_elements(coalesce(p_items,'[]'::jsonb)) WITH ORDINALITY e(value,ordinality);
   RETURN v_playlist_id;
 END;$function$;
