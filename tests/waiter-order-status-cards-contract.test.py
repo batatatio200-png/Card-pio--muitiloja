@@ -5,6 +5,7 @@ web = (root / 'web.html').read_text()
 sql = (root / 'supabase/migrations/20261126213900_waiter_session_order_status_rows.sql').read_text()
 tv = (root / 'tv-screen.html').read_text()
 tvsql = (root / 'supabase/migrations/20261126213800_tv_order_status_immediate.sql').read_text()
+config = (root / 'config.js').read_text()
 
 # The waiter session returns separate order rows and never folds statuses together.
 assert "'order_number',o.order_number" in sql
@@ -32,4 +33,6 @@ assert 'created_by_display_name' in tvsql and 'assigned_waiter_name' in tvsql
 assert 'customer_phone' not in tvsql and 'address' not in tvsql
 assert 'orderBoardSignature' in tv and 'if(changed&&rows.length){renderOrderBoard(rows,0)}' in tv
 assert 'orderPoll=setInterval(pollOrders,2000)' in tv
+assert 'deploy-preview-172--tio-batata-cardapio.netlify.app' in config
+assert 'https://ejsiymcevzdxeefptvmq.supabase.co' in config
 print('Waiter order cards / per-order statuses / immediate TV changes: PASS')
