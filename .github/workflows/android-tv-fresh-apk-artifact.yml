@@ -26,13 +26,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Run unit tests and assemble debug APK
+      - name: Build fresh app
         working-directory: android-tv-fresh-app
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
-      - name: Upload APK marked untested
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Run native schedule resolver unit tests
+        working-directory: android-tv-fresh-app
+        run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Run source pairing contract tests
+        run: python3 android-tv-fresh-app/tests/fresh-install-contract.py
+      - name: Run native schedule contract tests
+        run: python3 android-tv-fresh-app/tests/native-schedule-contract.py
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fresh-android-tv-debug-untested
-          path: android-tv-fresh-app/app/build/outputs/apk/debug/*.apk
+          name: android-tv-fresh-debug-${{ github.sha }}
+          path: android-tv-fresh-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
