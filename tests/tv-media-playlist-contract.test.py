@@ -23,6 +23,7 @@ for marker in (
     "public.assign_store_tv_terminal_playlists",
     "m.store_id=p_store_id",
     "store_tv_media_public_read",
+    "GRANT SELECT ON public.store_tv_media TO anon, authenticated",
 ):
     assert marker in sql, marker
 
