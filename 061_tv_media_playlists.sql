@@ -103,9 +103,9 @@ BEGIN
   SELECT count(*) INTO v_count FROM jsonb_array_elements(coalesce(p_items,'[]'::jsonb));
   IF v_count > 500 THEN RAISE EXCEPTION 'A playlist ultrapassa 500 itens.'; END IF;
   IF EXISTS (
-    SELECT 1 FROM jsonb_array_elements(coalesce(p_items,'[]'::jsonb)) e
-    LEFT JOIN public.store_tv_media m ON m.id=(e->>'media_id')::uuid AND m.store_id=p_store_id
-    WHERE m.id IS NULL OR coalesce((e->>'display_seconds')::integer,15) NOT BETWEEN 5 AND 300
+    SELECT 1 FROM jsonb_array_elements(coalesce(p_items,'[]'::jsonb)) AS e(value)
+    LEFT JOIN public.store_tv_media m ON m.id=(e.value->>'media_id')::uuid AND m.store_id=p_store_id
+    WHERE m.id IS NULL OR coalesce((e.value->>'display_seconds')::integer,15) NOT BETWEEN 5 AND 300
   ) THEN RAISE EXCEPTION 'Há uma mídia inválida ou tempo fora de 5 a 300 segundos.'; END IF;
   IF p_playlist_id IS NULL THEN
     INSERT INTO public.store_tv_playlists(store_id,name,description) VALUES(p_store_id,trim(p_name),coalesce(p_description,'')) RETURNING id INTO v_playlist_id;
