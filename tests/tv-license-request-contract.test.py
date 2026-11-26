@@ -1,7 +1,7 @@
 from pathlib import Path
 r=Path(__file__).resolve().parents[1]
-sql=(r/"20261126203000_tv_license_requests.sql").read_text()
-master=(r/"platform-main.html").read_text();store=(r/"upgrades.html").read_text();admin=(r/"admin.html").read_text()
+sql=(r/"supabase/migrations/20261126203000_tv_license_requests.sql").read_text()
+master=(r/"platform-admin.html").read_text();store=(r/"store-upgrades.html").read_text();admin=(r/"admin.html").read_text()
 assert "CREATE TABLE IF NOT EXISTS public.store_tv_license_requests" in sql
 assert "ON public.store_tv_license_requests(store_id) WHERE status='pending'" in sql
 assert "m.role IN ('owner','admin')" in sql
