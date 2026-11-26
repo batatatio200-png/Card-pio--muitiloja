@@ -13,5 +13,5 @@ for marker in (
     'pairedTerminalContent?.playlist_id',
 ):
     assert marker in html, marker
-assert html.index('</header><aside class="sideInfo">') < html.index('<section class="stage"')
+assert html.index('<header class="top">') < html.index('<div id="weatherLayer"></div>') < html.index('<div class="clock" id="clock">') < html.index('<section class="stage"')
 print('Short landscape / Totem fit and media preservation: PASS')
