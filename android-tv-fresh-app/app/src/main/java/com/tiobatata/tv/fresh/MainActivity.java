@@ -3,6 +3,7 @@ package com.tiobatata.tv.fresh;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.graphics.Color;
 import android.net.http.SslError;
 import android.os.Bundle;
@@ -22,17 +23,18 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
-/** Fresh package host for the already-active Tio Batata TV terminal and existing web player. */
+/** Replacement Android TV host for the existing Tio Batata pairing page and web player. */
 public final class MainActivity extends Activity {
     static final String PREFS = "tio_tv_fresh_options";
     static final String PREF_AUTO_START = "auto_start_after_boot";
     private static final String PLAYER_URL = "https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=d73d2010-5280-4967-8862-de74f028acc3&loja=tio-batata";
     private static final String PAIR_URL = "https://tio-batata-cardapio.netlify.app/tv-pair.html";
     private static final String HOST = "tio-batata-cardapio.netlify.app";
-    private static final String TERMINAL_ID = "d73d2010-5280-4967-8862-de74f028acc3";
+    private static final String STORE_SLUG = "tio-batata";
     private WebView webView;
     private TextView status;
     private String trustedUrl = PLAYER_URL;
+    private boolean pairFlow = false;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override public void onCreate(Bundle state) {
@@ -76,6 +78,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (isTrustedPlayerUrl(url)) {
                     trustedUrl = url;
+                    pairFlow = false;
                     getPreferences(MODE_PRIVATE).edit().putString("trusted_player_url", url).apply();
                 }
                 status.setVisibility(View.GONE);
@@ -105,7 +108,8 @@ public final class MainActivity extends Activity {
             URI u = new URI(raw);
             if (!"https".equalsIgnoreCase(u.getScheme()) || !HOST.equalsIgnoreCase(u.getHost()) || (u.getPort() != -1 && u.getPort() != 443) || u.getRawUserInfo() != null || u.getRawFragment() != null) return false;
             String path = u.getRawPath();
-            return "/tv-pair.html".equals(path) || "/tv-screen.html".equals(path) || "/".equals(path);
+            if ("/tv-pair.html".equals(path) || "/tv-screen.html".equals(path)) return true;
+            return false;
         } catch (Exception ignored) { return false; }
     }
 
@@ -122,7 +126,7 @@ public final class MainActivity extends Activity {
         if (raw == null || !raw.startsWith("https://" + HOST + "/tv-screen.html?")) return false;
         try {
             URI u = new URI(raw);
-            if (!"https".equalsIgnoreCase(u.getScheme()) || !HOST.equalsIgnoreCase(u.getHost()) || (u.getPort() != -1 && u.getPort() != 443) || u.getRawUserInfo() != null || !"/tv-screen.html".equals(u.getRawPath()) || u.getRawFragment() != null) return false;
+            if (!"https".equalsIgnoreCase(u.getScheme()) || !HOST.equalsIgnoreCase(u.getHost()) || !"/tv-screen.html".equals(u.getRawPath()) || u.getRawFragment() != null) return false;
             String terminal = null, store = null;
             for (String part : u.getRawQuery().split("&")) {
                 String[] kv = part.split("=", 2);
@@ -132,7 +136,7 @@ public final class MainActivity extends Activity {
                 else if ("loja".equals(key) && store == null) store = value;
                 else return false;
             }
-            return TERMINAL_ID.equalsIgnoreCase(terminal) && "tio-batata".equals(store);
+            return terminal != null && terminal.matches("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$") && STORE_SLUG.equals(store);
         } catch (Exception ignored) { return false; }
     }
 
@@ -157,14 +161,15 @@ public final class MainActivity extends Activity {
         content.setPadding(28, 14, 28, 0);
         content.addView(auto);
         new AlertDialog.Builder(this).setTitle("Tio Batata TV")
-                .setMessage("Player Web existente. A opção de pareamento abre a página QR/código já usada pela TV.")
+                .setMessage("Player Web existente. A opção de pareamento abre a página QR/código já usada pela loja.")
                 .setView(content)
                 .setNegativeButton("Fechar", null)
-                .setNeutralButton("Parear novamente", (d, w) -> webView.loadUrl(PAIR_URL))
+                .setNeutralButton("Parear novamente", (d, w) -> { pairFlow = true; webView.loadUrl(PAIR_URL); })
                 .setPositiveButton("Salvar e atualizar", (d, w) -> {
                     boolean enabled = auto.isChecked();
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(PREF_AUTO_START, enabled).apply();
                     Toast.makeText(this, enabled ? "Início automático ativado." : "Início automático desativado.", Toast.LENGTH_SHORT).show();
+                    pairFlow = false;
                     webView.loadUrl(trustedUrl);
                 }).show();
     }

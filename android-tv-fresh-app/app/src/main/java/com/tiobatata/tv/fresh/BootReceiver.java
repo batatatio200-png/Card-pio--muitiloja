@@ -5,9 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
 
-/** Optional user-enabled TEST-only launch after Android reports that boot has completed. */
+/** Optional user-enabled launch after Android reports that boot has completed. */
 public final class BootReceiver extends BroadcastReceiver {
-    private static final String TAG = "TioBatataTvTest";
+    private static final String TAG = "TioBatataTv";
 
     @Override public void onReceive(Context context, Intent intent) {
         if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
@@ -21,7 +21,7 @@ public final class BootReceiver extends BroadcastReceiver {
             context.startActivity(launch);
         } catch (RuntimeException blockedByAndroid) {
             // Newer Android/TV builds may forbid background Activity launches. Do not bypass it.
-            Log.w(TAG, "Android TV blocked the optional TEST app boot launch; start it from the TV launcher.");
+            Log.w(TAG, "Android TV blocked the optional TV app boot launch; start it from the TV launcher.");
         }
     }
 }
