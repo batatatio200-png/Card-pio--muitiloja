@@ -3,8 +3,8 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parent
-ADMIN = (ROOT / 'admin-main.html').read_text()
-TV_PAIR = (ROOT / 'tv-pair-main.html').read_text()
+ADMIN = (ROOT / 'admin-main.html').read_text() if (ROOT / 'admin-main.html').exists() else (ROOT.parent / 'admin.html').read_text()
+TV_PAIR = (ROOT / 'tv-pair-main.html').read_text() if (ROOT / 'tv-pair-main.html').exists() else (ROOT.parent / 'tv-pair.html').read_text()
 
 class TvPairingQrHashTests(unittest.TestCase):
     def test_scanner_extracts_token_from_qr_fragment(self):
