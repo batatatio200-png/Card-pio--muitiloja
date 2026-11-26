@@ -142,7 +142,7 @@ public final class MainActivity extends Activity {
         heroIllustration = new ProductIllustrationView();
         heroIllustration.setContentDescription("Ilustração demonstrativa do produto selecionado");
         heroIllustration.setMinimumHeight(dp(wide ? 112 : 132));
-        LinearLayout.LayoutParams illustrationLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        LinearLayout.LayoutParams illustrationLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(wide ? 150 : 180));
         illustrationLp.setMargins(dp(10), dp(4), dp(10), dp(2));
         poster.addView(heroIllustration, illustrationLp);
 
