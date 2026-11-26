@@ -7,26 +7,27 @@ WEB = (ROOT / 'web.html').read_text()
 SQL = (ROOT / 'supabase/drafts/081_partner_ad_occupancy.draft.sql').read_text()
 
 class PartnerOccupancyContract(unittest.TestCase):
-    def test_unknown_occupancy_fails_closed_and_known_occupied_slots_suppress_invites(self):
+    def test_unknown_occupancy_fails_closed_for_paid_slots(self):
         self.assertIn('let occupancyKnown = false', JS)
         self.assertIn('function setOccupiedSlots(value)', JS)
         self.assertIn('if (!occupancyKnown) return [...regular, ...FEATURED.map(slot => paid.get(slot.slot_key) || invitationCard(slot, true))]', JS)
-        self.assertIn('if (!occupancyKnown) return SLOTS', JS)
         self.assertIn("if (unavailable) button.dataset.adUnavailable = 'true'", JS)
         self.assertIn('if(forceUnavailable)', (ROOT / 'partner-ad-application.js').read_text())
         self.assertIn('occupiedSlotKeys.has(slot.slot_key) ? null : invitationCard(slot)', JS)
-        self.assertIn("occupiedSlotKeys.has('nearby-highlight')", JS)
+        self.assertIn("key === 'nearby-highlight'", JS)
 
-    def test_nearby_demo_cards_share_one_guarded_inventory_key(self):
-        self.assertIn("addCta(body, 'nearby-highlight', slot.category", JS)
-        self.assertIn('Todos estes convites usam a mesma posição única de parceiros próximos', JS)
-        self.assertIn("occupiedSlotKeys.has('nearby-highlight')", JS)
+    def test_nearby_demo_partner_area_is_removed_even_when_inventory_is_unknown(self):
+        self.assertIn('function render(anchor)', JS)
+        self.assertIn("if (existing) existing.remove()", JS)
+        self.assertIn('return null;', JS)
+        self.assertNotIn('addCta(body,', JS)
+        self.assertNotIn('invitationSlots(', JS)
 
-    def test_web_reads_occupancy_before_render_and_repaints_carousel(self):
+    def test_web_reads_partner_data_and_invocation_removes_any_stale_demo_section(self):
         self.assertIn("db.rpc('get_public_partner_ad_occupancy'", WEB)
         self.assertIn('Inventário de anúncios indisponível; convites ocultos', WEB)
-        self.assertIn("if(!s){notice.textContent='Esta loja ainda não publicou o cardápio ou o link está incorreto.';if(slug==='tio-batata'){await loadApprovedPartnerAds();await loadPartnerInvitations()}return}", WEB)
-        self.assertIn('window.PartnerCarouselSlots.render(anchor,slug,nearby);renderPartnerCarousel()', WEB)
+        self.assertIn("window.PartnerCarouselSlots.render(anchor,slug,nearby);renderPartnerCarousel()", WEB)
+        self.assertIn("db.rpc('get_qr_nearby_partners'", WEB)
 
     def test_public_rpc_returns_only_active_slot_keys_and_no_private_ad_fields(self):
         self.assertIn('RETURNS jsonb', SQL)
