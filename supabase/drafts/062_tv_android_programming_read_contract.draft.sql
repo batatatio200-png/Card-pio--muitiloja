@@ -86,9 +86,15 @@
 -- The root cause is both the web client's missing customer_tv_* schema and the lack of an
 -- approved server endpoint that exposes the actual store_tv_* program to Android securely.
 --
--- Grant audit finding (TEST, read-only): information_schema.role_table_grants showed
--- authenticated has DELETE/INSERT/REFERENCES/SELECT/TRIGGER/TRUNCATE/UPDATE on
--- public.store_tv_licenses. RLS is enabled but not forced. RLS does not constrain TRUNCATE;
--- do not expose this table to Android/direct client writes. Treat as separate TEST security
--- issue: identify grant source, prepare reviewed revoke/least-privilege change, and regression
--- test admin flows before any application. No grant was altered in this task.
+-- Grant audit and TEST-only action (2026-11-26): read-only inspection initially showed
+-- authenticated with DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on
+-- public.store_tv_licenses. After that inspection, exactly one statement was executed
+-- manually, only in TEST project ref ejsiymcevzdxeefptvmq:
+-- REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.store_tv_licenses FROM authenticated;
+-- Read-back confirmed authenticated retains DELETE, INSERT, SELECT, UPDATE and no longer
+-- has TRUNCATE, REFERENCES, or TRIGGER. No other privilege was changed. Production project
+-- ref ghwzufzxshigdglyqksj was not touched. RLS is enabled but not forced; it does not
+-- constrain TRUNCATE, so do not expose this table to Android/direct client writes. The
+-- idempotent, TEST-only record with verification queries is
+-- supabase/drafts/063_store_tv_licenses_authenticated_least_privilege.draft.sql; it is not
+-- an applied migration and this PR does not apply any database change.

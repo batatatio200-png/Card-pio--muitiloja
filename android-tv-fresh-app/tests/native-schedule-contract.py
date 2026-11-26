@@ -52,15 +52,41 @@ class NativeProgrammingContract(unittest.TestCase):
             self.assertNotIn("get_store_tv_terminal_content", path.read_text())
 
     def test_verified_catalog_constraints_and_helpers_are_not_misused_as_client_api(self):
-        text = DRAFT.read_text()
+        text = " ".join(DRAFT.read_text().split())
         self.assertIn("store_tv_terminals(store_id,license_id)", text)
         self.assertIn("ON DELETE RESTRICT", text)
         self.assertIn("get_store_tv_terminal_content(uuid)", text)
         self.assertIn("EXECUTE anon+authenticated", text)
         self.assertIn("tv_device_minimal_content(uuid,uuid)", text)
         self.assertIn("not store_tv_playlist_items", text)
-        self.assertIn("authenticated has DELETE/INSERT/REFERENCES/SELECT/TRIGGER/TRUNCATE/UPDATE", text)
-        self.assertIn("RLS does not constrain TRUNCATE", text)
+        self.assertIn("authenticated with DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE", text)
+        self.assertIn("authenticated retains DELETE, INSERT, SELECT, UPDATE", text)
+        self.assertIn("authenticated retains DELETE, INSERT, SELECT, UPDATE", text)
+        self.assertIn("has TRUNCATE, REFERENCES, or TRIGGER", text)
+        self.assertIn("No other privilege was changed", text)
+        self.assertIn("Production project", text)
+        self.assertIn("constrain TRUNCATE, so do not expose", text)
+
+    def test_license_privilege_draft_records_only_the_test_revocation_and_readback(self):
+        text = (ROOT / "supabase/drafts/063_store_tv_licenses_authenticated_least_privilege.draft.sql").read_text()
+        self.assertIn("DRAFT ONLY", text)
+        normalized = " ".join(text.split())
+        self.assertIn("already applied manually only to TEST", normalized)
+        self.assertIn("ejsiymcevzdxeefptvmq", text)
+        self.assertIn("Production project ref ghwzufzxshigdglyqksj was not touched", normalized)
+        revoke = "REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.store_tv_licenses FROM authenticated;"
+        self.assertEqual(1, text.count(revoke))
+        self.assertIn("('DELETE', true)", text)
+        self.assertIn("('INSERT', true)", text)
+        self.assertIn("('SELECT', true)", text)
+        self.assertIn("('UPDATE', true)", text)
+        self.assertIn("('TRUNCATE', false)", text)
+        self.assertIn("('REFERENCES', false)", text)
+        self.assertIn("('TRIGGER', false)", text)
+        executable = [line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("--")]
+        self.assertEqual(1, sum(line.startswith("REVOKE ") for line in executable))
+        self.assertFalse(any(line.startswith("GRANT ") for line in executable))
+        self.assertTrue(any(line.startswith("WITH expected(") for line in executable))
 
     def test_source_stays_fail_closed_without_server_contract(self):
         source = (JAVA / "UnconfiguredStoreProgrammingSource.java").read_text()
