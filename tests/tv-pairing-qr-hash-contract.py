@@ -7,6 +7,13 @@ ADMIN = (ROOT / 'admin-main.html').read_text() if (ROOT / 'admin-main.html').exi
 TV_PAIR = (ROOT / 'tv-pair-main.html').read_text() if (ROOT / 'tv-pair-main.html').exists() else (ROOT.parent / 'tv-pair.html').read_text()
 
 class TvPairingQrHashTests(unittest.TestCase):
+    def test_this_pr_preview_uses_isolated_test_backend(self):
+        config = (ROOT / 'config.js').read_text() if (ROOT / 'config.js').exists() else (ROOT.parent / 'config.js').read_text()
+        self.assertIn('deploy-preview-171--tio-batata-cardapio.netlify.app', config)
+        self.assertIn('https://ejsiymcevzdxeefptvmq.supabase.co', config)
+        test_branch = config.split('const tvPreviewHost', 1)[1].split('window.APP_CONFIG =', 1)[0]
+        self.assertIn('deploy-preview-171--tio-batata-cardapio.netlify.app', test_branch)
+
     def test_scanner_extracts_token_from_qr_fragment(self):
         match = re.search(r'function tokenFromQr\(raw\)\{.*?\}(?=async function pairTvToken)', ADMIN)
         self.assertIsNotNone(match)
