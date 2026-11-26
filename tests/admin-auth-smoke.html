@@ -1,28 +1,10 @@
 <!doctype html>
-<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnóstico local de login do painel</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnóstico local do login ADM</title></head>
 <body style="font:16px system-ui;max-width:850px;margin:24px auto;padding:0 14px;color:#17202a">
-<h1>Verificação de inicialização do login</h1><p>Somente leitura: esta página abre o ADM dentro de um iframe e verifica se os handlers dos botões foram conectados. Não clica nos botões, não envia e-mail e não grava dados.</p>
-<pre id="result">Carregando o painel…</pre><iframe id="admin" src="../admin" title="ADM" style="position:absolute;left:-10000px;width:900px;height:700px"></iframe>
+<h1>Verificação de inicialização do login</h1><p>Somente leitura: verifica se os handlers dos botões foram conectados. Não clica nos botões, não envia e-mail e não grava dados.</p>
+<pre id="result">Carregando o painel…</pre><iframe id="admin" title="ADM" style="position:absolute;left:-10000px;width:900px;height:700px"></iframe>
 <script>
 const out=document.getElementById('result'),frame=document.getElementById('admin');
-frame.addEventListener('load',()=>setTimeout(()=>{
- try{
-  const d=frame.contentDocument,w=frame.contentWindow;
-  const get=id=>d.getElementById(id);
-  const result={
-   page:frame.contentWindow.location.pathname,
-   emailField:!!get('email'),
-   signInButton:!!get('signIn'),
-   signInHandler:typeof get('signIn')?.onclick,
-   signUpHandler:typeof get('signUp')?.onclick,
-   forgotPasswordHandler:typeof get('forgotPassword')?.onclick,
-   authMessage:!!get('authMsg'),
-   appConfig:typeof w.APP_CONFIG,
-   supabaseGlobal:typeof w.supabase,
-   mainAdminScriptLoaded:!!get('signIn')?.onclick&&!!get('forgotPassword')?.onclick
-  };
-  out.textContent=JSON.stringify(result,null,2);
-  out.dataset.result=result.mainAdminScriptLoaded?'pass':'fail';
- }catch(e){out.textContent='Não foi possível ler o iframe: '+e.message;out.dataset.result='fail'}
-},500));
+function inspect(){setTimeout(()=>{try{const d=frame.contentDocument,w=frame.contentWindow;const get=id=>d.getElementById(id);const result={page:w.location.pathname,emailField:!!get('email'),signInButton:!!get('signIn'),signInHandler:typeof get('signIn')?.onclick,signUpHandler:typeof get('signUp')?.onclick,forgotPasswordHandler:typeof get('forgotPassword')?.onclick,authMessage:!!get('authMsg'),appConfig:typeof w.APP_CONFIG,supabaseGlobal:typeof w.supabase};result.mainAdminScriptLoaded=result.signInHandler==='function'&&result.forgotPasswordHandler==='function';out.textContent=JSON.stringify(result,null,2);out.dataset.result=result.mainAdminScriptLoaded?'pass':'fail'}catch(e){out.textContent='Erro lendo a página do ADM: '+e.message;out.dataset.result='fail'}},1000)}
+frame.addEventListener('load',inspect);frame.src='../admin';
 </script></body></html>
