@@ -9,87 +9,71 @@ CATALOG_DRAFT = ROOT / "supabase/drafts/customer_tv_schema_discovery.draft.sql"
 CHECKLIST = APP / "SCHEMA-DISCOVERY-CHECKLIST.md"
 
 
-class NativeScheduleContract(unittest.TestCase):
-    def test_draft_is_design_only_and_documents_actual_schema_gap(self):
+class NativeProgrammingContract(unittest.TestCase):
+    def test_design_draft_uses_verified_store_model_and_is_non_executable(self):
         text = DRAFT.read_text()
-        self.assertIn("DRAFT ONLY", text)
-        self.assertIn("NOT AN APPLIED MIGRATION", text)
-        self.assertIn("customer_tv_screens", text)
-        self.assertIn("do not define those schedule tables", text)
-        self.assertIn("store_tv_licenses.status", text)
-        self.assertIn("no expiry column", text)
-        executable = [line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("--")]
-        self.assertEqual([], executable, "design draft must not become runnable SQL")
+        for phrase in ("DRAFT ONLY", "NOT A MIGRATION", "store_tv_settings", "store_tv_playlist_items", "sort_order", "or schedule slots were found", "get_store_tv_terminal_content(uuid)"):
+            self.assertIn(phrase, text)
+        lines = [line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("--")]
+        self.assertEqual([], lines, "draft must remain comments only")
 
-    def test_schema_discovery_pack_is_select_only_and_matches_observed_project_refs(self):
+    def test_actual_catalog_findings_are_not_misreported_as_missing_tv_schema(self):
+        text = CHECKLIST.read_text()
+        for phrase in ("store_tv_settings", "store_tv_playlist_items", "store_tv_terminals", "store_tv_licenses", "No `customer_tv_*`", "not a scheduled screen/playlist graph", "same-store relation is enforced"):
+            self.assertIn(phrase, text)
+        self.assertIn("ejsiymcevzdxeefptvmq", text)
+        self.assertIn("no write/deploy/device action", text)
+
+    def test_discovery_sql_stays_select_only_and_names_test_project(self):
         text = CATALOG_DRAFT.read_text()
         self.assertIn("DRAFT ONLY", text)
         self.assertIn("ejsiymcevzdxeefptvmq", text)
-        self.assertIn("ghwzufzxshigdglyqksj", text)
-        self.assertIn("information_schema.columns", text)
-        self.assertIn("pg_catalog.pg_policies", text)
-        self.assertIn("pg_catalog.pg_proc", text)
-        self.assertIn("pg_catalog.pg_class", text)
-        self.assertIn("0 rows", text)
-        executable = [line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("--")]
-        self.assertEqual([], executable, "discovery/migration draft must contain comments only")
+        self.assertIn("store_tv_playlist_items", text)
+        lines = [line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("--")]
+        self.assertEqual([], lines)
 
-    def test_operator_checklist_keeps_test_and_production_refs_distinct(self):
-        text = CHECKLIST.read_text()
-        self.assertIn("ejsiymcevzdxeefptvmq", text)
-        self.assertIn("ghwzufzxshigdglyqksj", text)
-        self.assertIn("TEST-only", text)
-        self.assertIn("main Production", text)
-        self.assertIn("explicit authorization", text)
-        self.assertIn("no fabricated DDL", text)
+    def test_source_boundary_matches_verified_relations_but_accepts_no_identifier_auth(self):
+        text = (JAVA / "StoreProgrammingSource.java").read_text()
+        self.assertIn("store_tv_settings", text)
+        self.assertIn("store_tv_playlist_items", text)
+        self.assertIn("terminal UUID", text)
+        self.assertIn("never authorization", text)
+        self.assertNotIn("customer_tv_screens", text)
+        self.assertNotIn("HttpURLConnection", text)
+        for path in JAVA.glob("*.java"):
+            code = path.read_text()
+            self.assertNotIn("get_store_tv_terminal_content", code)
+            self.assertNotIn("tv-screen.html", code)
 
-    def test_legacy_uuid_rpc_is_not_device_proof_and_native_boundary_never_calls_it(self):
+    def test_legacy_uuid_rpc_is_not_used_by_native_source(self):
         legacy = (ROOT / "052_tv_terminal_license_runtime_check.sql").read_text()
         self.assertIn("get_store_tv_terminal_content(p_terminal_id uuid)", legacy)
-        self.assertIn("GRANT EXECUTE ON FUNCTION public.get_store_tv_terminal_content(uuid) TO anon,authenticated", legacy)
         for path in JAVA.glob("*.java"):
-            text = path.read_text()
-            self.assertNotIn("get_store_tv_terminal_content", text)
-            self.assertNotIn("tv-screen.html", text)
+            self.assertNotIn("get_store_tv_terminal_content", path.read_text())
 
-    def test_native_resolver_enforces_server_verified_entitlement_and_binding(self):
-        text = (JAVA / "ScheduleResolver.java").read_text()
-        for guard in (
-            "DEVICE_PROOF_NOT_VERIFIED", "CHALLENGE_EXPIRED_OR_REPLAYED",
-            "TERMINAL_NOT_PAIRED_OR_INACTIVE", "LICENSE_NOT_ACTIVE_OR_EXPIRED",
-            "DEVICE_KEY_REVOKED_OR_EXPIRED", "SCREEN_NOT_ASSIGNED_OR_INACTIVE",
-            "STORE_BINDING_MISMATCH", "AMBIGUOUS_ACTIVE_SCHEDULE", "EMPTY_SCHEDULE", "EMPTY_PROGRAM",
-        ):
-            self.assertIn(guard, text)
-        self.assertIn("prefers one matching active scheduled slot", text)
-        self.assertIn("fail-closed", text)
-        self.assertNotIn("HttpURLConnection", text)
-        self.assertNotIn("https://", text)
-        self.assertNotIn("terminalId", text)
-        self.assertNotIn("storeSlug", text)
+    def test_verified_catalog_constraints_and_helpers_are_not_misused_as_client_api(self):
+        text = DRAFT.read_text()
+        self.assertIn("store_tv_terminals(store_id,license_id)", text)
+        self.assertIn("ON DELETE RESTRICT", text)
+        self.assertIn("get_store_tv_terminal_content(uuid)", text)
+        self.assertIn("EXECUTE anon+authenticated", text)
+        self.assertIn("tv_device_minimal_content(uuid,uuid)", text)
+        self.assertIn("not store_tv_playlist_items", text)
 
-    def test_jvm_behavior_tests_cover_schedule_empty_revocation_and_expiry(self):
-        text = (APP / "app/src/test/java/com/tiobatata/tv/fresh/ScheduleResolverTest.java").read_text()
-        for test_name in (
-            "usesMatchingScheduledPlaylistBeforeFallbackLink",
-            "withoutMatchingSlotUsesFirstActiveLinkedPlaylistAsWebPlayerDoes",
-            "overlappingActiveSlotsFailClosed",
-            "rejectsMissingDeviceProofAndExpiredOrReplayedChallenge",
-            "rejectsUnpairedRevokedAndExpiredEntitlements",
-            "rejectsScreenRevocationAndCrossStoreBinding",
-            "emptyScheduleAndEmptyProgramClearOldContent",
-            "missingOrInactiveSelectedPlaylistIsNotSilentlyReplaced",
-        ):
-            self.assertIn(test_name, text)
-
-    def test_source_stays_unconfigured_and_draft_will_trigger_android_ci(self):
+    def test_source_stays_fail_closed_without_server_contract(self):
         source = (JAVA / "UnconfiguredStoreProgrammingSource.java").read_text()
         self.assertIn("SECURE_READ_API_NOT_CONFIGURED", source)
         self.assertNotIn("HttpURLConnection", source)
-        workflow = (ROOT / ".github/workflows/android-tv-fresh-shell.yml").read_text()
-        self.assertIn("supabase/drafts/062_tv_android_programming_read_contract.draft.sql", workflow)
-        self.assertIn(":app:testDebugUnitTest", workflow)
-        self.assertIn("native-schedule-contract.py", workflow)
+        self.assertNotIn("https://", source)
+
+    def test_future_schedule_resolver_is_disconnected_hypothetical_only(self):
+        text = (JAVA / "ScheduleResolver.java").read_text()
+        self.assertIn("does not authenticate devices", text)
+        self.assertIn("UnconfiguredStoreProgrammingSource", text)
+        self.assertNotIn("HttpURLConnection", text)
+        self.assertNotIn("https://", text)
+        source = (JAVA / "UnconfiguredStoreProgrammingSource.java").read_text()
+        self.assertNotIn("ScheduleResolver", source)
 
 
 if __name__ == "__main__":
