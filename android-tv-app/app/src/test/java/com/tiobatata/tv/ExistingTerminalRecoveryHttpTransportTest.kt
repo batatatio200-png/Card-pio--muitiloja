@@ -41,7 +41,7 @@ class ExistingTerminalRecoveryHttpTransportTest {
     }
 
     @Test fun statusParserRequiresExactApprovedShapeAndMatchesChallenge() {
-        val good = """{"approved":true,"challenge_id":"$challengeId","terminal_id":"$terminalId","expires_at":"2030-01-01T00:05:00Z","approved_at":"2030-01-01T00:01:00Z"}"""
+        val good = """{"approved":true,"challenge_id":"$challengeId","terminal_id":"$terminalId","expires_at":"2030-01-01T00:05:00Z","approved_at":"2030-01-01T00:00:00Z"}"""
         val approval = ExistingTerminalRecoveryResponseParser.parseStatus(good, challengeId, verifierHash, now)
         assertNotNull(approval)
         assertEquals(terminalId, approval!!.terminalId)
@@ -51,7 +51,7 @@ class ExistingTerminalRecoveryHttpTransportTest {
         assertNull(ExistingTerminalRecoveryResponseParser.parseStatus(good.replace(challengeId, "423e4567-e89b-42d3-a456-426614174000"), challengeId, verifierHash, now))
         assertNull(ExistingTerminalRecoveryResponseParser.parseStatus(good.replace(terminalId, "not-a-uuid"), challengeId, verifierHash, now))
         assertNull(ExistingTerminalRecoveryResponseParser.parseStatus(good.replace("00:05:00", "00:00:00"), challengeId, verifierHash, now))
-        assertNull(ExistingTerminalRecoveryResponseParser.parseStatus(good.replace("00:01:00", "00:06:00"), challengeId, verifierHash, now))
+        assertNull(ExistingTerminalRecoveryResponseParser.parseStatus(good.replace("00:00:00", "00:06:00"), challengeId, verifierHash, now))
         assertNull(ExistingTerminalRecoveryResponseParser.parseStatus(good.dropLast(1) + ",\"device_secret\":\"never-returned\"}", challengeId, verifierHash, now))
         assertNull(ExistingTerminalRecoveryResponseParser.parseStatus(good + " null", challengeId, verifierHash, now))
     }
