@@ -47,5 +47,7 @@ assert 'src="tv-media-library.js"' in admin
 assert "pairedTerminalContent?.playlist_id" in player
 assert "store_tv_playlist_media" in player and "store_tv_media" in player
 assert "settings.content_source==='custom_playlist'" in player
+assert "Controls anteriores" not in ui  # UI keeps legacy controls behind an explicit compatibility section
+assert "tvLegacyControls" in ui and "fieldset.disabled=true" in ui
 assert "location.reload()" in player
 print("TV media/playlist contract: PASS")
