@@ -1,11 +1,11 @@
-name: Fresh Android TV shell build and contract tests
+name: Tio Batata TV replacement APK build and tests
 
 on:
   pull_request:
     paths:
       - 'android-tv-fresh-app/**'
-      - 'supabase/drafts/062_tv_android_programming_read_contract.draft.sql'
       - '.github/workflows/android-tv-fresh-shell.yml'
+      - '.github/workflows/android-tv-fresh-apk-artifact.yml'
   workflow_dispatch:
 
 permissions:
@@ -27,13 +27,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build fresh app
+      - name: Build replacement debug APK
         working-directory: android-tv-fresh-app
         run: gradle --no-daemon :app:assembleDebug
-      - name: Run native schedule resolver unit tests
+      - name: Run native unit tests
         working-directory: android-tv-fresh-app
         run: gradle --no-daemon :app:testDebugUnitTest
-      - name: Run source contract tests
+      - name: Run replacement source contract tests
         run: python3 android-tv-fresh-app/tests/fresh-install-contract.py
-      - name: Run native schedule contract tests
+      - name: Run existing schema and native-source guardrails
         run: python3 android-tv-fresh-app/tests/native-schedule-contract.py
+      - name: Upload replacement APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tio-batata-tv-replacement-debug-apk
+          path: android-tv-fresh-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
