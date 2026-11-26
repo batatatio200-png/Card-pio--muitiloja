@@ -3,6 +3,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = ROOT / 'app/src/main/java/com/tiobatata/tv/fresh'
+PLAYER = ROOT / 'app/src/main/assets/test-player.html'
+TEST_REF = 'ejsiymcevzdxeefptvmq'
+PROD_REF = 'ghwzufzxshigdglyqksj'
 
 class FreshInstallContract(unittest.TestCase):
     def test_unique_package_and_build_config(self):
@@ -10,59 +13,64 @@ class FreshInstallContract(unittest.TestCase):
         self.assertIn('applicationId = "com.tiobatata.tv.fresh"', text)
         self.assertIn('namespace = "com.tiobatata.tv.fresh"', text)
 
-    def test_leanback_entry_without_runtime_permissions_and_phone_portrait_lock(self):
-        text = (ROOT / 'app/src/main/AndroidManifest.xml').read_text()
-        self.assertIn('android.software.leanback', text)
-        self.assertIn('android.intent.category.LEANBACK_LAUNCHER', text)
-        self.assertNotIn('<uses-permission', text)
-        self.assertNotIn('screenOrientation', text)
-
-    def test_local_demo_has_real_selection_controls_and_no_backend_path(self):
-        text = (JAVA / 'MainActivity.java').read_text()
-        for feature in ('DEMO LOCAL', 'Anterior', 'Próximo', 'Reproduzir', 'Pausar', 'showItem', 'setOnClickListener', 'postDelayed', 'DEMONSTRAÇÃO', 'Conteúdo fictício'):
-            self.assertIn(feature, text)
-        self.assertIn('text("Tio Batata TV"', text)
-        self.assertIn('new DemoItem[]', text)
-        self.assertGreaterEqual(text.count('new DemoItem('), 4)
-        for forbidden in ('SharedPreferences', 'get_store_tv_terminal_content', 'tv-screen.html', 'HttpURLConnection', 'https://', 'Supabase', 'device_verifier_hash'):
-            self.assertNotIn(forbidden, text)
+    def test_network_is_https_only_and_app_has_no_production_player_url(self):
         manifest = (ROOT / 'app/src/main/AndroidManifest.xml').read_text()
-        self.assertNotIn('<uses-permission', manifest)
+        activity = (JAVA / 'MainActivity.java').read_text()
+        self.assertIn('android.permission.INTERNET', manifest)
+        self.assertIn('android:usesCleartextTraffic="false"', manifest)
+        self.assertIn(TEST_REF, activity)
+        self.assertNotIn(PROD_REF, activity)
+        self.assertNotIn('tio-batata-cardapio.netlify.app', activity)
+        self.assertIn('MIXED_CONTENT_NEVER_ALLOW', activity)
+        self.assertIn('handler.cancel()', activity)
+        self.assertIn('return request.isForMainFrame()', activity)
 
-    def test_readme_labels_demo_and_describes_download(self):
-        text = (ROOT / 'README.md').read_text()
-        self.assertIn('offline DEMO APK', text)
-        self.assertIn('fresh-android-tv-debug-untested', text)
-        self.assertIn('real store programming', text)
-        self.assertIn('device_verifier_hash', text)
-        self.assertIn('Package ID remains `com.tiobatata.tv.fresh`', text)
+    def test_boot_launch_is_opt_in_and_remote_can_exit(self):
+        manifest = (ROOT / 'app/src/main/AndroidManifest.xml').read_text()
+        activity = (JAVA / 'MainActivity.java').read_text()
+        receiver = (JAVA / 'BootReceiver.java').read_text()
+        self.assertIn('android.permission.RECEIVE_BOOT_COMPLETED', manifest)
+        self.assertIn('android:name=".BootReceiver"', manifest)
+        self.assertIn('android:exported="false"', manifest)
+        self.assertIn('PREF_AUTO_START, false', receiver)
+        self.assertIn('ACTION_BOOT_COMPLETED', receiver)
+        self.assertIn('auto_start_after_boot', activity)
+        self.assertIn('KEYCODE_MENU', activity)
+        self.assertIn('onBackPressed()', activity)
+        self.assertIn('confirmExit()', activity)
+        self.assertIn('Android TV blocked the optional TEST app boot launch', receiver)
 
-    def test_screen_stays_fail_closed_without_demo_data_being_live_programming(self):
+    def test_test_fixture_player_is_pinned_to_test_and_read_only(self):
+        text = PLAYER.read_text()
+        self.assertIn(f'https://{TEST_REF}.supabase.co/rest/v1/android_tv_programming_test', text)
+        self.assertIn("method:'GET'", text)
+        self.assertIn("headers:{apikey:key,Authorization:'Bearer '+key", text)
+        self.assertIn('title.startsWith(\'TESTE \')', text)
+        self.assertIn("includes('fict')", text)
+        self.assertIn('order=sort_order.asc', text)
+        self.assertNotIn(PROD_REF, text)
+        for forbidden in ('POST', 'PATCH', 'DELETE', 'service_role', 'get_store_tv_terminal_content', 'store_tv_terminals'):
+            self.assertNotIn(forbidden, text)
+
+    def test_test_player_never_requests_unrestricted_media_hosts(self):
+        text = PLAYER.read_text()
+        self.assertIn('https://placehold.co', text)
+        self.assertIn('connect-src https://ejsiymcevzdxeefptvmq.supabase.co', text)
+        self.assertIn('img-src https://placehold.co data:', text)
+        self.assertIn('referrerPolicy=', text)
+
+    def test_legacy_production_player_and_insecure_terminal_rpc_are_not_used(self):
+        combined = (JAVA / 'MainActivity.java').read_text() + PLAYER.read_text()
+        for forbidden in ('tv-screen.html', 'tv-pair.html', 'get_store_tv_terminal_content', 'SharedPreferences("terminal"', 'DEFAULT_STORE_SLUG', 'ghwzufzxshigdglyqksj'):
+            self.assertNotIn(forbidden, combined)
+
+    def test_webview_loads_only_bundled_test_player_with_test_origin(self):
         text = (JAVA / 'MainActivity.java').read_text()
-        self.assertIn('Fully offline interaction demo', text)
-        self.assertNotIn('UnconfiguredStoreProgrammingSource', text)
-        for forbidden in ('SharedPreferences', 'get_store_tv_terminal_content', 'tv-screen.html', 'HttpURLConnection', 'Supabase'):
-            self.assertNotIn(forbidden, text)
-
-    def test_adapter_is_a_narrow_boundary_without_terminal_or_url_inputs(self):
-        text = (JAVA / 'StoreProgrammingSource.java').read_text()
-        self.assertIn('void load(Callback callback)', text)
-        self.assertIn('onLoaded(StoreProgramming programming)', text)
-        self.assertIn('SECURE_READ_API_NOT_CONFIGURED', text)
-        for forbidden in ('terminalId', 'terminal_id', 'String url', 'HttpURLConnection', 'get_store_tv_terminal_content'):
-            self.assertNotIn(forbidden, text)
-
-    def test_default_adapter_returns_blocked_not_network_or_fake_content(self):
-        text = (JAVA / 'UnconfiguredStoreProgrammingSource.java').read_text()
-        self.assertIn('onUnavailable(Failure.SECURE_READ_API_NOT_CONFIGURED)', text)
-        for forbidden in ('HttpURLConnection', 'https://', 'Supabase', 'get_store_tv_terminal_content'):
-            self.assertNotIn(forbidden, text)
-
-    def test_presentation_model_is_local_immutable_and_bounds_slide_duration(self):
-        text = (JAVA / 'StoreProgramming.java').read_text()
-        self.assertIn('not a backend wire format', text)
-        self.assertIn('Collections.unmodifiableList', text)
-        self.assertIn('displaySeconds < 5 || displaySeconds > 300', text)
+        self.assertIn('readAsset("test-player.html")', text)
+        self.assertIn('loadDataWithBaseURL(TEST_ORIGIN', text)
+        self.assertIn('settings.setAllowFileAccess(false)', text)
+        self.assertIn('settings.setAllowContentAccess(false)', text)
+        self.assertNotIn('loadUrl(', text)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
