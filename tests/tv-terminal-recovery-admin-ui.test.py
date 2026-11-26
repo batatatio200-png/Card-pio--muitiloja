@@ -43,10 +43,24 @@ class RecoveryAdminUiSecurityContract(unittest.TestCase):
         self.assertNotIn('console.', ADMIN)
 
     def test_no_recovery_code_or_token_persistence(self):
-        for forbidden in ('localStorage', 'sessionStorage', 'location.hash', 'URLSearchParams'):
-            self.assertNotIn(forbidden, HELPER)
-        self.assertNotIn('localStorage', ADMIN)
-        self.assertNotIn('sessionStorage', ADMIN)
+        # Scope the check to the recovery request path: admin.html has unrelated
+        # URL state for password recovery and TV pairing. The displayCode value
+        # is intentionally allowed in the authenticated POST body above.
+        recovery_handler = ADMIN.split(
+            "document.getElementById('approveTvRecovery').addEventListener('click',", 1
+        )[1].split("});async function loadTvTerminals()", 1)[0]
+        forbidden_sinks = (
+            'localStorage', 'sessionStorage', 'location.hash', 'location.search',
+            'location.href', 'URLSearchParams', 'history.pushState',
+            'history.replaceState', 'console.'
+        )
+        for source in (HELPER, recovery_handler):
+            for forbidden in forbidden_sinks:
+                self.assertNotIn(forbidden, source)
+        self.assertIn(
+            "body: JSON.stringify({ terminal_id: String(terminalId), display_code: displayCode })",
+            HELPER
+        )
 
     def test_control_is_admin_only_and_accessible(self):
         self.assertIn('<section id="tvRecoveryAdmin" class="tvRecoveryAdmin hidden"', ADMIN)
