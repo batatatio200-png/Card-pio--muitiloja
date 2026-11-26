@@ -3,7 +3,8 @@ r=Path(__file__).resolve().parents[1]
 sql=(r/"supabase/migrations/20261126210000_order_web_push.sql").read_text()
 track=(r/"track.html").read_text();admin=(r/"admin.html").read_text();fn=(r/"netlify/functions/push-order.mjs").read_text();web=(r/"web.html").read_text();cfg=(r/"config.js").read_text();installer=(r/"install-app.js").read_text()
 assert "audience IN ('store','customer')" in sql
-assert 'register_customer_order_push_subscription' in sql and 'register_store_push_subscription' in sql
+assert 'register_customer_order_push_subscription' in sql and 'unregister_customer_order_push_subscription' in sql and 'register_store_push_subscription' in sql
+assert 'fcm\\.googleapis\\.com' in sql and 'push\\.services\\.mozilla\\.com' in sql
 assert 'tracking_token=p_tracking_token' in sql and "order_id=NEW.id" in sql
 assert "TG_OP='INSERT'" in sql and "TG_OP='UPDATE'" in sql
 assert 'vault.decrypted_secrets' in sql and 'net.http_post' in sql
