@@ -1,13 +1,11 @@
 package com.tiobatata.tv
 
 import org.json.JSONObject
-import org.json.JSONTokener
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
-import java.text.ParsePosition
-import java.text.SimpleDateFormat
+import java.util.GregorianCalendar
 import java.util.Locale
 import java.util.TimeZone
 import javax.net.ssl.HttpsURLConnection
@@ -77,13 +75,12 @@ internal object ExistingTerminalRecoveryResponseParser {
 
     private fun parseObject(body: String): JSONObject? {
         if (body.toByteArray(Charsets.UTF_8).size > MAX_BODY_BYTES) return null
+        val text = body.trim()
+        if (text.length < 2 || text.first() != '{' || text.last() != '}') return null
         return try {
-            val tokener = JSONTokener(body)
-            val value = tokener.nextValue() as? JSONObject ?: return null
-            if (tokener.nextClean() != '\u0000') return null
-            // org.json accepts duplicate keys by keeping the last value; reject any duplicate-looking
-            // member before trusting parsed fields. False positives fail closed.
-            val memberNames = Regex("\\\"([A-Za-z_][A-Za-z0-9_]*)\\\"\\s*:").findAll(body).map { it.groupValues[1] }.toList()
+            val value = JSONObject(text)
+            // org.json accepts duplicate keys by keeping the last value; reject duplicates before trust.
+            val memberNames = Regex("\"([A-Za-z_][A-Za-z0-9_]*)\"\\s*:").findAll(text).map { it.groupValues[1] }.toList()
             if (memberNames.size != memberNames.toSet().size) return null
             value
         } catch (_: Exception) { null }
@@ -93,24 +90,28 @@ internal object ExistingTerminalRecoveryResponseParser {
     internal fun parseIsoMillis(value: String?): Long? {
         if (value == null) return null
         val match = Regex("^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2})(?:\\.(\\d{1,9}))?(Z|[+-]\\d{2}:\\d{2})$").matchEntire(value) ?: return null
-        val baseFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+        val baseText = match.groupValues[1]
+        val calendar = GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US).apply {
             isLenient = false
-            timeZone = TimeZone.getTimeZone("UTC")
+            clear()
         }
-        val position = ParsePosition(0)
-        val base = baseFormat.parse(match.groupValues[1], position) ?: return null
-        if (position.index != match.groupValues[1].length) return null
-        val fraction = match.groupValues[2]
-        val millis = (fraction + "000").take(3).toIntOrNull() ?: 0
-        val zone = match.groupValues[3]
-        val offsetMillis = if (zone == "Z") 0 else {
-            val sign = if (zone[0] == '+') 1 else -1
-            val hours = zone.substring(1, 3).toIntOrNull() ?: return null
-            val minutes = zone.substring(4, 6).toIntOrNull() ?: return null
-            if (hours > 23 || minutes > 59) return null
-            sign * (hours * 60L + minutes) * 60_000L
-        }
-        return base.time + millis - offsetMillis
+        return try {
+            calendar.set(baseText.substring(0, 4).toInt(), baseText.substring(5, 7).toInt() - 1,
+                baseText.substring(8, 10).toInt(), baseText.substring(11, 13).toInt(),
+                baseText.substring(14, 16).toInt(), baseText.substring(17, 19).toInt())
+            val baseMillis = calendar.timeInMillis
+            val fraction = match.groupValues[2]
+            val millis = (fraction + "000").take(3).toIntOrNull() ?: 0
+            val zone = match.groupValues[3]
+            val offsetMillis = if (zone == "Z") 0 else {
+                val sign = if (zone[0] == '+') 1 else -1
+                val hours = zone.substring(1, 3).toIntOrNull() ?: return null
+                val minutes = zone.substring(4, 6).toIntOrNull() ?: return null
+                if (hours > 23 || minutes > 59) return null
+                sign * (hours * 60L + minutes) * 60_000L
+            }
+            baseMillis + millis - offsetMillis
+        } catch (_: Exception) { null }
     }
 
     // A private sentinel distinguishes malformed from the valid pending {approved:false} body.
