@@ -18,7 +18,9 @@ for status in ('new', 'confirmed', 'preparing', 'ready', 'out_for_delivery', 'de
     assert f"'{status}'" in sql
 # Both catalog fields are optional and wired from the authenticated store settings UI.
 assert "show_product_descriptions!==false" in tv and "show_product_prices!==false" in tv
-assert tv.count('description:tvProductDescription(p)') >= 2
+assert tv.count('description:tvProductDescription(p)') >= 3
+assert "select('item_type,product_id,title,description,image_url,video_url,link_url,display_seconds,is_active,sort_order,sound_enabled')" in tv
+assert "if(item.item_type==='product'&&item.product_id)" in tv
 assert 'tvShowProductDescriptions' in admin and 'tvShowProductPrices' in admin
 assert 'show_product_descriptions:document' in admin and 'show_product_prices:document' in admin
 assert 'DEFAULT true' in sql
