@@ -21,6 +21,7 @@ class FreshInstallContract(unittest.TestCase):
         text = (JAVA / 'MainActivity.java').read_text()
         for feature in ('DEMO LOCAL', 'Anterior', 'Próximo', 'Reproduzir', 'Pausar', 'showItem', 'setOnClickListener', 'postDelayed', 'DEMONSTRAÇÃO', 'Conteúdo fictício'):
             self.assertIn(feature, text)
+        self.assertIn('text("Tio Batata TV"', text)
         self.assertIn('new DemoItem[]', text)
         self.assertGreaterEqual(text.count('new DemoItem('), 4)
         for forbidden in ('SharedPreferences', 'get_store_tv_terminal_content', 'tv-screen.html', 'HttpURLConnection', 'https://', 'Supabase', 'device_verifier_hash'):

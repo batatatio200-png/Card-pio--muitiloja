@@ -82,7 +82,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = text("TIO BATATA", 21, Color.WHITE, true);
+        TextView brand = text("Tio Batata TV", 21, Color.WHITE, true);
         header.addView(brand, new LinearLayout.LayoutParams(0, dp(42), 1));
         TextView mode = text("DEMO LOCAL", 12, BG, true);
         mode.setGravity(Gravity.CENTER);
