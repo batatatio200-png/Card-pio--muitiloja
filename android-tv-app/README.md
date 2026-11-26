@@ -4,7 +4,14 @@ One Android app project/package with two device profiles, not a deployed product
 
 ## Build
 
-Open `android-tv-app/` in Android Studio with JDK 17 and Android SDK 35; run `:app:assembleDebug` and `:app:testDebugUnitTest`. Debug APK is not signed for release. The editing environment may lack Java/Gradle/Android SDK; in that case no Android build has been verified.
+Open `android-tv-app/` in Android Studio with JDK 17 and Android SDK 35. The recovery lab is built only with `:app:assembleInternalTestDebug`; unit tests use `:app:testInternalTestDebugUnitTest`, and release safety is checked with `:app:testInternalTestReleaseUnitTest :app:assembleInternalTestRelease`. Ordinary debug and every release variant keep the recovery flag off and the endpoint blank. Debug APKs are not signed for release. The editing environment may lack Java/Gradle/Android SDK; in that case no local Android build has been verified.
+
+## Existing-terminal recovery — isolated TEST prototype only
+
+- The D-pad screen is reachable only from first-install onboarding on Android TV; it is not added to the mobile profile. A valid legacy player URL still takes the in-place migration path without interruption.
+- Only the explicit `internalTestDebug` variant may call the fixed TEST Supabase endpoint. It has a distinct `.recoverytest` Android application ID so it cannot overwrite the normal app. It uses POST JSON, TLS hostname verification, fixed Netlify `Origin`, bounded bodies/timeouts, strict response validation, a physical-screen-only 10-digit code, a five-minute expiry and roughly three-second polling. Secrets/codes are never put in URLs or logs.
+- A validated approval restores only the missing local secret to Android Keystore. Resuming the actual player/program is not integrated; the screen says so and stops instead of silently starting a new pairing flow.
+- This is not ready for installation/use with a real TV. The API/backend deployment and admin approval UI (PR #148) must be merged, deployed and verified in the isolated test project first. Any CI artifact is explicitly test-only and untested on hardware.
 
 ## Device profile behavior
 
