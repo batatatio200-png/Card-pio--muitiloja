@@ -32,7 +32,7 @@ BEGIN
       AND m.role IN ('owner','admin','kitchen','cashier')
   ) THEN RAISE EXCEPTION 'Apenas a equipe autorizada pode ativar alertas desta loja.'; END IF;
   v_endpoint := p_subscription->>'endpoint';
-  IF v_endpoint IS NULL OR v_endpoint !~ '^https://' OR length(v_endpoint) > 2048
+  IF v_endpoint IS NULL OR v_endpoint !~* '^https://(fcm\.googleapis\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[^/:?#]+\.notify\.windows\.com)(/|$)' OR length(v_endpoint) > 2048
      OR length(coalesce(p_subscription#>>'{keys,p256dh}','')) < 20
      OR length(coalesce(p_subscription#>>'{keys,auth}','')) < 10 THEN
     RAISE EXCEPTION 'Inscrição de notificações inválida.';
@@ -72,7 +72,7 @@ BEGIN
     RAISE EXCEPTION 'Este pedido não pode receber novos avisos.';
   END IF;
   v_endpoint := p_subscription->>'endpoint';
-  IF v_endpoint IS NULL OR v_endpoint !~ '^https://' OR length(v_endpoint) > 2048
+  IF v_endpoint IS NULL OR v_endpoint !~* '^https://(fcm\.googleapis\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[^/:?#]+\.notify\.windows\.com)(/|$)' OR length(v_endpoint) > 2048
      OR length(coalesce(p_subscription#>>'{keys,p256dh}','')) < 20
      OR length(coalesce(p_subscription#>>'{keys,auth}','')) < 10 THEN
     RAISE EXCEPTION 'Inscrição de notificações inválida.';
@@ -86,6 +86,22 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.register_customer_order_push_subscription(uuid,jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.register_customer_order_push_subscription(uuid,jsonb) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.unregister_customer_order_push_subscription(p_tracking_token uuid, p_endpoint text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
+BEGIN
+  IF p_endpoint IS NULL OR p_endpoint !~* '^https://(fcm\.googleapis\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[^/:?#]+\.notify\.windows\.com)(/|$)' THEN
+    RAISE EXCEPTION 'Inscrição de notificações inválida.';
+  END IF;
+  DELETE FROM public.order_push_subscriptions s
+  USING public.orders o
+  WHERE o.tracking_token=p_tracking_token AND s.order_id=o.id
+    AND s.store_id=o.store_id AND s.audience='customer' AND s.endpoint=p_endpoint;
+  RETURN true;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.unregister_customer_order_push_subscription(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.unregister_customer_order_push_subscription(uuid,text) TO anon, authenticated;
 
 -- Netlify's sender secret is held only in Supabase Vault and Netlify's secret environment.
 CREATE OR REPLACE FUNCTION public.dispatch_order_web_push()
