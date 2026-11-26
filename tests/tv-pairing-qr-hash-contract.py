@@ -17,6 +17,13 @@ class TvPairingQrHashTests(unittest.TestCase):
         self.assertIn("hp.get('tv_pair')||hp.get('token')", parser)
         self.assertIn("valid(m?.[1])", parser)
 
+    def test_scanner_has_native_and_cross_browser_qr_readers(self):
+        self.assertIn("if('BarcodeDetector'in window)", ADMIN)
+        self.assertIn('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', ADMIN)
+        self.assertIn("window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:'attemptBoth'})", ADMIN)
+        self.assertIn('navigator.mediaDevices?.getUserMedia', ADMIN)
+        self.assertIn(' digite o código exibido na TV', ADMIN)
+
     def test_pairing_screen_is_centered_without_vertical_overflow(self):
         self.assertIn('display:flex;flex-direction:column;justify-content:flex-start', TV_PAIR)
         self.assertIn('.wrap{width:min(700px,100%);text-align:center;margin:auto}', TV_PAIR)
