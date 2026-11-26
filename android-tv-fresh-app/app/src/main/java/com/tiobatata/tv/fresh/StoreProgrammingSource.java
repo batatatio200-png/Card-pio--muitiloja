@@ -1,11 +1,13 @@
 package com.tiobatata.tv.fresh;
 
 /**
- * Narrow read-only boundary between the TV UI and an approved programming API.
- * Implementations must authenticate the device natively and return only the
- * screen/program assigned to that still-active terminal and license. A terminal
- * UUID, store slug, URL parameter, or WebView value is never authorization.
- * No network implementation is provided until that backend contract is reviewed.
+ * Read-only boundary for a future device-authenticated server snapshot of the
+ * existing store_tv_settings + store_tv_playlist_items model. The TEST catalog
+ * has no customer_tv screen/slot/schedule schema; the verified model is a
+ * store-scoped ordered item list, not scheduled screens. Implementations must
+ * derive the store from verified terminal proof server-side. A terminal UUID,
+ * store slug, URL parameter, or WebView value is never authorization.
+ * No network implementation is provided until backend security is reviewed.
  */
 public interface StoreProgrammingSource {
     void load(Callback callback);
