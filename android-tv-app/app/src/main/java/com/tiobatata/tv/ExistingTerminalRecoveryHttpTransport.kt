@@ -1,6 +1,7 @@
 package com.tiobatata.tv
 
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
@@ -78,7 +79,9 @@ internal object ExistingTerminalRecoveryResponseParser {
         val text = body.trim()
         if (text.length < 2 || text.first() != '{' || text.last() != '}') return null
         return try {
-            val value = JSONObject(text)
+            val tokener = JSONTokener(text)
+            val value = tokener.nextValue() as? JSONObject ?: return null
+            if (tokener.nextClean() != '\u0000') return null
             // org.json accepts duplicate keys by keeping the last value; reject duplicates before trust.
             val memberNames = Regex("\"([A-Za-z_][A-Za-z0-9_]*)\"\\s*:").findAll(text).map { it.groupValues[1] }.toList()
             if (memberNames.size != memberNames.toSet().size) return null
