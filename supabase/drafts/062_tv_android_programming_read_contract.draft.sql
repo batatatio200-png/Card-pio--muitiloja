@@ -1,0 +1,63 @@
+-- DRAFT ONLY — NOT AN APPLIED MIGRATION. This file intentionally contains comments only.
+-- Do not execute, deploy, or use this as a live API contract without backend review.
+-- Inspected source at PR #150 head 66c4036527a802337fe64bf307ad14077db15161.
+--
+-- OBSERVED EXISTING STATE
+-- * 042_store_tv_terminals.sql creates store_tv_terminals (paired_at/is_active).
+-- * 051_store_tv_license_units.sql adds license_id and store_tv_licenses.status.
+--   That license table has active/suspended/revoked status but no expiry column.
+-- * 052/053 get_store_tv_terminal_content(uuid) accepts a terminal UUID without
+--   device proof, updates last_seen_at, and returns store_id/store_slug/license_id.
+--   It is not suitable for a native client and MUST NOT be called by this app.
+-- * tv-screen.html loads customer_tv_screens, customer_tv_screen_playlists,
+--   customer_tv_schedule_slots, customer_tv_playlists, and customer_tv_playlist_items.
+--   The current repository migrations do not define those schedule tables or their
+--   constraints, so exact column types, RLS, overlap rules, and ownership cannot be
+--   asserted from source. The browser player uses a matching active slot first and
+--   otherwise falls back to the first active screen-playlist link; it has no stable
+--   ordering for overlapping slots.
+--
+-- PROPOSED SERVER-ONLY CONTRACT (edge function + reviewed schema, not SQL RPC)
+-- 1) An authorized store admin explicitly binds one already-paired, active terminal
+--    and its active same-store license to one existing active customer_tv_screens.id.
+--    Reject a screen whose store_id differs. The screen slug is display metadata only.
+--    Do not auto-assign the first screen, infer from terminal UUID, or use URL params.
+-- 2) The Android app creates a per-install EC P-256 key in Android Keystore. Pairing
+--    registers the public key only after verifying Android key attestation; private
+--    key material never leaves Keystore. If this model/hardware attestation is not
+--    supported on the actual TV, pairing stays blocked and the screen stays empty.
+--    No terminal UUID, store ID/slug, screen slug, package name, MAC/serial, URL, or
+--    pairing QR alone is a credential.
+-- 3) POST /functions/v1/tv-android-challenge issues a cryptographically random nonce
+--    with <=60 second expiry and one-use server-side state. It is only a challenge,
+--    never a bearer credential. POST /functions/v1/tv-android-programming accepts a
+--    registered key id, nonce id and signature over nonce + HTTP method + path + body
+--    hash. Verify signature against the enrolled public key, consume nonce atomically,
+--    and reject replay, expiry, malformed proof, unknown/revoked/expired key.
+-- 4) On EVERY programming read, server re-checks device-key state and expiry,
+--    terminal is paired and active, license belongs to the same store and is active,
+--    store is approved/published, and the explicit screen binding still points to an
+--    active same-store screen. The existing license schema has no expires_at; only
+--    status can be checked until a separately reviewed expiry schema exists. Key
+--    expiry/rotation is mandatory (suggested max 90 days), and revocation takes effect
+--    on the next request. Never treat the legacy UUID-only RPC as fallback.
+-- 5) The edge function (service-role access only; no client table grants) resolves
+--    the current schedule server-side against the existing screen/slot/link/playlist
+--    rows using the screen's configured timezone and date/time window. A single active
+--    matching slot wins. More than one match is AMBIGUOUS and returns no content until
+--    the schedule is fixed. If there is no matching slot, use the first active linked
+--    playlist in stable sort_order, then playlist id order, mirroring the web fallback.
+--    Return only read-only display data; no writes to terminals/licenses/schedules.
+-- 6) Return typed EMPTY when there is no active slot and no active linked playlist, or
+--    when the selected playlist has no active compatible items. An empty response
+--    clears prior content; never keep stale programming or fall back to public store
+--    content. Unavailable/revoked/expired proof also clears display and cached content.
+--    Payload/cache lifetime must be bounded (suggested <=60s); re-check authorization
+--    before each refresh. Avoid caching private keys or treating response IDs as proof.
+--
+-- BLOCKERS BEFORE IMPLEMENTATION: add/review authoritative migrations for the five
+-- customer_tv_* schedule tables and a one-to-one terminal-to-screen assignment; confirm
+-- actual TV Android Keystore hardware-backed attestation support on a disposable device;
+-- implement and test the Edge Function's signature/nonce/attestation verification in
+-- isolated TEST. Until those are complete, native app remains fail-closed and loads no
+-- store programming. No SQL from this draft has been applied.
