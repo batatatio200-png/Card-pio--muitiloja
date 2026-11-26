@@ -41,6 +41,7 @@ assert "rpc('save_store_tv_playlist'" in ui
 assert "rpc('assign_store_tv_terminal_playlists'" in ui
 assert "tvPlaylistSave" in ui and "tvAssignmentSave" in ui
 assert 'data-tv-tab="media"' in admin and 'data-tv-tab="playlist"' in admin
+assert 'data-tv-tab="assignments"' in admin and 'data-tv-page="assignments"' in admin
 assert 'src="tv-media-library.js"' in admin
 
 # Paired terminal playback resolves its saved assignment; legacy paths remain.
