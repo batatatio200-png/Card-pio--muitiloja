@@ -42,6 +42,25 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
+// The existing PR artifact workflow expects outputs/apk/debug/*.apk. Stage the isolated test
+// APK there under an unmistakable name; the applicationIdSuffix prevents replacing the normal app.
+tasks.register("stageRecoveryTestOnlyApk") {
+    dependsOn("assembleInternalTestDebug")
+    doLast {
+        val sourceDir = layout.buildDirectory.dir("outputs/apk/internalTest/debug").get().asFile
+        val apk = sourceDir.listFiles()?.singleOrNull { it.extension == "apk" }
+            ?: throw GradleException("Expected exactly one internalTestDebug APK")
+        val targetDir = layout.buildDirectory.dir("outputs/apk/debug").get().asFile.apply { mkdirs() }
+        java.nio.file.Files.copy(
+            apk.toPath(), targetDir.resolve("android-tv-recovery-test-only-untested.apk").toPath(),
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING
+        )
+    }
+}
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+    finalizedBy("stageRecoveryTestOnlyApk")
+}
+
 dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.webkit:webkit:1.12.1")
