@@ -1,0 +1,23 @@
+name: Roku draft sandbox contract
+
+on:
+  pull_request:
+    paths:
+      - 'roku-tv-app/**'
+      - '.github/workflows/roku-sandbox-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'roku-tv-app/**'
+      - '.github/workflows/roku-sandbox-contract.yml'
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate local-only Roku shell contract
+        run: python3 roku-tv-app/tests/contract_test.py
