@@ -1,4 +1,11 @@
-window.APP_CONFIG = {
+/* Isolated PR preview uses the dedicated TV integration TEST project.
+   Production and all other preview hosts keep the real store backend. */
+const tvPreviewHost = location.hostname === "deploy-preview-155--tio-batata-cardapio.netlify.app";
+window.APP_CONFIG = tvPreviewHost ? {
+  SUPABASE_URL: "https://ejsiymcevzdxeefptvmq.supabase.co",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable__tqSzPccUEuhSAvo63h_7w_dMS2-Q0X",
+  DEFAULT_STORE_SLUG: "tv-media-test"
+} : {
   SUPABASE_URL: "https://ghwzufzxshigdglyqksj.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_3i0NByMY7XvAYirM30X8Lg_cbVbCT33",
   DEFAULT_STORE_SLUG: "tio-batata"
