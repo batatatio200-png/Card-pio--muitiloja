@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="RokuDraftScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/RokuDraftScene.brs" />
+    <children>
+        <Rectangle id="background" width="1920" height="1080" color="0x101820FF" />
+        <Label id="draftLabel"
+               translation="[180,170]"
+               width="1560"
+               height="100"
+               text="DRAFT / SANDBOX — ROKU TV"
+               color="0xFFD166FF"
+               font="font:LargeBoldSystemFont" />
+        <Label id="noticeLabel"
+               translation="[180,310]"
+               width="1500"
+               height="270"
+               text="Prototype shell only. Roku pairing and content are not connected.\nNo playback, account access, or network requests are available."
+               color="0xFFFFFFFF"
+               font="font:MediumSystemFont"
+               wrap="true" />
+        <Button id="statusButton"
+                translation="[180,690]"
+                width="520"
+                height="88"
+                text="LOCAL PLACEHOLDER" />
+        <Button id="pairingButton"
+                translation="[760,690]"
+                width="760"
+                height="88"
+                text="PAIRING NOT CONNECTED" />
+        <Label id="remoteHelpLabel"
+               translation="[180,850]"
+               width="1500"
+               height="70"
+               text="Use the Roku remote D-pad to move focus. OK has no action in this draft."
+               color="0xB8C7D9FF"
+               font="font:SmallSystemFont" />
+    </children>
+</component>
