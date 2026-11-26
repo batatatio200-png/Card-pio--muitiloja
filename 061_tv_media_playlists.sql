@@ -153,8 +153,11 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $function$
 DECLARE v_store_id uuid; v_slug text; v_playlist_id uuid;
 BEGIN
   SELECT t.store_id,s.slug,t.playlist_id INTO v_store_id,v_slug,v_playlist_id
-  FROM public.store_tv_terminals t JOIN public.stores s ON s.id=t.store_id
-  WHERE t.id=p_terminal_id AND t.is_active=true AND t.paired_at IS NOT NULL AND s.is_published=true AND s.approval_status='approved';
+  FROM public.store_tv_terminals t
+  JOIN public.stores s ON s.id=t.store_id
+  JOIN public.store_tv_licenses l ON l.id=t.license_id AND l.store_id=t.store_id AND l.status='active'
+  WHERE t.id=p_terminal_id AND t.is_active=true AND t.paired_at IS NOT NULL
+    AND s.is_published=true AND s.approval_status='approved';
   IF v_store_id IS NULL THEN RETURN NULL; END IF;
   UPDATE public.store_tv_terminals SET last_seen_at=now() WHERE id=p_terminal_id;
   RETURN jsonb_build_object('store_slug',v_slug,'store_id',v_store_id,'playlist_id',v_playlist_id);
