@@ -20,6 +20,7 @@ class ExistingTerminalRecoveryCoordinatorTest {
         var approval: TrustedRecoveryApproval? = null
         var receivedChallengeId: String? = null
         var receivedSecret: ByteArray? = null
+        var afterStatus: (() -> Unit)? = null
 
         override fun createUnbound(verifierHash: String): PendingRecoveryChallenge? {
             this.verifierHash = verifierHash
@@ -29,6 +30,7 @@ class ExistingTerminalRecoveryCoordinatorTest {
         override fun checkApproved(challengeId: String, deviceSecret: ByteArray): TrustedRecoveryApproval? {
             receivedChallengeId = challengeId
             receivedSecret = deviceSecret.copyOf()
+            afterStatus?.invoke()
             return approval
         }
     }
@@ -124,6 +126,20 @@ class ExistingTerminalRecoveryCoordinatorTest {
         assertNotNull(coordinator.begin())
         transport.approval = approval(transport)
         coordinator.cancel()
+        assertFalse(coordinator.complete())
+        assertNull(vault.savedId)
+    }
+
+    @Test fun cancellationDuringInFlightStatusCannotWriteApprovedSecret() {
+        val transport = FakeTransport()
+        val vault = FakeVault()
+        val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+        val coordinator = ExistingTerminalRecoveryCoordinator(
+            transport, vault, { now }, fixedRandom(), isCancelled = { cancelled.get() }
+        )
+        assertNotNull(coordinator.begin())
+        transport.approval = approval(transport)
+        transport.afterStatus = { cancelled.set(true) }
         assertFalse(coordinator.complete())
         assertNull(vault.savedId)
     }
