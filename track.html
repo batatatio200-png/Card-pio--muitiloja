@@ -17,7 +17,7 @@
     <h1>Acompanhar pedido</h1>
     <div id="message" class="muted">Consultando status…</div>
     <div id="details" class="hidden"></div>
-    <section id="orderPushPanel" class="detail hidden" aria-label="Avisos do pedido"><strong>Receba atualizações deste pedido</strong><p class="muted">Os avisos vão somente para este aparelho e somente sobre este pedido.</p><button id="enableOrderPush" class="btn" type="button">Ativar avisos neste celular</button><p id="orderPushStatus" class="muted" role="status" aria-live="polite"></p></section>
+    <section id="orderPushPanel" class="detail hidden" aria-label="Avisos do pedido"><strong>Receba atualizações deste pedido</strong><p class="muted">Os avisos vão somente para este aparelho e somente sobre este pedido. No iPhone, instale o cardápio na Tela Inicial e abra o pedido por lá para permitir avisos.</p><button id="enableOrderPush" class="btn" type="button">Ativar avisos neste celular</button><p id="orderPushStatus" class="muted" role="status" aria-live="polite"></p></section>
     <a id="returnToMenu" class="btn home-link hidden" href="#" target="_blank" rel="noopener noreferrer">Abrir o cardápio em outra aba</a>
     <p id="returnToMenuHint" class="muted hidden">O acompanhamento do pedido e qualquer pagamento Pix pendente continuam disponíveis nesta aba.</p>
     <section id="receipt" class="detail hidden" aria-label="Itens deste pedido"><h2 class="receipt-title">Seu pedido</h2><p id="receiptIdentity" class="receipt-identity"></p><div id="receiptItems" class="receipt-loading">Carregando itens…</div><div id="receiptTotals"></div><p class="receipt-note">Esta comanda mostra somente este pedido. Outros pedidos feitos na mesa podem ter links próprios.</p></section>
@@ -60,4 +60,5 @@
 </html>
 
 <script src="track-entry-ui.js?rev=5"></script>
+<script src="/install-app.js" defer></script>
 
