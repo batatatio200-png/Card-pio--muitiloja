@@ -27,7 +27,7 @@
     <string name="recovery_code_accessible">Código de teste em 10 dígitos: %1$s</string>
     <string name="recovery_expired">O código expirou e foi descartado. Você pode gerar outro.</string>
     <string name="recovery_complete_code">✓</string>
-    <string name="recovery_stored_not_player">A aprovação foi validada e o segredo foi armazenado localmente. A integração com o player/retomada da programação ainda não está concluída; este app não está pronto para uso em produção.</string>
+    <string name="recovery_stored_not_player">A aprovação foi validada e o segredo foi armazenado localmente. A reprodução NÃO foi retomada: o player ainda não valida esse segredo em um handshake seguro do servidor. Não faça novo pareamento. A TV permanece parada até existir uma integração autenticada que preserve terminal, loja, licença e programação.</string>
     <string name="recovery_start_again">Recuperação concluída</string>
     <string name="recovery_exit">Fechar sem iniciar novo pareamento</string>
 </resources>
