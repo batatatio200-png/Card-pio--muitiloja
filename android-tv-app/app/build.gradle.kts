@@ -1,3 +1,6 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -51,9 +54,9 @@ tasks.register("stageRecoveryTestOnlyApk") {
         val apk = sourceDir.listFiles()?.singleOrNull { it.extension == "apk" }
             ?: throw GradleException("Expected exactly one internalTestDebug APK")
         val targetDir = layout.buildDirectory.dir("outputs/apk/debug").get().asFile.apply { mkdirs() }
-        java.nio.file.Files.copy(
+        Files.copy(
             apk.toPath(), targetDir.resolve("android-tv-recovery-test-only-untested.apk").toPath(),
-            java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            StandardCopyOption.REPLACE_EXISTING
         )
     }
 }
