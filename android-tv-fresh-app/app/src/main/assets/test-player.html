@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https://ejsiymcevzdxeefptvmq.supabase.co https://placehold.co; img-src https://placehold.co data:; connect-src https://ejsiymcevzdxeefptvmq.supabase.co; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
+<title>TEST TV Player</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111;color:#fff;font:20px system-ui,sans-serif}.wrap{height:100vh;display:grid;grid-template-rows:auto auto 1fr auto;padding:2vh 3vw;gap:1.5vh}.banner{color:#ffe08a;background:#352600;border:2px solid #d5a62e;border-radius:12px;padding:10px 16px;font-size:18px;font-weight:800}.setup{display:flex;gap:12px;align-items:center}.setup input{flex:1;min-width:0;font-size:20px;padding:12px;border-radius:8px}.setup button,.controls button{font-size:20px;padding:12px 20px;border-radius:8px;color:white;background:#493b20;border:1px solid #d5a62e}.status{font-size:17px;color:#ddd}.slide{min-height:0;display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:center}.slide img{width:100%;height:100%;max-height:65vh;object-fit:contain;background:#080808;border-radius:12px}.copy h1{font-size:clamp(30px,5vw,64px);margin:0 0 18px}.copy p{font-size:clamp(19px,2.3vw,30px);line-height:1.4;color:#ddd;white-space:pre-wrap}.controls{display:flex;align-items:center;gap:16px;color:#ddd}.empty{grid-column:1/-1;text-align:center;font-size:32px;color:#ddd}
+</style></head>
+<body><main class="wrap">
+<div class="banner">INTEGRAÇÃO DE TESTE — projeto Supabase TEST isolado. Conteúdo fictício, sem dados de loja, pedidos, TV ou licença real.</div>
+<div><div class="setup"><label for="key">Chave publishable/anon do projeto TEST:</label><input id="key" type="password" autocomplete="off" spellcheck="false"><button id="load">Carregar</button></div><div id="status" class="status">Insira a chave pública (publishable/anon) do projeto “Tio Batata TV Integration Test” e selecione Carregar.</div></div>
+<section id="stage" class="slide"><div class="empty">Aguardando programação de teste</div></section>
+<footer class="controls"><button id="prev">◀ Anterior</button><span id="position">0 / 0</span><button id="next">Próximo ▶</button><button id="refresh">Atualizar dados</button></footer>
+</main>
+<script>
+'use strict';
+// Deliberately pinned to the disposable TEST project. Never replace with production config.
+const API='https://ejsiymcevzdxeefptvmq.supabase.co/rest/v1/android_tv_programming_test';
+const SELECT='id,title,description,image_url,sort_order,is_active';
+const input=document.getElementById('key'), statusEl=document.getElementById('status'), stage=document.getElementById('stage'), position=document.getElementById('position');
+let rows=[], index=0, busy=false, slideTimer=null;
+function status(text){statusEl.textContent=text}
+function cleanFake(rows){return rows.filter(x=>x&&x.is_active===true&&typeof x.title==='string'&&x.title.startsWith('TESTE ')&&typeof x.description==='string'&&x.description.toLowerCase().includes('fict')).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order))}
+function render(){if(!rows.length){stage.innerHTML='<div class="empty">Nenhuma peça fictícia ativa. Edite a tabela android_tv_programming_test no Table Editor do projeto TEST.</div>';position.textContent='0 / 0';return}const row=rows[index%rows.length];stage.replaceChildren();if(typeof row.image_url==='string'&&/^https:\/\/placehold\.co\//i.test(row.image_url)){const img=document.createElement('img');img.src=row.image_url;img.alt=row.title;img.referrerPolicy='no-referrer';img.onerror=()=>{img.remove();};stage.append(img)}const copy=document.createElement('div');copy.className='copy';const title=document.createElement('h1');title.textContent=row.title;const description=document.createElement('p');description.textContent=row.description;copy.append(title,description);stage.append(copy);position.textContent=(index+1)+' / '+rows.length;if(slideTimer)clearTimeout(slideTimer);if(rows.length>1)slideTimer=setTimeout(()=>{index=(index+1)%rows.length;render()},12000)}
+async function load(){if(busy)return;busy=true;const key=input.value.trim();if(key.length<20||/[\r\n]/.test(key)){status('Chave inválida. Use somente a chave publishable/anon do projeto TEST.');busy=false;return}status('Buscando apenas o catálogo fictício do Supabase TEST…');try{const url=API+'?select='+encodeURIComponent(SELECT)+'&is_active=eq.true&order=sort_order.asc';const response=await fetch(url,{method:'GET',headers:{apikey:key,Authorization:'Bearer '+key,Accept:'application/json'},cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status+' — confira a chave publishable/anon e a permissão de leitura da tabela TEST.');const data=await response.json();if(!Array.isArray(data))throw new Error('Resposta inesperada do catálogo TEST.');rows=cleanFake(data);index=0;status('Supabase TEST respondeu com '+rows.length+' peça(s) fictícia(s). A tela atualiza a lista a cada 20 segundos.');render()}catch(error){rows=[];render();status('Falha ao carregar do Supabase TEST: '+String(error.message||error))}finally{busy=false}}
+document.getElementById('load').onclick=load;document.getElementById('refresh').onclick=load;document.getElementById('prev').onclick=()=>{if(rows.length){index=(index+rows.length-1)%rows.length;render()}};document.getElementById('next').onclick=()=>{if(rows.length){index=(index+1)%rows.length;render()}};input.addEventListener('keydown',e=>{if(e.key==='Enter')load()});setInterval(()=>{if(input.value.trim())load()},20000);
+</script></body></html>
