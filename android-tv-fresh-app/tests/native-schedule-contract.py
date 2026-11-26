@@ -5,6 +5,8 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "android-tv-fresh-app"
 JAVA = APP / "app/src/main/java/com/tiobatata/tv/fresh"
 DRAFT = ROOT / "supabase/drafts/062_tv_android_programming_read_contract.draft.sql"
+CATALOG_DRAFT = ROOT / "supabase/drafts/customer_tv_schema_discovery.draft.sql"
+CHECKLIST = APP / "SCHEMA-DISCOVERY-CHECKLIST.md"
 
 
 class NativeScheduleContract(unittest.TestCase):
@@ -18,6 +20,28 @@ class NativeScheduleContract(unittest.TestCase):
         self.assertIn("no expiry column", text)
         executable = [line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("--")]
         self.assertEqual([], executable, "design draft must not become runnable SQL")
+
+    def test_schema_discovery_pack_is_select_only_and_matches_observed_project_refs(self):
+        text = CATALOG_DRAFT.read_text()
+        self.assertIn("DRAFT ONLY", text)
+        self.assertIn("ejsiymcevzdxeefptvmq", text)
+        self.assertIn("ghwzufzxshigdglyqksj", text)
+        self.assertIn("information_schema.columns", text)
+        self.assertIn("pg_catalog.pg_policies", text)
+        self.assertIn("pg_catalog.pg_proc", text)
+        self.assertIn("pg_catalog.pg_class", text)
+        self.assertIn("0 rows", text)
+        executable = [line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("--")]
+        self.assertEqual([], executable, "discovery/migration draft must contain comments only")
+
+    def test_operator_checklist_keeps_test_and_production_refs_distinct(self):
+        text = CHECKLIST.read_text()
+        self.assertIn("ejsiymcevzdxeefptvmq", text)
+        self.assertIn("ghwzufzxshigdglyqksj", text)
+        self.assertIn("TEST-only", text)
+        self.assertIn("main Production", text)
+        self.assertIn("explicit authorization", text)
+        self.assertIn("no fabricated DDL", text)
 
     def test_legacy_uuid_rpc_is_not_device_proof_and_native_boundary_never_calls_it(self):
         legacy = (ROOT / "052_tv_terminal_license_runtime_check.sql").read_text()
@@ -64,6 +88,8 @@ class NativeScheduleContract(unittest.TestCase):
         self.assertNotIn("HttpURLConnection", source)
         workflow = (ROOT / ".github/workflows/android-tv-fresh-shell.yml").read_text()
         self.assertIn("supabase/drafts/062_tv_android_programming_read_contract.draft.sql", workflow)
+        self.assertIn("supabase/drafts/customer_tv_schema_discovery.draft.sql", workflow)
+        self.assertIn("SCHEMA-DISCOVERY-CHECKLIST.md", workflow)
         self.assertIn(":app:testDebugUnitTest", workflow)
         self.assertIn("native-schedule-contract.py", workflow)
 
