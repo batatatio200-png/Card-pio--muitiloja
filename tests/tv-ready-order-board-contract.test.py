@@ -4,6 +4,9 @@ tv=(root/'tv-screen.html').read_text()
 sql=(root/'supabase/migrations/20261126190000_tv_ready_order_board.sql').read_text()
 assert 'function renderOrderBoard(rows=orderBoardRows)' in tv
 assert "contentSlidesSinceBoard>=3" in tv
+assert 'function renderOrderBoard(rows=orderBoardRows,page=0)' in tv
+assert 'rows.slice(page*pageSize,(page+1)*pageSize)' in tv
+assert 'renderOrderBoard(rows,page+1)' in tv
 assert "orderBoardRows=rows" in tv
 assert "p_store_slug:store?.slug||slug" in tv
 assert "o.status IN ('preparing', 'ready')" in sql
