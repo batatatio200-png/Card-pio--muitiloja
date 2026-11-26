@@ -1,0 +1,8 @@
+{
+  "rootDir": ".",
+  "sourceDirs": [
+    "source",
+    "components"
+  ],
+  "outDir": "out"
+}

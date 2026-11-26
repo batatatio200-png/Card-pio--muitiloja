@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Static contract checks for the Roku-only draft shell; uses Python stdlib."""
+"""Static and fixture contracts for the isolated Roku SceneGraph demo."""
 from pathlib import Path
+import json
 import re
 import xml.etree.ElementTree as ET
 
@@ -18,15 +19,11 @@ def fail(message: str) -> None:
 
 def main() -> None:
     manifest_path = ROOT / "manifest"
-    if not manifest_path.is_file():
-        fail("Roku manifest is missing")
-
+    if not manifest_path.is_file() or not manifest_path.read_bytes().endswith(b"\n"):
+        fail("Roku manifest is missing or has no final newline")
     attrs = {}
-    lines = manifest_path.read_text(encoding="utf-8").splitlines()
-    if not lines or not manifest_path.read_bytes().endswith(b"\n"):
-        fail("manifest must end with newline")
-    for number, line in enumerate(lines, 1):
-        line = line.strip()
+    for number, raw in enumerate(manifest_path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
         if not line or line.startswith("#"):
             continue
         if "=" not in line:
@@ -38,19 +35,13 @@ def main() -> None:
     missing = REQUIRED_MANIFEST - attrs.keys()
     if missing:
         fail(f"manifest missing required keys: {sorted(missing)}")
-    if not re.fullmatch(r"\d+", attrs["major_version"]):
-        fail("major_version must be numeric")
-    if not re.fullmatch(r"\d+", attrs["minor_version"]):
-        fail("minor_version must be numeric")
-    if not re.fullmatch(r"\d+", attrs["build_version"]):
-        fail("build_version must be numeric")
+    for key in ("major_version", "minor_version", "build_version"):
+        if not re.fullmatch(r"\d+", attrs[key]):
+            fail(f"{key} must be numeric")
     for key in ("mm_icon_focus_hd", "mm_icon_focus_fhd", "splash_screen_hd", "splash_screen_sd", "splash_screen_fhd"):
         value = attrs[key]
-        if not value.startswith("pkg:/images/"):
-            fail(f"{key} must point to a local pkg:/images asset")
-        asset = ROOT / value.removeprefix("pkg:/")
-        if not asset.is_file():
-            fail(f"manifest asset does not exist: {value}")
+        if not value.startswith("pkg:/images/") or not (ROOT / value.removeprefix("pkg:/")).is_file():
+            fail(f"{key} must refer to an existing local asset")
 
     scene_path = ROOT / "components" / "RokuDraftScene.xml"
     try:
@@ -59,32 +50,47 @@ def main() -> None:
         fail(f"SceneGraph XML is invalid or missing: {exc}")
     if scene.tag != "component" or scene.attrib.get("name") != "RokuDraftScene" or scene.attrib.get("extends") != "Scene":
         fail("scene must define RokuDraftScene extending Scene")
-    buttons = {node.attrib.get("id") for node in scene.iter("Button")}
-    if not {"statusButton", "pairingButton"}.issubset(buttons):
-        fail("scene must contain the two D-pad focus targets")
+    ids = {node.attrib.get("id") for node in scene.iter()}
+    required_nodes = {"titleLabel", "descriptionLabel", "positionLabel", "statusLabel", "slideTimer", "pausedLabel"}
+    if not required_nodes.issubset(ids):
+        fail(f"scene misses player nodes: {sorted(required_nodes - ids)}")
+
     scene_brs = ROOT / "components" / "RokuDraftScene.brs"
     main_brs = ROOT / "source" / "main.brs"
     for path in (scene_brs, main_brs):
         if not path.is_file():
             fail(f"BrightScript source missing: {path.relative_to(ROOT)}")
     behavior = scene_brs.read_text(encoding="utf-8")
-    for token in ('function onKeyEvent', 'SetFocus(true)', '"right"', '"left"', '"up"', '"down"', '"OK"'):
+    for token in ('function onKeyEvent', '"right"', '"left"', '"up"', '"down"', '"OK"', '"options"', 'observeField("fire"', 'timer.control = "start"', '"pkg:/content/demo-playlist.json"'):
         if token not in behavior:
-            fail(f"remote focus contract missing {token}")
+            fail(f"native local-player contract missing {token}")
+    if "roUrlTransfer" in behavior or "roUrlTransfer" in main_brs.read_text(encoding="utf-8"):
+        fail("network transfer code is not permitted in this isolated local demo")
 
-    # Source and manifest must remain local-only; links in README are documentation.
-    code_paths = [manifest_path, scene_path, scene_brs, main_brs]
+    fixture_path = ROOT / "content" / "demo-playlist.json"
+    try:
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"local playlist fixture is invalid: {exc}")
+    if not isinstance(fixture, list) or len(fixture) < 2:
+        fail("local demo playlist needs at least two items")
+    for index, item in enumerate(fixture):
+        if not isinstance(item, dict) or not isinstance(item.get("title"), str) or not item["title"].strip():
+            fail(f"fixture item {index} must have a title")
+        if not isinstance(item.get("description"), str):
+            fail(f"fixture item {index} must have a description")
+        if not isinstance(item.get("durationSeconds"), int) or not 5 <= item["durationSeconds"] <= 300:
+            fail(f"fixture item {index} duration must be 5–300 seconds")
+
+    # Executable/package data remains offline-only. URLs in README are documentation.
+    code_paths = [manifest_path, scene_path, scene_brs, main_brs, fixture_path]
     forbidden = re.compile(r"https?://|wss?://|\b(api[_-]?key|access[_-]?token|service[_-]?role|secret)\b", re.I)
     for path in code_paths:
         if forbidden.search(path.read_text(encoding="utf-8")):
-            fail(f"network endpoint or credential-like marker in {path.relative_to(ROOT)}")
-
-    main_text = main_brs.read_text(encoding="utf-8")
-    if "CreateScene(\"RokuDraftScene\")" not in main_text:
-        fail("BrightScript entry point does not launch the draft scene")
-    if "HTTP" in main_text.upper() or "roUrlTransfer" in main_text:
-        fail("network behavior is prohibited in this placeholder shell")
-    print("PASS: manifest, local assets, SceneGraph XML, BrightScript entrypoint, D-pad focus, and local-only contract")
+            fail(f"endpoint or credential-like marker in {path.relative_to(ROOT)}")
+    if 'CreateScene("RokuDraftScene")' not in main_brs.read_text(encoding="utf-8"):
+        fail("BrightScript entry point does not launch the SceneGraph player")
+    print("PASS: manifest/assets, SceneGraph player controls, local playlist fixture, and offline-only package contract")
 
 
 if __name__ == "__main__":

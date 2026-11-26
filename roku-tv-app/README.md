@@ -1,33 +1,30 @@
-# Roku TV channel — draft / sandbox
+# Roku TV — isolated native player sandbox
 
-**Status: draft prototype shell only. This is not a playable TV app.** It contains a local SceneGraph placeholder and remote focus navigation only. Roku pairing, authentication, account/store configuration, backend access, content, and playback are not connected. The app intentionally has no network code, endpoints, keys, tokens, or credentials. It displays no simulated channel or media content.
+**This branch now contains a usable local SceneGraph playlist demo, not a connected store TV.** The packaged `content/demo-playlist.json` drives native on-screen cards; each card has a bounded display duration, the sequence advances automatically, D-pad arrows move backward/forward, OK pauses/resumes, and OPTIONS toggles help. It is separate from `android-tv-app/` and does not use a WebView.
 
-This is deliberately separate from `android-tv-app/`: it does not reuse the Android APK, WebView, player, pairing flow, license, or implementation. No production/test API, database, license, existing player, or deployment is accessed or changed by this folder.
+The demo is explicitly local-only. It shows fixture text, not a real store's programming or video. It makes no network request and uses no account, store identifier, terminal identifier, credential, pairing request, database, license or live order. No TEST or production service was contacted or written during this implementation.
 
-## Roku SDK concepts used
+## Why pairing and live programming remain blocked
 
-The shell follows Roku's documented SDK layout: a root `manifest`, BrightScript entrypoint under `source/`, SceneGraph XML and component BrightScript under `components/`, and local assets in `images/`. The two visible controls are local placeholders: the Roku remote's D-pad moves focus between them; OK is deliberately inert. There is no media node, account/session state, request, or content URI.
+I reviewed the current pairing/database contracts and draft PR #50 (`[DRAFT] Add secure authentication protocol for TV terminals`). The branch's legacy TV content RPC accepts a terminal UUID and returns store-scoped content; that UUID is an identifier, not a new-client authentication protocol. A Roku client must not use the legacy UUID-only path as its credential.
 
-Official Roku developer documentation:
+PR #50 deliberately requires native secure credential storage and refuses browser-storage fallback. Its secure pairing/auth Edge Function and SQL work is still draft/unapplied and was not exposed as a verified TEST endpoint in this task. PR #50 itself lists the missing native bridge and incomplete runtime/deployment validation as release blockers. The repository's Android TV directory has only Gradle metadata and a README, not an Android player/credential bridge that could be ported or treated as a protocol reference. Existing playlist behavior is visible in the web TV renderer, but it is a Supabase/browser implementation, not a documented/tested Roku API contract.
 
-- [Manifest file](https://developer.roku.com/dev/docs/channel-manifest) — root-level manifest attributes and local packaged assets.
-- [Developing SceneGraph applications](https://developer.roku.com/dev/docs/developing-scenegraph-applications) — package layout, `source/main.brs`, and component directories.
-- [Defining SceneGraph components](https://developer.roku.com/dev/docs/defining-scenegraph-components) — XML component structure and `Scene` extension.
-- [Activating developer mode](https://developer.roku.com/dev/docs/developer-setup) — Roku developer-mode setup and Development Application Installer.
-- [Packaging Roku apps](https://developer.roku.com/dev/docs/packaging-channels) — developer packaging and signing process.
+Roku documents that `roRegistry` is encrypted persistent storage ([official documentation](https://developer.roku.com/dev/docs/roregistry)). That property alone does not supply a verified device-secret generation, proof/HMAC/token protocol, server endpoint, revocation behavior or tenant/entitlement check. This demo does not invent or claim those contracts and does not store a device identity or secret. No production or TEST endpoint has been enabled or called, no pairing has been requested, and no license has been consumed.
 
-## Local static check
+**Not implemented:** account login, one-time server-authorized pairing, server-issued/revocable credentials, live store programming, clock/weather/orders, images/video/network media, and synchronization with Android TV. Live compatibility must wait for a reviewed TEST-only endpoint contract, an implementation that proves native crypto and storage behavior on Roku, server-side entitlement/revocation validation, and physical-device testing. The legacy public RPC must not be used as a workaround. Do not merge or deploy this sandbox as a live TV client.
 
-From this directory, run:
+## Checks
+
+Run from the repository root:
 
 ```sh
-python3 tests/contract_test.py
+python3 roku-tv-app/tests/contract_test.py
+python3 roku-tv-app/tests/package_test.py
 ```
 
-This standard-library test validates manifest fields, local asset references, SceneGraph XML parsing, scene entrypoint, D-pad focus handlers, and absence of URLs/credential-like markers in executable source. It does **not** compile BrightScript or prove Roku OS runtime behavior.
+Pull request CI additionally runs the BrighterScript compiler against `roku-tv-app/bsconfig.json`. The package test assembles a ZIP in memory and verifies that `manifest`, code, fixture and image files sit at the archive root. This checks packaging layout; it is not Roku signing or device validation.
 
-## Device test gate (not yet performed)
+## Physical test remains pending
 
-A real Roku check requires a Roku device in developer mode and the Development Application Installer. Create a ZIP with the contents of this folder at the archive root (so `manifest`, `source/`, `components/`, and `images/` are at its root), then use the installer to sideload it. Roku documents that only one sideloaded app can be present at a time; installing another replaces the previous sideloaded app. Do not use a Roku device containing a needed sideloaded app without first accepting that replacement risk. Developer mode requires enabling the installer and setting its device password. No device has been sideloaded or tested as part of this draft.
-
-Before any real pairing or playback work can begin, require a separately reviewed design and explicit approval covering: device identity and ownership, short-lived one-time pairing, authenticated session issuance and revocation, tenant/store authorization enforced server-side, transport security, secret handling (never embed privileged credentials in the channel), and a test-only environment. Playback additionally needs an approved native Roku playback design, supported media/DRM requirements, failure and recovery behavior, and physical-device testing. None of those capabilities are implemented here; do not connect this shell to production or call it a recovery path.
+No Roku device was used. Do not sideload this build onto the user's Roku or replace an existing sideloaded app without explicit approval: Roku developer-mode installation can replace the existing sideloaded app. No merge, release, production deploy, device pairing or license provisioning is part of this draft.

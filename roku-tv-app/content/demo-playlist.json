@@ -1,0 +1,17 @@
+[
+  {
+    "title": "Player nativo Roku — demonstração local",
+    "description": "Esta tela é um fixture incluído no pacote para exercitar a navegação e o avanço automático. Nenhum conteúdo de loja está sendo exibido.",
+    "durationSeconds": 12
+  },
+  {
+    "title": "Programação em sequência",
+    "description": "Use as setas do controle para navegar entre os cartões; o tempo configurado no item determina o avanço automático.",
+    "durationSeconds": 18
+  },
+  {
+    "title": "Pareamento e programação da loja",
+    "description": "Ainda não conectados. A interface continua isolada e não acessa endpoints, banco, lojas, contas ou licenças.",
+    "durationSeconds": 15
+  }
+]
