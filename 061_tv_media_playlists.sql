@@ -69,7 +69,8 @@ CREATE POLICY store_tv_playlist_media_admin_manage ON public.store_tv_playlist_m
 DROP POLICY IF EXISTS store_tv_playlist_media_public_read ON public.store_tv_playlist_media;
 CREATE POLICY store_tv_playlist_media_public_read ON public.store_tv_playlist_media FOR SELECT TO anon, authenticated
   USING (EXISTS (SELECT 1 FROM public.store_tv_playlists p JOIN public.stores s ON s.id=p.store_id WHERE p.id=store_tv_playlist_media.playlist_id AND p.is_active AND s.is_published AND s.approval_status='approved'));
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.store_tv_media TO authenticated;
+GRANT SELECT ON public.store_tv_media TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.store_tv_media TO authenticated;
 GRANT SELECT ON public.store_tv_playlists, public.store_tv_playlist_media TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.store_tv_playlists, public.store_tv_playlist_media TO authenticated;
 
