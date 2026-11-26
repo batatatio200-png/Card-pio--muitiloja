@@ -27,4 +27,5 @@ assert 'DEFAULT true' in sql
 # Preserve automatic player refresh and the 10-second order poll.
 assert 'setInterval(checkRefresh,10000)' in tv
 assert 'orderPoll=setInterval(pollOrders,10000)' in tv
+assert "p_store_slug:store?.slug||slug" in tv
 print('TV order interstitial, privacy, catalog display and polling contract: PASS')
