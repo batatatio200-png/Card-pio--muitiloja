@@ -1,96 +1,64 @@
--- DRAFT ONLY — READ-ONLY DISCOVERY QUERIES + MIGRATION GATE
--- NOT AN APPLIED MIGRATION. Every executable-looking query below is commented out.
--- This file must never be pasted into migrations or applied as SQL.
--- No customer_tv_* DDL was found in the repository's migration history.
--- Read-only catalog inspection on 2026-11-25:
---   TEST project ejsiymcevzdxeefptvmq (Supabase dashboard name:
---     "Tio Batata TV Integration Test"): queried information_schema.columns for
---     customer_tv_% in all schemas; result was 0 rows.
---   Production project ghwzufzxshigdglyqksj (dashboard name:
---     "Cardápio -muitilojas"): the same all-schema information_schema.columns
---     SELECT returned 0 rows; Table Editor public search returned no results and
---     PostgREST public OpenAPI exposed no customer_tv_* paths. config.js points here.
---   Do not confuse the TEST project's database branch named "main Production" with
---     the separate production project. Project ref is the environment discriminator.
--- No customer, terminal, license, screen, schedule, or programming rows were read.
--- No SQL migration, data write, deploy, pairing, or device action was performed.
+-- DRAFT ONLY: READ-ONLY DISCOVERY QUERY PACK + VERIFIED TEST CATALOG NOTES.
+-- NOT an executable migration. Every SQL statement remains commented out.
+-- TEST project ref: ejsiymcevzdxeefptvmq (Tio Batata TV Integration Test).
+-- Dashboard branch label 'main Production' is not the production project ref.
+-- Read-only catalog query on 2026-11-26 enumerated public relations/columns with
+-- TV/screen/playlist/schedule/terminal/license terms. Found store_tv_*; no
+-- customer_tv_*, screen, separate playlist or schedule-slot relations. No row data read.
+-- Relevant actual model: store_tv_settings + store_tv_playlist_items + store_tv_terminals
+-- + store_tv_licenses. This supports ordered store-level items, not a screen schedule.
+-- See android-tv-fresh-app/SCHEMA-DISCOVERY-CHECKLIST.md for verified output summary.
+-- No database writes, migration application, deploy, or device action.
 --
--- READ-ONLY QUERY A — enumerate exact column/type metadata in all non-system schemas.
--- Run separately in TEST and production SQL Editor. This is the query executed in TEST.
--- SELECT c.table_schema, c.table_name, c.ordinal_position, c.column_name,
---        c.data_type, c.udt_name, c.is_nullable
--- FROM information_schema.columns AS c
--- WHERE c.table_schema NOT IN ('pg_catalog', 'information_schema')
---   AND (c.table_name LIKE 'customer_tv_%'
---        OR c.table_name IN ('store_tv_terminals', 'store_tv_licenses', 'stores'))
--- ORDER BY c.table_schema, c.table_name, c.ordinal_position;
---
--- READ-ONLY QUERY B — keys/FKs/unique/check constraints of relevant relations.
--- SELECT tc.table_schema, tc.table_name, tc.constraint_name, tc.constraint_type,
---        kcu.column_name, ccu.table_schema AS referenced_schema,
---        ccu.table_name AS referenced_table, ccu.column_name AS referenced_column
--- FROM information_schema.table_constraints AS tc
--- LEFT JOIN information_schema.key_column_usage AS kcu
---   ON kcu.constraint_catalog = tc.constraint_catalog
---  AND kcu.constraint_schema = tc.constraint_schema
---  AND kcu.constraint_name = tc.constraint_name
---  AND kcu.table_name = tc.table_name
--- LEFT JOIN information_schema.constraint_column_usage AS ccu
---   ON ccu.constraint_catalog = tc.constraint_catalog
---  AND ccu.constraint_schema = tc.constraint_schema
---  AND ccu.constraint_name = tc.constraint_name
--- WHERE tc.table_schema NOT IN ('pg_catalog', 'information_schema')
---   AND (tc.table_name LIKE 'customer_tv_%'
---        OR tc.table_name IN ('store_tv_terminals', 'store_tv_licenses', 'stores'))
--- ORDER BY tc.table_schema, tc.table_name, tc.constraint_name, kcu.ordinal_position;
---
--- READ-ONLY QUERY C — row-level-security policies for only relevant relations.
--- SELECT schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
--- FROM pg_catalog.pg_policies
--- WHERE tablename LIKE 'customer_tv_%'
---    OR tablename IN ('store_tv_terminals', 'store_tv_licenses', 'stores')
--- ORDER BY schemaname, tablename, policyname;
---
--- READ-ONLY QUERY D — routine signatures, bodies and client execute grants relevant
--- to TV/screen/schedule names; review before designing a server-only read endpoint.
--- SELECT n.nspname AS routine_schema, p.proname,
---        pg_catalog.pg_get_function_identity_arguments(p.oid) AS arguments,
---        p.prosecdef AS security_definer,
---        has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_can_execute,
---        has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_can_execute,
---        pg_catalog.pg_get_functiondef(p.oid) AS definition
--- FROM pg_catalog.pg_proc AS p
--- JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
--- WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
---   AND (p.proname ILIKE '%tv%' OR p.proname ILIKE '%screen%'
---        OR p.proname ILIKE '%schedule%')
--- ORDER BY n.nspname, p.proname;
---
--- READ-ONLY QUERY E — inspect relation ownership and RLS enable/force state.
+-- Query A: relation kinds, RLS flags and columns for all matching objects.
 -- SELECT n.nspname AS schema_name, c.relname AS relation_name,
---        pg_catalog.pg_get_userbyid(c.relowner) AS owner,
---        c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS rls_forced
--- FROM pg_catalog.pg_class AS c
--- JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
--- WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
---   AND (c.relname LIKE 'customer_tv_%'
---        OR c.relname IN ('store_tv_terminals', 'store_tv_licenses', 'stores'))
---   AND c.relkind IN ('r', 'p', 'v', 'm')
--- ORDER BY n.nspname, c.relname;
+--        CASE c.relkind WHEN 'r' THEN 'table' WHEN 'p' THEN 'partitioned table'
+--             WHEN 'v' THEN 'view' WHEN 'm' THEN 'materialized view' END AS relation_kind,
+--        c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS rls_forced,
+--        string_agg(format('%I %s%s',a.attname,format_type(a.atttypid,a.atttypmod),
+--          CASE WHEN a.attnotnull THEN ' NOT NULL' ELSE '' END),', ' ORDER BY a.attnum) AS columns
+-- FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+-- JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
+-- WHERE n.nspname NOT IN ('pg_catalog','information_schema')
+--   AND c.relkind IN ('r','p','v','m')
+-- GROUP BY n.nspname,c.relname,c.relkind,c.relrowsecurity,c.relforcerowsecurity
+-- HAVING c.relname ~* '(tv|screen|playlist|schedul|terminal|licen[sc]e|program)'
+--    OR bool_or(a.attname ~* '(tv|screen|playlist|schedul|terminal|licen[sc]e|program)')
+-- ORDER BY n.nspname,c.relname;
 --
--- NEXT TEST-ONLY MIGRATION DRAFT — no DDL until Queries A–E are reviewed and the
--- actual screen/schedule schema is established. The migration design must add an
--- explicit durable binding from an existing paired terminal and its same-store active
--- license to exactly one existing scheduled screen; preserve all existing IDs and
--- programming. Derive relation/column names and constraints from catalog results, not
--- from client HTML. Enforce store equality and one-active-screen-per-terminal using
--- authoritative keys/constraints or reviewed server-side validation. Keep credentials
--- and nonce state server-only; do not create any client-read secret. Add server-only
--- challenge issue/consume and authenticated read behavior only after the binding shape
--- is reviewed. The read must re-check terminal/license/screen/store status and schedule
--- on every request, use a short-lived single-use challenge, return typed EMPTY with an
--- expiry, and perform no writes to schedule/terminal/license rows. Do not grant or use
--- the legacy UUID-only get_store_tv_terminal_content RPC as native proof or fallback.
--- Apply the eventual migration ONLY to an isolated TEST project after the operator
--- verifies the project ref in the dashboard and explicitly authorizes that migration.
--- Production is out of scope; never point an automated test at either project.
+-- Query B: authoritative PK/FK/unique/check definitions (join by relname, not regclass text).
+-- SELECT n.nspname,c.relname,con.conname,con.contype,pg_get_constraintdef(con.oid)
+-- FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
+-- JOIN pg_namespace n ON n.oid=c.relnamespace
+-- WHERE n.nspname='public' AND c.relname LIKE 'store_tv_%'
+-- ORDER BY c.relname,con.conname;
+--
+-- Query C: RLS policies on actual TV model.
+-- SELECT schemaname,tablename,policyname,roles,cmd,qual,with_check
+-- FROM pg_policies WHERE schemaname='public' AND tablename LIKE 'store_tv_%'
+-- ORDER BY tablename,policyname;
+--
+-- Query D: table grants (grants alone do not bypass RLS; inspect with policies).
+-- SELECT table_name,grantee,privilege_type
+-- FROM information_schema.role_table_grants
+-- WHERE table_schema='public' AND table_name LIKE 'store_tv_%'
+-- ORDER BY table_name,grantee,privilege_type;
+--
+-- Query E: definitions and anon/authenticated execute access for TV-related functions.
+-- SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid) AS args,
+--        p.prosecdef AS security_definer,
+--        has_function_privilege('anon',p.oid,'EXECUTE') AS anon_exec,
+--        has_function_privilege('authenticated',p.oid,'EXECUTE') AS authenticated_exec,
+--        pg_get_functiondef(p.oid) AS definition
+-- FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+-- WHERE n.nspname NOT IN ('pg_catalog','information_schema')
+--   AND p.proname ILIKE '%tv%'
+-- ORDER BY n.nspname,p.proname;
+--
+-- Design gate: use verified store_tv_settings + store_tv_playlist_items in a secure
+-- server-side read; derive store from authenticated device-key -> paired terminal.
+-- Do not create customer_tv_* tables merely to satisfy current web UI names. If schedule
+-- slots/screens are required, get product approval, design schema separately, and obtain
+-- explicit authorization before any TEST-only migration or fixture writes.
+-- Never use the legacy UUID-only get_store_tv_terminal_content(uuid) RPC as native proof
+-- or fallback. Production is outside this task.
