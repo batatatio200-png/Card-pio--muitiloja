@@ -120,7 +120,7 @@
       const single = root.document.createElement('small'); single.className = 'partner-invitation-single-slot-note'; single.textContent = 'Todos estes convites usam a mesma posição única de parceiros próximos. Se ela estiver ocupada ou indisponível, nenhuma proposta será enviada.'; body.append(single);
       card.append(img, body); grid.append(card);
     });
-    section.append(heading, note, grid); anchor.insertAdjacentElement('afterend', section); return section;
+    section.append(heading, note, grid); anchor.append(section); return section;
   }
   if (root.document && typeof root.MutationObserver === 'function') {
     const box = root.document.getElementById('partnerCarousel');
