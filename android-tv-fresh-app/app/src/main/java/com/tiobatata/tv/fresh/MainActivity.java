@@ -8,7 +8,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Fresh-install shell; deliberately contains no legacy state or backend calls. */
+/** Fresh-install shell; playback stays blocked until a reviewed secure API exists. */
 public final class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
@@ -25,12 +25,29 @@ public final class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         root.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView status = new TextView(this);
-        status.setText("Instalação limpa. Reprodução indisponível até concluir e validar o pareamento seguro e a API de conteúdo.\n\nEste app não importa dados do app antigo e não cria nem altera terminais.");
         status.setTextColor(Color.rgb(224, 226, 230));
         status.setTextSize(20);
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, 28, 0, 0);
         root.addView(status, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
+
+        // The adapter boundary and presentation model are ready, but the only safe
+        // default is explicitly unconfigured: do not try the legacy UUID-only RPC.
+        new UnconfiguredStoreProgrammingSource().load(new StoreProgrammingSource.Callback() {
+            @Override
+            public void onLoaded(StoreProgramming programming) {
+                status.setText("Programação carregada para " + programming.storeName + " / " +
+                        programming.screenName + " — " + programming.programName + " (" +
+                        programming.slides.size() + " itens). O player ainda não está integrado.");
+            }
+
+            @Override
+            public void onUnavailable(StoreProgrammingSource.Failure failure) {
+                status.setText("Instalação limpa. Programação indisponível: falta uma API de leitura segura " +
+                        "que autentique este aparelho e valide a licença/tela vinculada. Nenhum terminal " +
+                        "ou dado do app antigo é lido ou alterado.");
+            }
+        });
     }
 }
