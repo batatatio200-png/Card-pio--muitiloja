@@ -2,7 +2,12 @@ package com.tiobatata.tv
 
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
 class ExistingTerminalRecoveryHttpTransportTest {
     private val challengeId = "123e4567-e89b-42d3-a456-426614174000"
     private val terminalId = "323e4567-e89b-42d3-a456-426614174000"
