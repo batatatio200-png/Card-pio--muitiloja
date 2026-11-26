@@ -4,10 +4,8 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.net.http.SslError;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -16,38 +14,47 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.net.http.SslError;
-import android.widget.Button;
 import android.widget.CheckBox;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.util.TypedValue;
-import android.content.DialogInterface;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
+import android.widget.Toast;
+import java.net.URI;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
-/** Isolated TEST-only WebView player. It never opens the legacy production player. */
+/** Fresh package host for the already-active Tio Batata TV terminal and existing web player. */
 public final class MainActivity extends Activity {
-    private static final String TEST_ORIGIN = "https://ejsiymcevzdxeefptvmq.supabase.co/";
-    static final String PREFS = "test_player_options";
+    static final String PREFS = "tio_tv_fresh_options";
     static final String PREF_AUTO_START = "auto_start_after_boot";
+    private static final String PLAYER_URL = "https://tio-batata-cardapio.netlify.app/tv-screen.html?terminal=d73d2010-5280-4967-8862-de74f028acc3&loja=tio-batata";
+    private static final String PAIR_URL = "https://tio-batata-cardapio.netlify.app/tv-pair.html";
+    private static final String HOST = "tio-batata-cardapio.netlify.app";
+    private static final String TERMINAL_ID = "d73d2010-5280-4967-8862-de74f028acc3";
     private WebView webView;
+    private TextView status;
+    private String trustedUrl = PLAYER_URL;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        applyImmersiveMode();
+        enterImmersive();
+        trustedUrl = getPreferences(MODE_PRIVATE).getString("trusted_player_url", PLAYER_URL);
+        if (!isTrustedPlayerUrl(trustedUrl)) trustedUrl = PLAYER_URL;
 
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(17, 18, 20));
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.BLACK);
+        status = new TextView(this);
+        status.setTextColor(Color.WHITE);
+        status.setTextSize(18);
+        status.setPadding(24, 12, 24, 12);
+        status.setVisibility(View.GONE);
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.rgb(17, 18, 20));
+        webView.setBackgroundColor(Color.BLACK);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(false);
+        settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -58,172 +65,120 @@ public final class MainActivity extends Activity {
         webView.setFocusableInTouchMode(true);
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // Only the bundled player may run. Block external/top-level navigation.
-                return request.isForMainFrame();
+                String url = request.getUrl().toString();
+                if (request.isForMainFrame()) return !isAllowedMainFrame(url);
+                return !isAllowedMedia(url);
+            }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                status.setVisibility(View.VISIBLE);
+                status.setText("Conectando à TV…");
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                if (isTrustedPlayerUrl(url)) {
+                    trustedUrl = url;
+                    getPreferences(MODE_PRIVATE).edit().putString("trusted_player_url", url).apply();
+                }
+                status.setVisibility(View.GONE);
+                view.requestFocus();
             }
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 handler.cancel();
-                showError("Conexão segura do projeto TEST não pôde ser validada.");
+                showStatus("Não foi possível validar a conexão segura. Verifique a internet e tente novamente.");
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request.isForMainFrame()) showStatus("Player indisponível. Pressione MENU para opções e tente novamente.");
+            }
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse response) {
+                if (request.isForMainFrame() && response.getStatusCode() >= 400)
+                    showStatus("O player respondeu HTTP " + response.getStatusCode() + ". Pressione MENU para tentar novamente.");
             }
         });
-        root.addView(webView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        root.addView(buildControlBar(), controlBarParams());
+        root.addView(status, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+        webView.loadUrl(trustedUrl);
         webView.requestFocus();
+    }
+
+    private boolean isAllowedMainFrame(String raw) {
         try {
-            String html = readAsset("test-player.html");
-            // The local player uses the isolated TEST project's origin for read-only REST.
-            webView.loadDataWithBaseURL(TEST_ORIGIN, html, "text/html", "UTF-8", null);
-        } catch (Exception e) {
-            showError("Não foi possível abrir a tela local de teste.");
-        }
+            URI u = new URI(raw);
+            if (!"https".equalsIgnoreCase(u.getScheme()) || !HOST.equalsIgnoreCase(u.getHost()) || (u.getPort() != -1 && u.getPort() != 443) || u.getRawUserInfo() != null || u.getRawFragment() != null) return false;
+            String path = u.getRawPath();
+            return "/tv-pair.html".equals(path) || "/tv-screen.html".equals(path) || "/".equals(path);
+        } catch (Exception ignored) { return false; }
     }
 
-    private void applyImmersiveMode() {
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    private boolean isAllowedMedia(String raw) {
+        try {
+            URI u = new URI(raw);
+            String host = u.getHost();
+            return "https".equalsIgnoreCase(u.getScheme()) && (u.getPort() == -1 || u.getPort() == 443) && u.getRawUserInfo() == null &&
+                    (HOST.equalsIgnoreCase(host) || "youtube-nocookie.com".equalsIgnoreCase(host) || "www.youtube-nocookie.com".equalsIgnoreCase(host) || "www.tiktok.com".equalsIgnoreCase(host) || "www.canva.com".equalsIgnoreCase(host));
+        } catch (Exception ignored) { return false; }
     }
 
-    private LinearLayout buildControlBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(8), dp(6), dp(8), dp(6));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0xDD16191E);
-        background.setCornerRadius(dp(16));
-        background.setStroke(dp(1), 0xFFB99036);
-        bar.setBackground(background);
-        Button options = actionButton("Opções");
-        options.setOnClickListener(v -> showOptions());
-        Button exit = actionButton("Sair");
-        exit.setOnClickListener(v -> confirmExit());
-        bar.addView(options, buttonParams());
-        bar.addView(exit, buttonParams());
-        bar.setContentDescription("Menu do aplicativo de teste. A tecla Menu abre opções; Voltar sai.");
-        return bar;
+    private boolean isTrustedPlayerUrl(String raw) {
+        if (raw == null || !raw.startsWith("https://" + HOST + "/tv-screen.html?")) return false;
+        try {
+            URI u = new URI(raw);
+            if (!"https".equalsIgnoreCase(u.getScheme()) || !HOST.equalsIgnoreCase(u.getHost()) || (u.getPort() != -1 && u.getPort() != 443) || u.getRawUserInfo() != null || !"/tv-screen.html".equals(u.getRawPath()) || u.getRawFragment() != null) return false;
+            String terminal = null, store = null;
+            for (String part : u.getRawQuery().split("&")) {
+                String[] kv = part.split("=", 2);
+                String key = URLDecoder.decode(kv[0], StandardCharsets.UTF_8.name());
+                String value = kv.length > 1 ? URLDecoder.decode(kv[1], StandardCharsets.UTF_8.name()) : "";
+                if ("terminal".equals(key) && terminal == null) terminal = value;
+                else if ("loja".equals(key) && store == null) store = value;
+                else return false;
+            }
+            return TERMINAL_ID.equalsIgnoreCase(terminal) && "tio-batata".equals(store);
+        } catch (Exception ignored) { return false; }
     }
 
-    private Button actionButton(String label) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setTextColor(Color.WHITE);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        button.setAllCaps(false);
-        button.setFocusable(true);
-        button.setFocusableInTouchMode(true);
-        button.setMinHeight(dp(42));
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF493B20));
-        button.setOnFocusChangeListener((v, focused) -> v.setAlpha(focused ? 1f : .88f));
-        return button;
+    private void showStatus(String text) {
+        status.setText(text);
+        status.setVisibility(View.VISIBLE);
     }
 
-    private LinearLayout.LayoutParams buttonParams() {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(dp(4), 0, dp(4), 0);
-        return params;
+    private void enterImmersive() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
-
-    private FrameLayout.LayoutParams controlBarParams() {
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.END);
-        params.setMargins(0, dp(14), dp(18), 0);
-        return params;
-    }
-
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density + .5f);
-    }
+    @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus) enterImmersive(); }
 
     private void showOptions() {
-        CheckBox autoStart = new CheckBox(this);
-        autoStart.setText("Abrir este app automaticamente ao ligar a TV");
-        autoStart.setTextColor(Color.WHITE);
-        autoStart.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFFFFD66B));
-        autoStart.setChecked(getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_AUTO_START, false));
-        TextView note = new TextView(this);
-        note.setText("Somente esta demonstração TEST. Alguns Android TVs bloqueiam inicialização automática em segundo plano; nesse caso, abra o app pelo menu da TV.");
-        note.setTextColor(0xFFDDDDDD);
-        note.setTextSize(14);
-        note.setPadding(0, dp(10), 0, 0);
+        CheckBox auto = new CheckBox(this);
+        auto.setText("Iniciar automaticamente quando a TV ligar (opcional)");
+        auto.setTextColor(Color.WHITE);
+        auto.setChecked(getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_AUTO_START, false));
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(22), dp(8), dp(22), 0);
-        content.addView(autoStart);
-        content.addView(note);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Opções do teste")
+        content.setPadding(28, 14, 28, 0);
+        content.addView(auto);
+        new AlertDialog.Builder(this).setTitle("Tio Batata TV")
+                .setMessage("Player Web existente. A opção de pareamento abre a página QR/código já usada pela TV.")
                 .setView(content)
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Salvar", (d, which) -> {
-                    boolean enabled = autoStart.isChecked();
+                .setNegativeButton("Fechar", null)
+                .setNeutralButton("Parear novamente", (d, w) -> webView.loadUrl(PAIR_URL))
+                .setPositiveButton("Salvar e atualizar", (d, w) -> {
+                    boolean enabled = auto.isChecked();
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(PREF_AUTO_START, enabled).apply();
-                    android.widget.Toast.makeText(this, enabled ? "Inicialização automática ativada para o TEST." : "Inicialização automática desativada.", android.widget.Toast.LENGTH_LONG).show();
-                })
-                .create();
-        dialog.setOnShowListener(d -> {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.background_dark);
-            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setTextColor(0xFFFFD66B);
-            dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setTextColor(Color.WHITE);
-            autoStart.requestFocus();
-        });
-        dialog.show();
-        dialog.getWindow().setBackgroundDrawableResource(android.R.color.background_dark);
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setTextColor(0xFFFFD66B);
-        dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setTextColor(Color.WHITE);
+                    Toast.makeText(this, enabled ? "Início automático ativado." : "Início automático desativado.", Toast.LENGTH_SHORT).show();
+                    webView.loadUrl(trustedUrl);
+                }).show();
     }
 
     private void confirmExit() {
-        new AlertDialog.Builder(this)
-                .setTitle("Sair do teste?")
-                .setMessage("O app será fechado e você voltará à tela inicial do Android TV. Nenhuma TV, loja ou programação real será alterada.")
-                .setNegativeButton("Continuar", null)
-                .setPositiveButton("Sair", (dialog, which) -> finish())
-                .show();
+        new AlertDialog.Builder(this).setTitle("Sair da TV?")
+                .setMessage("O player será fechado. A TV, a loja, a programação e a licença não serão alteradas.")
+                .setNegativeButton("Continuar", null).setPositiveButton("Sair", (d, w) -> finish()).show();
     }
-
     @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_INFO) {
-            showOptions();
-            return true;
-        }
+        if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_INFO) { showOptions(); return true; }
+        if (keyCode == KeyEvent.KEYCODE_BACK) { confirmExit(); return true; }
         return super.onKeyDown(keyCode, event);
     }
-
-    @Override public void onBackPressed() {
-        confirmExit();
-    }
-
-    private String readAsset(String name) throws Exception {
-        try (InputStream input = getAssets().open(name); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[4096];
-            int count;
-            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-            return output.toString(StandardCharsets.UTF_8.name());
-        }
-    }
-
-    private void showError(String message) {
-        TextView error = new TextView(this);
-        error.setText(message);
-        error.setTextColor(Color.WHITE);
-        error.setTextSize(24);
-        error.setGravity(Gravity.CENTER);
-        setContentView(error);
-    }
-
-    @Override protected void onDestroy() {
-        if (webView != null) {
-            webView.stopLoading();
-            webView.destroy();
-            webView = null;
-        }
-        super.onDestroy();
-    }
+    @Override public void onBackPressed() { confirmExit(); }
+    @Override protected void onDestroy() { if (webView != null) { webView.stopLoading(); webView.destroy(); webView = null; } super.onDestroy(); }
 }
