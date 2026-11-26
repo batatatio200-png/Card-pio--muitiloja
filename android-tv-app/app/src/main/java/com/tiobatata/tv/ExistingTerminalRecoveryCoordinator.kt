@@ -13,7 +13,8 @@ internal class ExistingTerminalRecoveryCoordinator(
     private val transport: ExistingTerminalRecoveryTransport,
     private val vault: ExistingTerminalRecoveryVault,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val random: SecureRandom = SecureRandom()
+    private val random: SecureRandom = SecureRandom(),
+    private val isCancelled: () -> Boolean = { false }
 ) {
     internal class Prompt(val displayCode: String, val expiresAtMillis: Long) {
         override fun toString() = "RecoveryPrompt([REDACTED])"
@@ -33,12 +34,14 @@ internal class ExistingTerminalRecoveryCoordinator(
     /** Starts an unbound challenge; no terminal ID, URL, or seat claim is accepted here. */
     @Synchronized fun begin(): Prompt? {
         clearPending()
+        if (isCancelled()) return null
         val secret = ByteArray(32).also(random::nextBytes)
         var encoded: ByteArray? = null
         return try {
             encoded = encodeBase64Url(secret)
             val verifierHash = sha256Hex(encoded)
             val challenge = transport.createUnbound(verifierHash) ?: return null
+            if (isCancelled()) return null
             val now = clock()
             if (!SecurityRules.isTerminalId(challenge.challengeId) ||
                 !challenge.displayCode.matches(Regex("^[0-9]{10}$")) ||
@@ -66,6 +69,7 @@ internal class ExistingTerminalRecoveryCoordinator(
      * On success, persist under the server-verified existing terminal UUID and clear RAM material.
      */
     @Synchronized fun complete(): Boolean {
+        if (isCancelled()) { clearPending(); return false }
         val current = pending ?: return false
         if (clock() >= current.expiresAtMillis) {
             clearPending()
@@ -73,6 +77,7 @@ internal class ExistingTerminalRecoveryCoordinator(
         }
         return try {
             val approval = transport.checkApproved(current.challengeId, current.secret) ?: return false
+            if (isCancelled()) { clearPending(); return false }
             val now = clock()
             if (approval.challengeId != current.challengeId ||
                 !SecurityRules.isTerminalId(approval.terminalId) ||
