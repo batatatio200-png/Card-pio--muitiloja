@@ -19,6 +19,9 @@ assert 'PartnerProximityClient.catalogPath(partner)' in renderer
 assert 'PartnerProximityClient.externalDestination(partner)' in renderer
 assert 'link.href=destination' in renderer
 assert 'link.append(image);card.append(link)' in renderer
+assert "document.getElementById('showRegionalPartners').classList.toggle('hidden',count===0)" in renderer
+assert 'id="showRegionalPartners"' in web
+assert "document.getElementById('showRegionalPartners').onclick=showPartners" in web
 assert 'createElement(\'button\')' not in renderer
 assert 'storefrontCards' not in renderer
 assert 'catalogDisplayPlaylist' not in renderer
