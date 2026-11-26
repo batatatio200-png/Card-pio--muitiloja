@@ -360,7 +360,7 @@ public final class MainActivity extends Activity {
             fill(c, 0xfffff3e0); c.drawCircle(173, 97, 9, paint); c.drawCircle(207, 91, 10, paint); c.drawCircle(232, 101, 8, paint);
             rounded(c, 166, 164, 234, 178, 7, 0xffc77d51);
         }
-        private int color(int value) { return value; }
+        private Paint color(int value) { paint.setColor(value); paint.setStyle(Paint.Style.FILL); return paint; }
     }
 
     private static final class DemoItem {
