@@ -30,4 +30,10 @@ assert "section.classList.add('hidden');partnerIndex" in source, 'background par
 assert "document.getElementById('showPartners').onclick=showPartners" in source
 assert "document.getElementById('showMenu').onclick=showMenu" in source
 assert "function showPartners()" in source and "function showMenu()" in source
+
+slots = (Path(__file__).resolve().parents[1] / 'partner-carousel-slots.js').read_text()
+assert 'id=\"partnerAdApplicationsArea\"' in source
+assert "document.getElementById('partnerAdApplicationsArea')" in source
+assert 'anchor.append(section)' in slots
+assert "anchor.insertAdjacentElement('afterend', section)" not in slots
 print('PASS: compact entry, hidden initial carousels, stable renderer targets and navigation order')
