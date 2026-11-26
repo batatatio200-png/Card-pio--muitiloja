@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'android-tv-fresh-app/**'
+      - 'supabase/drafts/062_tv_android_programming_read_contract.draft.sql'
       - '.github/workflows/android-tv-fresh-shell.yml'
   workflow_dispatch:
 
@@ -29,5 +30,10 @@ jobs:
       - name: Build fresh app
         working-directory: android-tv-fresh-app
         run: gradle --no-daemon :app:assembleDebug
+      - name: Run native schedule resolver unit tests
+        working-directory: android-tv-fresh-app
+        run: gradle --no-daemon :app:testDebugUnitTest
       - name: Run source contract tests
         run: python3 android-tv-fresh-app/tests/fresh-install-contract.py
+      - name: Run native schedule contract tests
+        run: python3 android-tv-fresh-app/tests/native-schedule-contract.py
