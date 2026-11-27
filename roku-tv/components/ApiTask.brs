@@ -16,11 +16,23 @@ sub executeRequest()
     transfer.SetMessagePort(port)
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.InitClientCertificates()
-    transfer.AddHeader("apikey", "sb_publishable_3i0NByMY7XvAYirM30X8Lg_cbVbCT33")
-    transfer.AddHeader("Authorization", "Bearer sb_publishable_3i0NByMY7XvAYirM30X8Lg_cbVbCT33")
-    transfer.AddHeader("Accept", "application/json")
-    transfer.AddHeader("Content-Type", "application/json")
-    transfer.SetUrl("https://ghwzufzxshigdglyqksj.supabase.co/rest/v1/" + req.path)
+    weatherPrefix = "https://api.open-meteo.com/v1/forecast"
+    isWeatherRequest = Left(req.path, Len(weatherPrefix)) = weatherPrefix
+    if isWeatherRequest then
+        if UCase(req.method) <> "GET" then
+            result.error = "Somente GET é permitido para a previsão do tempo."
+            m.top.result = result
+            return
+        end if
+        transfer.AddHeader("Accept", "application/json")
+        transfer.SetUrl(req.path)
+    else
+        transfer.AddHeader("apikey", "sb_publishable_3i0NByMY7XvAYirM30X8Lg_cbVbCT33")
+        transfer.AddHeader("Authorization", "Bearer sb_publishable_3i0NByMY7XvAYirM30X8Lg_cbVbCT33")
+        transfer.AddHeader("Accept", "application/json")
+        transfer.AddHeader("Content-Type", "application/json")
+        transfer.SetUrl("https://ghwzufzxshigdglyqksj.supabase.co/rest/v1/" + req.path)
+    end if
 
     method = UCase(req.method)
     if method = "POST" then
