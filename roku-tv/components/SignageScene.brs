@@ -36,7 +36,7 @@ sub init()
     m.pairCode.visible = true
     m.stageBody.translation = [775, 365]
     m.stageBody.text = "O código é de uso único e expira em cinco minutos."
-    m.status.text = "BUILD 16 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
+    m.status.text = "BUILD 17 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
     m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
     m.pending = false
     m.paired = false
@@ -53,6 +53,7 @@ sub init()
     m.playOrder = []
     m.playlistRandom = false
     m.forcePlaylistReload = false
+    m.hasScheduleRules = false
     m.currentItemIndex = 0
     m.lastPlayedItemIndex = -1
     m.slideIndex = 0
@@ -85,7 +86,7 @@ sub init()
     m.top.AppendChild(m.orderTimer)
     m.top.AppendChild(m.slideTimer)
     m.top.AppendChild(m.watchdog)
-    m.diagnosticVersion = "BUILD 16 • store clock and weather layout"
+    m.diagnosticVersion = "BUILD 17 • store clock and weather layout"
     m.top.SetFocus(true)
     savedTerminal = m.registry.Read("terminal_id")
     savedToken = m.registry.Read("device_token")
@@ -114,7 +115,7 @@ sub requestApi(method as String, path as String, body, action as String)
     m.requestStartedAt = CreateObject("roTimespan")
     m.requestStartedAt.Mark()
     m.currentTask = task
-    m.status.text = "BUILD 16 • enviando solicitação ao Supabase PRODUÇÃO…"
+    m.status.text = "BUILD 17 • enviando solicitação ao Supabase PRODUÇÃO…"
     m.watchdog.control = "stop"
     task.control = "RUN"
     m.watchdog.control = "start"
@@ -127,13 +128,13 @@ sub onApiTaskState(event as Object)
         m.requestBusy = false
         m.canRetry = true
         m.stageTitle.text = "A tarefa de rede do Roku falhou"
-        m.status.text = "BUILD 16 • falha da Task; pressione OK para tentar novamente."
+        m.status.text = "BUILD 17 • falha da Task; pressione OK para tentar novamente."
     end if
 end sub
 
 sub onApiTaskFailure(event as Object)
     value = event.GetData()
-    if value <> invalid and value <> "" then m.status.text = "BUILD 16 • Task: " + value
+    if value <> invalid and value <> "" then m.status.text = "BUILD 17 • Task: " + value
 end sub
 
 sub onRequestWatchdog(event as Object)
@@ -154,7 +155,7 @@ sub onRequestWatchdog(event as Object)
     m.canRetry = true
     m.stageTitle.text = "A solicitação não terminou"
     m.stageBody.text = "A Task Roku não devolveu uma resposta dentro do limite. Confira o Wi-Fi e pressione OK para tentar novamente."
-    m.status.text = "BUILD 16 • diagnóstico da Task: " + stateText
+    m.status.text = "BUILD 17 • diagnóstico da Task: " + stateText
 end sub
 
 sub createPairingRequest()
@@ -231,8 +232,8 @@ sub onPairingCreated(result as Object)
     if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
-        detail = "BUILD 16 • confira o Wi-Fi e pressione OK para tentar de novo."
-        if result.error <> invalid and result.error <> "" then detail = "BUILD 16 • " + result.error
+        detail = "BUILD 17 • confira o Wi-Fi e pressione OK para tentar de novo."
+        if result.error <> invalid and result.error <> "" then detail = "BUILD 17 • " + result.error
         if result.code > 0 then detail = detail + " (HTTP " + StrI(result.code) + ")"
         m.status.text = detail
         return
@@ -410,8 +411,13 @@ end function
 
 sub onPlaylistRowsLoaded(result as Object)
     m.playlistRows = []
+    m.hasScheduleRules = false
     if result.code >= 200 and result.code < 300 and Type(result.data) = "roArray" then
         for each scheduleRow in result.data
+            if scheduleRow.starts_on <> invalid and scheduleRow.starts_on <> "" then m.hasScheduleRules = true
+            if scheduleRow.ends_on <> invalid and scheduleRow.ends_on <> "" then m.hasScheduleRules = true
+            if scheduleRow.weekday_mask <> invalid and Int(scheduleRow.weekday_mask) <> 127 then m.hasScheduleRules = true
+            if scheduleRow.time_start <> invalid and scheduleRow.time_start <> "" then m.hasScheduleRules = true
             if playlistItemAvailableNow(scheduleRow) then m.playlistRows.Push(scheduleRow)
         end for
     end if
@@ -939,7 +945,7 @@ end sub
 
 sub onLicenseTimer(event as Object)
     if m.paired and not m.requestBusy then
-        m.forcePlaylistReload = true
+        if m.terminalPlaylistId <> "" and m.hasScheduleRules then m.forcePlaylistReload = true
         requestApi("POST", "rpc/get_roku_tv_terminal_content", { p_terminal_id: m.terminalId, p_device_token: m.deviceToken }, "verifyLicense")
     end if
 end sub
