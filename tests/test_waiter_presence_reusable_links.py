@@ -20,7 +20,7 @@ class WaiterFeature(unittest.TestCase):
    self.assertIn(x,s)
  def test_admin_shares_and_edits(self):
   s=(ROOT/'waiter-admin.html').read_text()
-  for x in ['Online agora','Offline','Nunca acessou','Editar nome','Reativar esta conta','Reativar este cadastro','Ver / reenviar QR e link','Ativar QR/link reutilizável','waiter_guest_get_share_link','Já existe um cadastro de garçom com esse nome']:
+  for x in ['Online agora','Offline','Sem registro de presença','Editar nome','Reativar esta conta','Reativar este cadastro','Ver / reenviar QR e link','Ativar QR/link reutilizável','waiter_guest_get_share_link','Já existe um cadastro de garçom com esse nome']:
    self.assertIn(x,s)
  def test_waiter_presence_heartbeat(self):
   s=(ROOT/'waiter.html').read_text()
