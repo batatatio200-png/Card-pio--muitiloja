@@ -3,17 +3,22 @@
     <script type="text/brightscript" uri="pkg:/components/SignageScene.brs" />
     <children>
         <Rectangle id="background" width="1280" height="720" color="0x123F35FF" />
-        <Poster id="brand" translation="[75,35]" width="125" height="125" />
-        <Label id="eyebrow" translation="[225,48]" width="980" height="32" color="0xE8B76CFF" font="font:MediumBoldSystemFont" />
-        <Label id="title" translation="[225,90]" width="980" height="64" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
-        <Label id="description" translation="[75,165]" width="1130" height="55" color="0xDCE9E4FF" font="font:SmallSystemFont" wrap="true" />
-        <Poster id="slideImage" translation="[75,225]" width="746" height="420" loadWidth="746" loadHeight="420" loadDisplayMode="scaleToFit" />
-        <Video id="slideVideo" translation="[75,225]" width="746" height="420" />
-        <Rectangle id="panel" translation="[845,225]" width="360" height="420" color="0x1B594BFF" />
-        <Label id="stageTitle" translation="[870,250]" width="310" height="78" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" wrap="true" />
-        <Label id="pairCode" translation="[870,335]" width="310" height="64" color="0xE8B76CFF" font="font:LargeBoldSystemFont" />
-        <Label id="stageBody" translation="[870,415]" width="310" height="215" color="0xDCE9E4FF" font="font:SmallSystemFont" wrap="true" />
-        <Label id="status" translation="[75,660]" width="1130" height="28" color="0xE8B76CFF" font="font:SmallBoldSystemFont" />
-        <Label id="controls" translation="[75,690]" width="1130" height="18" color="0xB7CCC5FF" font="font:SmallSystemFont" />
+        <Poster id="brand" translation="[35,22]" width="88" height="88" loadDisplayMode="scaleToFit" />
+        <Label id="eyebrow" translation="[140,20]" width="520" height="24" color="0xE8B76CFF" font="font:SmallBoldSystemFont" />
+        <Label id="title" translation="[140,44]" width="560" height="56" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+        <Label id="description" translation="[140,98]" width="650" height="28" color="0xDCE9E4FF" font="font:SmallSystemFont" />
+        <Label id="weather" translation="[790,36]" width="235" height="64" color="0xE8B76CFF" font="font:MediumBoldSystemFont" wrap="true" />
+        <Label id="clock" translation="[1035,28]" width="210" height="42" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" horizAlign="right" />
+        <Label id="clockDate" translation="[1035,72]" width="210" height="30" color="0xDCE9E4FF" font="font:SmallSystemFont" horizAlign="right" />
+        <Poster id="slideImage" translation="[35,130]" width="800" height="535" loadWidth="800" loadHeight="535" loadDisplayMode="scaleToZoom" />
+        <Video id="slideVideo" translation="[35,130]" width="800" height="535" />
+        <Rectangle id="panel" translation="[855,130]" width="390" height="535" color="0x1B594BFF" />
+        <Label id="stageTitle" translation="[885,160]" width="330" height="100" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" wrap="true" />
+        <Label id="pairCode" translation="[885,270]" width="330" height="70" color="0xE8B76CFF" font="font:LargeBoldSystemFont" />
+        <Label id="stageBody" translation="[885,350]" width="330" height="275" color="0xDCE9E4FF" font="font:SmallSystemFont" wrap="true" />
+        <Label id="status" translation="[35,675]" width="800" height="22" color="0xE8B76CFF" font="font:SmallBoldSystemFont" />
+        <Label id="controls" translation="[855,675]" width="390" height="22" color="0xB7CCC5FF" font="font:SmallSystemFont" />
+        <Timer id="layoutClockTimer" duration="1" repeat="true" />
+        <Timer id="layoutWeatherTimer" duration="900" repeat="true" />
     </children>
 </component>
