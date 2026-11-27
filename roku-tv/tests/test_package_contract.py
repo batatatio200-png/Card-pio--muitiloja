@@ -6,20 +6,36 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class RokuPackageContract(unittest.TestCase):
     def test_required_channel_structure(self):
-        for path in (ROOT / "manifest", ROOT / "source/main.brs", ROOT / "components/SignageScene.xml", ROOT / "components/SignageScene.brs"):
+        for path in (ROOT / "manifest", ROOT / "source/main.brs", ROOT / "components/ApiTask.xml", ROOT / "components/ApiTask.brs", ROOT / "components/SignageScene.xml", ROOT / "components/SignageScene.brs"):
             self.assertTrue(path.is_file(), str(path))
         ET.parse(ROOT / "components/SignageScene.xml")
+        ET.parse(ROOT / "components/ApiTask.xml")
 
-    def test_preview_is_local_and_does_not_touch_production(self):
-        script = (ROOT / "components/SignageScene.brs").read_text()
+    def test_pairing_uses_test_backend_and_never_production(self):
+        scene = (ROOT / "components/SignageScene.brs").read_text()
+        task = (ROOT / "components/ApiTask.brs").read_text()
         readme = (ROOT / "README.md").read_text()
-        for marker in ("SEM CONEXÃO COM PRODUÇÃO", "não se conecta à loja", "não cria, altera ou consome licenças"):
-            self.assertIn(marker, script + readme)
-        self.assertNotIn("supabase.co", script.lower())
-        self.assertNotIn("fetch(", script.lower())
-        self.assertNotIn("insert", script.lower())
-        self.assertNotIn("update", script.lower())
-        self.assertNotIn("delete", script.lower())
+        self.assertIn("create_tv_terminal_pairing_request", scene)
+        self.assertIn("get_store_tv_terminal_content", scene)
+        self.assertIn("ejsiymcevzdxeefptvmq.supabase.co", task)
+        self.assertNotIn("ghwzufzxshigdglyqksj.supabase.co", task)
+        self.assertIn("não acessa produção", readme)
+        self.assertIn("confirmação no ADM", readme)
+        self.assertIn('method = "POST"', task)
+        self.assertIn('transfer.GetToString()', task)
+        self.assertIn('"loadCustomItems"', scene)
+        self.assertIn('"loadCards"', scene)
+        self.assertIn('"verifyLicense"', scene)
+        self.assertIn('"mp4"', scene)
+        self.assertNotIn("issue_store_tv_addon_license", scene + task)
+        self.assertNotIn("deactivate_store_tv_terminal", scene + task)
+
+    def test_pairing_code_is_one_time_and_expires(self):
+        scene = (ROOT / "components/SignageScene.brs").read_text()
+        self.assertIn('m.pairTimer.duration = 2.5', scene)
+        self.assertIn('m.pollCount >= 118', scene)
+        self.assertIn('OK', scene)
+        self.assertIn('createPairingRequest()', scene)
 
     def test_remote_navigation_and_brand_asset(self):
         script = (ROOT / "components/SignageScene.brs").read_text()
@@ -29,6 +45,7 @@ class RokuPackageContract(unittest.TestCase):
         manifest = (ROOT / "manifest").read_text()
         self.assertIn("title=Tio Batata TV Roku", manifest)
         readme = (ROOT / "README.md").read_text()
-        self.assertIn("aplicativo/canal Roku próprio, separado do aplicativo Android", readme)
-        self.assertIn("pacote instalável Roku", readme)
-        self.assertIn("licença de outro aparelho", readme)
+        self.assertIn("Canal Roku próprio", readme)
+        self.assertIn("pacote Roku", readme)
+        self.assertIn("aplicativo Android", readme)
+        self.assertIn("somente para o Supabase TEST", readme)
