@@ -14,8 +14,8 @@
         <Video id="slideVideo" translation="[35,130]" width="685" height="535" />
         <Rectangle id="panel" translation="[745,130]" width="500" height="535" color="0x211B17FF" />
         <Label id="stageTitle" translation="[775,150]" width="440" height="76" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" wrap="true" />
-        <Label id="pairCode" translation="[775,232]" width="440" height="55" color="0xFFC247FF" font="font:LargeBoldSystemFont" />
-        <Label id="stageBody" translation="[775,242]" width="440" height="390" color="0xE8DED4FF" font="font:SmallSystemFont" horizAlign="left" vertAlign="top" wrap="true" />
+        <Label id="pairCode" translation="[775,275]" width="440" height="70" color="0xFFC247FF" font="font:LargeBoldSystemFont" />
+        <Label id="stageBody" translation="[775,365]" width="440" height="250" color="0xE8DED4FF" font="font:SmallSystemFont" horizAlign="left" vertAlign="top" wrap="true" />
         <Rectangle id="ordersCard" translation="[765,145]" width="460" height="520" color="0x15110DE8" />
         <Label id="ordersTitle" translation="[790,165]" width="420" height="42" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
         <Label id="ordersBody" translation="[790,215]" width="420" height="430" color="0xE8DED4FF" font="font:SmallSystemFont" wrap="true" />
