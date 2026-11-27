@@ -9,6 +9,9 @@ class RokuPackageContract(unittest.TestCase):
         for path in (ROOT / "manifest", ROOT / "source/main.brs", ROOT / "components/ApiTask.xml", ROOT / "components/ApiTask.brs", ROOT / "components/SignageScene.xml", ROOT / "components/SignageScene.brs"):
             self.assertTrue(path.is_file(), str(path))
         ET.parse(ROOT / "components/SignageScene.xml")
+        scene_xml = (ROOT / "components/SignageScene.xml").read_text()
+        self.assertIn('width="746" height="420" loadWidth="746" loadHeight="420" loadDisplayMode="scaleToFit"', scene_xml)
+        self.assertIn('translation="[845,225]" width="360" height="420"', scene_xml)
         ET.parse(ROOT / "components/ApiTask.xml")
 
     def test_pairing_uses_production_backend_and_never_test(self):
@@ -62,11 +65,11 @@ class RokuPackageContract(unittest.TestCase):
         self.assertIn('observeField("state", "onApiTaskState")', scene)
         self.assertIn('observeField("failureReason", "onApiTaskFailure")', scene)
         self.assertIn('m.watchdog.duration = 18', scene)
-        self.assertIn('BUILD 7', scene)
+        self.assertIn('BUILD 8', scene)
         self.assertIn('m.top.AppendChild(m.watchdog)', scene)
         self.assertIn('TioBatataRokuProduction', scene)
         self.assertIn('m.top.AppendChild(task)', scene)
-        self.assertIn('build_version=7', (ROOT / 'manifest').read_text())
+        self.assertIn('build_version=8', (ROOT / 'manifest').read_text())
         self.assertNotIn("issue_store_tv_addon_license", scene + task)
         self.assertNotIn("deactivate_store_tv_terminal", scene + task)
 
