@@ -11,6 +11,8 @@ class WaiterFeature(unittest.TestCase):
   self.assertIn('já existe um cadastro de garçom com esse nome',s)
   self.assertIn('pg_advisory_xact_lock',s)
   self.assertIn('waiter_account_reactivate',s)
+  self.assertIn('p.revoked_at is null and pr.last_seen_at',s)
+  self.assertIn('p.active is true and pr.last_seen_at',s)
   self.assertIn('where id=v_guest.id and store_id=p_store_id',s)
   self.assertIn('waiter_admin_rename',s)
   self.assertIn('old links were stored only as hashes',s)
@@ -20,7 +22,7 @@ class WaiterFeature(unittest.TestCase):
    self.assertIn(x,s)
  def test_admin_shares_and_edits(self):
   s=(ROOT/'waiter-admin.html').read_text()
-  for x in ['Online agora','Offline','Sem registro de presença','Editar nome','Reativar esta conta','Reativar este cadastro','Ver / reenviar QR e link','Ativar QR/link reutilizável','waiter_guest_get_share_link','Já existe um cadastro de garçom com esse nome']:
+  for x in ['Online agora','Offline','Sem registro de presença','Acesso removido','Editar nome','Reativar esta conta','Reativar este cadastro','Ver / reenviar QR e link','Ativar QR/link reutilizável','waiter_guest_get_share_link','Já existe um cadastro de garçom com esse nome']:
    self.assertIn(x,s)
  def test_waiter_presence_heartbeat(self):
   s=(ROOT/'waiter.html').read_text()
