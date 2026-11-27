@@ -12,6 +12,8 @@ sub executeRequest()
     end if
 
     transfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    transfer.SetMessagePort(port)
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.InitClientCertificates()
     transfer.AddHeader("apikey", "sb_publishable__tqSzPccUEuhSAvo63h_7w_dMS2-Q0X")
@@ -22,18 +24,43 @@ sub executeRequest()
 
     method = UCase(req.method)
     if method = "POST" then
-        raw = transfer.PostFromString(FormatJson(req.body))
+        started = transfer.AsyncPostFromString(FormatJson(req.body))
     else
-        raw = transfer.GetToString()
+        started = transfer.AsyncGetToString()
     end if
-    result.code = transfer.GetResponseCode()
+    if not started then
+        result.error = "O Roku não iniciou a requisição HTTP."
+        m.top.result = result
+        return
+    end if
 
+    event = wait(10000, port)
+    if event = invalid then
+        transfer.AsyncCancel()
+        result.error = "Tempo limite de 10 segundos aguardando resposta HTTP do Roku."
+        m.top.result = result
+        return
+    end if
+    if Type(event) <> "roUrlEvent" then
+        transfer.AsyncCancel()
+        result.error = "O Roku retornou um evento de rede inesperado: " + Type(event)
+        m.top.result = result
+        return
+    end if
+
+    result.code = event.GetResponseCode()
+    raw = event.GetString()
     if raw = invalid or raw = "" then
-        result.error = "Sem corpo de resposta HTTP"
+        result.error = event.GetFailureReason()
+        if result.error = invalid or result.error = "" then result.error = "O servidor retornou a resposta vazia."
     else
         result.data = ParseJson(raw)
-        if result.data = invalid then result.error = "O Roku recebeu texto que não é JSON"
+        if result.data = invalid then result.error = "O servidor respondeu, mas o conteúdo não é JSON válido."
     end if
-    if result.code < 200 or result.code >= 300 then result.error = "HTTP " + StrI(result.code)
+    if result.code < 200 or result.code >= 300 then
+        result.error = "HTTP " + StrI(result.code)
+        reason = event.GetFailureReason()
+        if reason <> invalid and reason <> "" then result.error = result.error + ": " + reason
+    end if
     m.top.result = result
 end sub
