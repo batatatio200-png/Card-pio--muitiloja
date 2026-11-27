@@ -2,22 +2,25 @@
 <component name="SignageScene" extends="Scene">
     <script type="text/brightscript" uri="pkg:/components/SignageScene.brs" />
     <children>
-        <Rectangle id="background" width="1280" height="720" color="0x123F35FF" />
+        <Rectangle id="background" width="1280" height="720" color="0x100E0DFF" />
         <Poster id="brand" translation="[35,22]" width="88" height="88" loadDisplayMode="scaleToFit" />
-        <Label id="eyebrow" translation="[140,20]" width="520" height="24" color="0xE8B76CFF" font="font:SmallBoldSystemFont" />
+        <Label id="eyebrow" translation="[140,20]" width="520" height="24" color="0xFFC247FF" font="font:SmallBoldSystemFont" />
         <Label id="title" translation="[140,44]" width="560" height="56" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
-        <Label id="description" translation="[140,98]" width="650" height="28" color="0xDCE9E4FF" font="font:SmallSystemFont" />
-        <Label id="weather" translation="[790,36]" width="235" height="64" color="0xE8B76CFF" font="font:MediumBoldSystemFont" wrap="true" />
-        <Label id="clock" translation="[1035,28]" width="210" height="42" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" horizAlign="right" />
-        <Label id="clockDate" translation="[1035,72]" width="210" height="30" color="0xDCE9E4FF" font="font:SmallSystemFont" horizAlign="right" />
-        <Poster id="slideImage" translation="[35,130]" width="800" height="535" loadWidth="800" loadHeight="535" loadDisplayMode="scaleToZoom" />
-        <Video id="slideVideo" translation="[35,130]" width="800" height="535" />
-        <Rectangle id="panel" translation="[855,130]" width="390" height="535" color="0x1B594BFF" />
-        <Label id="stageTitle" translation="[885,160]" width="330" height="100" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" wrap="true" />
-        <Label id="pairCode" translation="[885,270]" width="330" height="70" color="0xE8B76CFF" font="font:LargeBoldSystemFont" />
-        <Label id="stageBody" translation="[885,350]" width="330" height="275" color="0xDCE9E4FF" font="font:SmallSystemFont" wrap="true" />
-        <Label id="status" translation="[35,675]" width="800" height="22" color="0xE8B76CFF" font="font:SmallBoldSystemFont" />
-        <Label id="controls" translation="[855,675]" width="390" height="22" color="0xB7CCC5FF" font="font:SmallSystemFont" />
+        <Label id="description" translation="[140,98]" width="650" height="28" color="0xDDDDDDFF" font="font:SmallSystemFont" />
+        <Label id="weather" translation="[790,36]" width="235" height="64" color="0xFFC247FF" font="font:MediumBoldSystemFont" wrap="true" />
+        <Label id="clock" translation="[1035,28]" width="210" height="42" color="0xFFC247FF" font="font:LargeBoldSystemFont" horizAlign="right" />
+        <Label id="clockDate" translation="[1035,72]" width="210" height="30" color="0xDDDDDDFF" font="font:SmallSystemFont" horizAlign="right" />
+        <Poster id="slideImage" translation="[35,130]" width="685" height="535" loadWidth="685" loadHeight="535" loadDisplayMode="scaleToZoom" />
+        <Video id="slideVideo" translation="[35,130]" width="685" height="535" />
+        <Rectangle id="panel" translation="[745,130]" width="500" height="535" color="0x211B17FF" />
+        <Label id="stageTitle" translation="[775,150]" width="440" height="76" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" wrap="true" />
+        <Label id="pairCode" translation="[775,232]" width="440" height="55" color="0xFFC247FF" font="font:LargeBoldSystemFont" />
+        <Label id="stageBody" translation="[775,230]" width="440" height="62" color="0xE8DED4FF" font="font:SmallSystemFont" wrap="true" />
+        <Rectangle id="ordersCard" translation="[765,300]" width="460" height="350" color="0x15110DE8" />
+        <Label id="ordersTitle" translation="[775,308]" width="440" height="38" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
+        <Label id="ordersBody" translation="[775,350]" width="440" height="300" color="0xE8DED4FF" font="font:SmallSystemFont" wrap="true" />
+        <Label id="status" translation="[35,675]" width="685" height="22" color="0xFFC247FF" font="font:SmallBoldSystemFont" />
+        <Label id="controls" translation="[745,675]" width="500" height="22" color="0xDDDDDDFF" font="font:SmallSystemFont" />
         <Timer id="layoutClockTimer" duration="1" repeat="true" />
         <Timer id="layoutWeatherTimer" duration="900" repeat="true" />
     </children>
