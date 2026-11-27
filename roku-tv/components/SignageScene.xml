@@ -16,9 +16,9 @@
         <Label id="stageTitle" translation="[775,150]" width="440" height="76" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" wrap="true" />
         <Label id="pairCode" translation="[775,232]" width="440" height="55" color="0xFFC247FF" font="font:LargeBoldSystemFont" />
         <Label id="stageBody" translation="[775,230]" width="440" height="62" color="0xE8DED4FF" font="font:SmallSystemFont" wrap="true" />
-        <Rectangle id="ordersCard" translation="[765,300]" width="460" height="350" color="0x15110DE8" />
-        <Label id="ordersTitle" translation="[775,308]" width="440" height="38" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
-        <Label id="ordersBody" translation="[775,350]" width="440" height="300" color="0xE8DED4FF" font="font:SmallSystemFont" wrap="true" />
+        <Rectangle id="ordersCard" translation="[765,145]" width="460" height="520" color="0x15110DE8" />
+        <Label id="ordersTitle" translation="[790,165]" width="420" height="42" color="0xFFC247FF" font="font:MediumBoldSystemFont" />
+        <Label id="ordersBody" translation="[790,215]" width="420" height="430" color="0xE8DED4FF" font="font:SmallSystemFont" wrap="true" />
         <Label id="status" translation="[35,675]" width="685" height="22" color="0xFFC247FF" font="font:SmallBoldSystemFont" />
         <Label id="controls" translation="[745,675]" width="500" height="22" color="0xDDDDDDFF" font="font:SmallSystemFont" />
         <Timer id="layoutClockTimer" duration="1" repeat="true" />
