@@ -147,7 +147,10 @@ sub onPairingCreated(result as Object)
     if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
-        m.status.text = "Confira a conexão de testes e pressione OK para tentar novamente."
+        detail = "Confira a conexão Wi-Fi e pressione OK para tentar de novo."
+        if result.error <> invalid and result.error <> "" then detail = result.error
+        if result.code > 0 then detail = detail + " (HTTP " + StrI(result.code) + ")"
+        m.status.text = detail
         return
     end if
     m.terminalId = data.terminal_id
@@ -330,7 +333,6 @@ function findMedia(rows as Object, mediaId)
     end for
     return invalid
 end function
-end sub
 
 sub onProductsLoaded(result as Object)
     if result.code >= 200 and result.code < 300 and Type(result.data) = "roArray" then
@@ -517,7 +519,7 @@ end sub
 
 function firstName(value) as String
     if value = invalid then return ""
-    text = Trim(value)
+    text = value
     spaceAt = Instr(1, text, " ")
     if spaceAt > 0 then text = Left(text, spaceAt - 1)
     return text
