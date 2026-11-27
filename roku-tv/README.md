@@ -9,6 +9,7 @@ Canal Roku nativo em SceneGraph/BrightScript, separado do aplicativo Android e d
 - Suporta imagens e vídeos diretos MP4/HLS/WebM. YouTube, intersticiais, clima, relógio e áudio ainda não estão implementados.
 - Com avisos habilitados, consulta pedidos pelo RPC Roku protegido e intercala até dois pedidos após três conteúdos; mostra número, status, mesa, primeiro nome, primeiro nome do garçom e itens.
 - Revalida a licença periodicamente e pausa o player se o servidor negar o vínculo.
+- Build 2: requisições de rede assíncronas com timeout de 15 segundos e erro HTTP/rede exibido na tela, em vez de ficar indefinidamente em “Gerando seu código”.
 
 ## Testes executados
 - Compilação BrighterScript concluída; ZIP Roku de desenvolvimento gerado.
