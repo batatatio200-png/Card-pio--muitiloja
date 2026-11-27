@@ -8,6 +8,8 @@ sub init()
     m.stageBody = m.top.FindNode("stageBody")
     m.status = m.top.FindNode("status")
     m.controls = m.top.FindNode("controls")
+    m.ordersTitle = m.top.FindNode("ordersTitle")
+    m.ordersBody = m.top.FindNode("ordersBody")
     m.clock = m.top.FindNode("clock")
     m.clockDate = m.top.FindNode("clockDate")
     m.weather = m.top.FindNode("weather")
@@ -28,9 +30,9 @@ sub init()
     m.stageTitle.text = "Preparando um código temporário…"
     m.pairCode.text = ""
     m.pairCode.visible = true
-    m.stageBody.translation = [870, 415]
+    m.stageBody.translation = [775, 230]
     m.stageBody.text = "O código é de uso único e expira em cinco minutos."
-    m.status.text = "BUILD 9 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
+    m.status.text = "BUILD 11 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
     m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
     m.pending = false
     m.paired = false
@@ -71,7 +73,7 @@ sub init()
     m.top.AppendChild(m.orderTimer)
     m.top.AppendChild(m.slideTimer)
     m.top.AppendChild(m.watchdog)
-    m.diagnosticVersion = "BUILD 9 • store clock and weather layout"
+    m.diagnosticVersion = "BUILD 11 • store clock and weather layout"
     m.top.SetFocus(true)
     savedTerminal = m.registry.Read("terminal_id")
     savedToken = m.registry.Read("device_token")
@@ -100,7 +102,7 @@ sub requestApi(method as String, path as String, body, action as String)
     m.requestStartedAt = CreateObject("roTimespan")
     m.requestStartedAt.Mark()
     m.currentTask = task
-    m.status.text = "BUILD 9 • enviando solicitação ao Supabase PRODUÇÃO…"
+    m.status.text = "BUILD 11 • enviando solicitação ao Supabase PRODUÇÃO…"
     m.watchdog.control = "stop"
     task.control = "RUN"
     m.watchdog.control = "start"
@@ -113,13 +115,13 @@ sub onApiTaskState(event as Object)
         m.requestBusy = false
         m.canRetry = true
         m.stageTitle.text = "A tarefa de rede do Roku falhou"
-        m.status.text = "BUILD 9 • falha da Task; pressione OK para tentar novamente."
+        m.status.text = "BUILD 11 • falha da Task; pressione OK para tentar novamente."
     end if
 end sub
 
 sub onApiTaskFailure(event as Object)
     value = event.GetData()
-    if value <> invalid and value <> "" then m.status.text = "BUILD 9 • Task: " + value
+    if value <> invalid and value <> "" then m.status.text = "BUILD 11 • Task: " + value
 end sub
 
 sub onRequestWatchdog(event as Object)
@@ -140,7 +142,7 @@ sub onRequestWatchdog(event as Object)
     m.canRetry = true
     m.stageTitle.text = "A solicitação não terminou"
     m.stageBody.text = "A Task Roku não devolveu uma resposta dentro do limite. Confira o Wi-Fi e pressione OK para tentar novamente."
-    m.status.text = "BUILD 9 • diagnóstico da Task: " + stateText
+    m.status.text = "BUILD 11 • diagnóstico da Task: " + stateText
 end sub
 
 sub createPairingRequest()
@@ -164,7 +166,7 @@ sub createPairingRequest()
     m.pairCode.visible = true
     m.stageTitle.text = "Gerando seu código de pareamento"
     m.pairCode.text = ""
-    m.stageBody.translation = [870, 415]
+    m.stageBody.translation = [775, 230]
     m.stageBody.text = "Um administrador precisará confirmar o código no ADM."
     m.status.text = "Solicitando código e credencial própria para este Roku no ambiente PRODUÇÃO…"
     requestApi("POST", "rpc/create_roku_tv_pairing_request", { p_terminal_name: "Tio Batata Roku" }, "createPairing")
@@ -217,8 +219,8 @@ sub onPairingCreated(result as Object)
     if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
-        detail = "BUILD 9 • confira o Wi-Fi e pressione OK para tentar de novo."
-        if result.error <> invalid and result.error <> "" then detail = "BUILD 9 • " + result.error
+        detail = "BUILD 11 • confira o Wi-Fi e pressione OK para tentar de novo."
+        if result.error <> invalid and result.error <> "" then detail = "BUILD 11 • " + result.error
         if result.code > 0 then detail = detail + " (HTTP " + StrI(result.code) + ")"
         m.status.text = detail
         return
@@ -546,6 +548,10 @@ sub beginPlayback()
     m.slideVideo.visible = false
     m.pairCode.visible = false
     m.stageTitle.text = ""
+    m.ordersTitle.visible = settingEnabled("show_order_notifications", false)
+    m.ordersBody.visible = settingEnabled("show_order_notifications", false)
+    m.ordersTitle.text = "PEDIDOS EM ANDAMENTO"
+    m.ordersBody.text = "Buscando pedidos…"
     m.status.visible = false
     m.controls.visible = false
     clockEnabled = settingEnabled("show_clock", true)
@@ -628,15 +634,7 @@ sub onOrdersLoaded(result as Object)
     else
         m.orders = []
     end if
-    if m.items.Count() = 0 and m.orders.Count() > 0 then
-        showOrders()
-    else if m.showingOrders and m.orders.Count() = 0 then
-        m.showingOrders = false
-        m.slideTimer.control = "stop"
-        m.stageTitle.text = "Nenhum conteúdo ativo"
-        m.stageBody.text = "Cadastre conteúdos para a programação desta loja no ADM."
-        m.status.text = "Aguardando atualização da programação."
-    end if
+    showOrders()
 end sub
 
 function firstName(value) as String
@@ -685,13 +683,14 @@ function orderLine(order as Object) as String
 end function
 
 sub showOrders()
-    if m.orders.Count() = 0 then return
-    m.showingOrders = true
-    m.slideVideo.control = "stop"
-    m.slideVideo.visible = false
-    m.slideImage.visible = false
-    m.pairCode.visible = false
-    m.stageTitle.text = "ACOMPANHAMENTO DOS PEDIDOS"
+    m.ordersTitle.visible = settingEnabled("show_order_notifications", false)
+    m.ordersBody.visible = settingEnabled("show_order_notifications", false)
+    if not m.ordersTitle.visible then return
+    m.ordersTitle.text = "PEDIDOS EM ANDAMENTO"
+    if m.orders.Count() = 0 then
+        m.ordersBody.text = "Nenhum pedido em preparo ou pronto."
+        return
+    end if
     board = ""
     count = m.orders.Count()
     if count > 2 then count = 2
@@ -699,32 +698,11 @@ sub showOrders()
         if board <> "" then board = board + Chr(10) + Chr(10)
         board = board + orderLine(m.orders[i])
     end for
-    m.stageBody.translation = [870, 340]
-    m.stageBody.text = board
-    m.status.text = ""
-    m.status.visible = false
-    m.controls.visible = false
-    m.slidesSinceOrders = 0
-    m.slideTimer.duration = 10
-    m.slideTimer.control = "start"
+    m.ordersBody.text = board
 end sub
 
 sub advanceSlide()
-    if m.showingOrders then
-        if m.items.Count() = 0 then
-            showOrders()
-            return
-        end if
-        m.showingOrders = false
-        m.slideTimer.control = "stop"
-        showSlide()
-        return
-    end if
-    m.slidesSinceOrders = m.slidesSinceOrders + 1
-    if m.slidesSinceOrders >= 3 and m.orders.Count() > 0 then
-        showOrders()
-        return
-    end if
+    if m.items.Count() = 0 then return
     m.slideIndex = m.slideIndex + 1
     showSlide()
 end sub
@@ -756,6 +734,7 @@ sub showSlide()
     end if
     m.status.text = item.label
     m.status.visible = false
+    showOrders()
     m.controls.visible = false
     if videoUntilEnd then
         m.slideTimer.control = "stop"
@@ -780,9 +759,7 @@ end function
 
 sub onSlideTimer(event as Object)
     if not m.paired then return
-    if m.showingOrders then
-        advanceSlide()
-    else if m.items.Count() > 0 then
+    if m.items.Count() > 0 then
         m.slideVideo.control = "stop"
         advanceSlide()
     end if
