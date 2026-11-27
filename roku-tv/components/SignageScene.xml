@@ -12,7 +12,7 @@
         <Rectangle id="panel" translation="[75,535]" width="1130" height="135" color="0x1B594BFF" />
         <Label id="stageTitle" translation="[110,545]" width="1050" height="38" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
         <Label id="pairCode" translation="[110,582]" width="1050" height="48" color="0xE8B76CFF" font="font:LargeBoldSystemFont" />
-        <Label id="stageBody" translation="[110,628]" width="1050" height="36" color="0xDCE9E4FF" font="font:SmallSystemFont" wrap="true" />
+        <Label id="stageBody" translation="[110,580]" width="1050" height="86" color="0xDCE9E4FF" font="font:SmallSystemFont" wrap="true" />
         <Label id="status" translation="[75,675]" width="1130" height="22" color="0xE8B76CFF" font="font:SmallBoldSystemFont" />
         <Label id="controls" translation="[75,698]" width="1130" height="18" color="0xB7CCC5FF" font="font:SmallSystemFont" />
     </children>
