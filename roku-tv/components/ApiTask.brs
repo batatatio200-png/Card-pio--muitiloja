@@ -12,6 +12,8 @@ sub executeRequest()
     end if
 
     transfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    transfer.SetMessagePort(port)
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.InitClientCertificates()
     transfer.SetTimeout(12000)
@@ -23,21 +25,38 @@ sub executeRequest()
 
     method = UCase(req.method)
     if method = "POST" then
-        raw = transfer.PostFromString(FormatJson(req.body))
+        started = transfer.AsyncPostFromString(FormatJson(req.body))
     else
-        raw = transfer.GetToString()
+        started = transfer.AsyncGetToString()
     end if
-    result.code = transfer.GetResponseCode()
+    if not started then
+        result.error = "O Roku não iniciou a conexão HTTPS"
+        m.top.result = result
+        return
+    end if
 
+    event = wait(15000, port)
+    if event = invalid then
+        result.error = "Tempo limite: o Roku não recebeu resposta do ambiente TEST"
+        m.top.result = result
+        return
+    end if
+    if Type(event) <> "roUrlEvent" then
+        result.error = "Resposta de rede inesperada do Roku"
+        m.top.result = result
+        return
+    end if
+
+    result.code = event.GetResponseCode()
+    raw = event.GetString()
     if raw = invalid or raw = "" then
         if result.code < 200 or result.code >= 300 then
-            result.error = "Serviço indisponível"
+            result.error = "Resposta HTTP sem conteúdo"
         end if
     else
         result.data = ParseJson(raw)
-        if result.code < 200 or result.code >= 300 then
-            result.error = "Não foi possível conectar"
-        end if
+        if result.data = invalid then result.error = "Resposta JSON inválida"
+        if result.code < 200 or result.code >= 300 then result.error = "Erro HTTP do ambiente TEST"
     end if
     m.top.result = result
 end sub
