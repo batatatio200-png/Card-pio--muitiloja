@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SignageScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/SignageScene.brs" />
+    <children>
+        <Rectangle id="background" width="1920" height="1080" color="0x123F35FF" />
+        <Poster id="brand" translation="[170,120]" width="250" height="250" />
+        <Label id="eyebrow" translation="[470,155]" width="1050" height="48" color="0xE8B76CFF" font="font:MediumBoldSystemFont" />
+        <Label id="title" translation="[465,225]" width="1250" height="120" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+        <Label id="description" translation="[470,365]" width="1170" height="115" color="0xDCE9E4FF" font="font:MediumSystemFont" wrap="true" />
+        <Rectangle id="panel" translation="[170,565]" width="1580" height="280" color="0x1B594BFF" />
+        <Label id="stageTitle" translation="[220,610]" width="1430" height="58" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Label id="stageBody" translation="[220,680]" width="1430" height="105" color="0xDCE9E4FF" font="font:MediumSystemFont" wrap="true" />
+        <Label id="status" translation="[170,900]" width="1580" height="54" color="0xE8B76CFF" font="font:SmallBoldSystemFont" />
+        <Label id="controls" translation="[170,970]" width="1580" height="44" color="0xB7CCC5FF" font="font:SmallSystemFont" />
+    </children>
+</component>
