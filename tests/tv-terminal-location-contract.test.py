@@ -19,6 +19,7 @@ class TvTerminalLocationContract(unittest.TestCase):
     def test_gps_and_cep_only_fill_until_explicit_location_save(self):
         self.assertIn("getElementById('tvUseCurrentLocation').onclick", ADMIN)
         self.assertIn('tvReverseGeocode(lat,lon)', ADMIN)
+        self.assertIn('if(value)document.getElementById(id).value=value', ADMIN)
         self.assertIn("getElementById('tvCep').addEventListener('input'", ADMIN)
         self.assertIn('lookupTvCep(true)', ADMIN)
         self.assertIn("getElementById('saveTvLocation').onclick", ADMIN)
