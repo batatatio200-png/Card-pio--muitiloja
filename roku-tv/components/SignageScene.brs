@@ -23,7 +23,7 @@ sub init()
     m.pairCode.visible = true
     m.stageBody.translation = [110, 628]
     m.stageBody.text = "O código é de uso único e expira em cinco minutos."
-    m.status.text = "BUILD 6 • watchdog SceneGraph conectado. Iniciando ambiente TEST…"
+    m.status.text = "BUILD 7 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
     m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
     m.pending = false
     m.paired = false
@@ -34,7 +34,7 @@ sub init()
     m.pollCount = 0
     m.terminalId = ""
     m.deviceToken = ""
-    m.registry = CreateObject("roRegistrySection", "TioBatataRoku")
+    m.registry = CreateObject("roRegistrySection", "TioBatataRokuProduction")
     m.items = []
     m.orders = []
     m.slideIndex = 0
@@ -64,7 +64,7 @@ sub init()
     m.top.AppendChild(m.orderTimer)
     m.top.AppendChild(m.slideTimer)
     m.top.AppendChild(m.watchdog)
-    m.diagnosticVersion = "BUILD 6 • SceneGraph watchdog attached"
+    m.diagnosticVersion = "BUILD 7 • SceneGraph watchdog attached"
     m.top.SetFocus(true)
     savedTerminal = m.registry.Read("terminal_id")
     savedToken = m.registry.Read("device_token")
@@ -93,7 +93,7 @@ sub requestApi(method as String, path as String, body, action as String)
     m.requestStartedAt = CreateObject("roTimespan")
     m.requestStartedAt.Mark()
     m.currentTask = task
-    m.status.text = "BUILD 6 • enviando solicitação ao Supabase TEST…"
+    m.status.text = "BUILD 7 • enviando solicitação ao Supabase PRODUÇÃO…"
     m.watchdog.control = "stop"
     task.control = "RUN"
     m.watchdog.control = "start"
@@ -106,13 +106,13 @@ sub onApiTaskState(event as Object)
         m.requestBusy = false
         m.canRetry = true
         m.stageTitle.text = "A tarefa de rede do Roku falhou"
-        m.status.text = "BUILD 6 • falha da Task; pressione OK para tentar novamente."
+        m.status.text = "BUILD 7 • falha da Task; pressione OK para tentar novamente."
     end if
 end sub
 
 sub onApiTaskFailure(event as Object)
     value = event.GetData()
-    if value <> invalid and value <> "" then m.status.text = "BUILD 6 • Task: " + value
+    if value <> invalid and value <> "" then m.status.text = "BUILD 7 • Task: " + value
 end sub
 
 sub onRequestWatchdog(event as Object)
@@ -133,7 +133,7 @@ sub onRequestWatchdog(event as Object)
     m.canRetry = true
     m.stageTitle.text = "A solicitação não terminou"
     m.stageBody.text = "A Task Roku não devolveu uma resposta dentro do limite. Confira o Wi-Fi e pressione OK para tentar novamente."
-    m.status.text = "BUILD 6 • diagnóstico da Task: " + stateText
+    m.status.text = "BUILD 7 • diagnóstico da Task: " + stateText
 end sub
 
 sub createPairingRequest()
@@ -159,7 +159,7 @@ sub createPairingRequest()
     m.pairCode.text = ""
     m.stageBody.translation = [110, 628]
     m.stageBody.text = "Um administrador precisará confirmar o código no ADM."
-    m.status.text = "Solicitando código e credencial própria para este Roku no ambiente TEST…"
+    m.status.text = "Solicitando código e credencial própria para este Roku no ambiente PRODUÇÃO…"
     requestApi("POST", "rpc/create_roku_tv_pairing_request", { p_terminal_name: "Tio Batata Roku" }, "createPairing")
 end sub
 
@@ -208,8 +208,8 @@ sub onPairingCreated(result as Object)
     if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
-        detail = "BUILD 6 • confira o Wi-Fi e pressione OK para tentar de novo."
-        if result.error <> invalid and result.error <> "" then detail = "BUILD 6 • " + result.error
+        detail = "BUILD 7 • confira o Wi-Fi e pressione OK para tentar de novo."
+        if result.error <> invalid and result.error <> "" then detail = "BUILD 7 • " + result.error
         if result.code > 0 then detail = detail + " (HTTP " + StrI(result.code) + ")"
         m.status.text = detail
         return
