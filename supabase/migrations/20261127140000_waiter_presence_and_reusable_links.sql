@@ -87,7 +87,7 @@ BEGIN
       FROM (
         SELECT p.display_name name,jsonb_build_object(
           'waiter_id',p.id,'display_name',p.display_name,'active',(p.revoked_at IS NULL),'created_at',p.created_at,'access_type','link',
-          'last_seen_at',pr.last_seen_at,'online',(pr.last_seen_at>=now()-interval '2 minutes'),
+          'last_seen_at',pr.last_seen_at,'online',(p.revoked_at IS NULL AND pr.last_seen_at>=now()-interval '2 minutes'),
           'share_ready',(p.token_encrypted IS NOT NULL)
         ) obj
         FROM public.store_guest_waiters p
@@ -96,7 +96,7 @@ BEGIN
         UNION ALL
         SELECT p.display_name name,jsonb_build_object(
           'user_id',p.user_id,'display_name',p.display_name,'phone',p.phone,'active',p.active,'created_at',p.created_at,'access_type','account',
-          'last_seen_at',pr.last_seen_at,'online',(pr.last_seen_at>=now()-interval '2 minutes'),'share_ready',false
+          'last_seen_at',pr.last_seen_at,'online',(p.active IS TRUE AND pr.last_seen_at>=now()-interval '2 minutes'),'share_ready',false
         ) obj
         FROM public.store_waiter_profiles p
         LEFT JOIN public.store_waiter_presence pr ON pr.store_id=p.store_id AND pr.user_id=p.user_id
