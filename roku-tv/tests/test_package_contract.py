@@ -94,11 +94,11 @@ class RokuPackageContract(unittest.TestCase):
         self.assertIn('observeField("state", "onApiTaskState")', scene)
         self.assertIn('observeField("failureReason", "onApiTaskFailure")', scene)
         self.assertIn('m.watchdog.duration = 18', scene)
-        self.assertIn('BUILD 15', scene)
+        self.assertIn('BUILD 16', scene)
         self.assertIn('m.top.AppendChild(m.watchdog)', scene)
         self.assertIn('TioBatataRokuProduction', scene)
         self.assertIn('m.top.AppendChild(task)', scene)
-        self.assertIn('build_version=15', (ROOT / 'manifest').read_text())
+        self.assertIn('build_version=16', (ROOT / 'manifest').read_text())
         self.assertNotIn("issue_store_tv_addon_license", scene + task)
         self.assertNotIn("deactivate_store_tv_terminal", scene + task)
 
