@@ -1,51 +1,449 @@
 sub init()
-    m.background = m.top.FindNode("background")
     m.brand = m.top.FindNode("brand")
     m.eyebrow = m.top.FindNode("eyebrow")
     m.title = m.top.FindNode("title")
     m.description = m.top.FindNode("description")
     m.stageTitle = m.top.FindNode("stageTitle")
+    m.pairCode = m.top.FindNode("pairCode")
     m.stageBody = m.top.FindNode("stageBody")
     m.status = m.top.FindNode("status")
     m.controls = m.top.FindNode("controls")
+    m.slideImage = m.top.FindNode("slideImage")
+    m.slideVideo = m.top.FindNode("slideVideo")
     m.brand.uri = "pkg:/images/tio-batata-logo.png"
     m.brand.loadDisplayMode = "scaleToFit"
-    m.page = 0
-    m.eyebrow.text = "PAINEL MULTILOJA  •  ROKU"
-    m.title.text = "Tio Batata TV"
-    m.description.text = "Primeira etapa do aplicativo nativo para Roku. Esta prévia local não se conecta à loja nem altera telas, pareamentos ou licenças."
-    m.status.text = "PRÉVIA LOCAL  •  SEM CONEXÃO COM PRODUÇÃO"
-    m.controls.text = "Use ◀ e ▶ no controle para navegar. OK retorna ao início."
-    showPage()
+    m.slideImage.visible = false
+    m.slideVideo.visible = false
+    m.slideVideo.observeField("state", "onVideoState")
+    m.eyebrow.text = "APLICATIVO ROKU  •  PAREAMENTO SEGURO"
+    m.title.text = "Tio Batata TV Roku"
+    m.description.text = "Este canal é independente do app Android. No ADM, abra TV / Totem e digite o código temporário para vincular uma loja a esta tela Roku."
+    m.stageTitle.text = "Preparando um código temporário…"
+    m.pairCode.text = ""
+    m.pairCode.visible = true
+    m.stageBody.text = "O código é de uso único e expira em cinco minutos."
+    m.status.text = "Conectando ao ambiente de testes; nenhuma licença foi reservada."
+    m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
+    m.pending = false
+    m.paired = false
+    m.requestBusy = false
+    m.canRetry = false
+    m.pollCount = 0
+    m.terminalId = ""
+    m.items = []
+    m.slideIndex = 0
+    m.pairTimer = CreateObject("roSGNode", "Timer")
+    m.pairTimer.duration = 2.5
+    m.pairTimer.repeat = true
+    m.pairTimer.observeField("fire", "onPairTimer")
+    m.licenseTimer = CreateObject("roSGNode", "Timer")
+    m.licenseTimer.duration = 60
+    m.licenseTimer.repeat = true
+    m.licenseTimer.observeField("fire", "onLicenseTimer")
+    m.slideTimer = CreateObject("roSGNode", "Timer")
+    m.slideTimer.repeat = false
+    m.slideTimer.observeField("fire", "onSlideTimer")
     m.top.SetFocus(true)
+    createPairingRequest()
 end sub
 
-sub showPage()
-    if m.page = 0 then
-        m.stageTitle.text = "Estrutura nativa pronta para validar no Roku"
-        m.stageBody.text = "O canal foi iniciado em SceneGraph/BrightScript e traz a identidade Tio Batata. A programação, os vídeos e os pedidos ainda não estão conectados nesta etapa."
-    else if m.page = 1 then
-        m.stageTitle.text = "Próxima etapa: vínculo com uma tela autorizada"
-        m.stageBody.text = "Antes de ler uma programação real, vamos definir como o Roku será licenciado e pareado sem reaproveitar nem consumir uma licença existente por engano."
+sub requestApi(method as String, path as String, body, action as String)
+    if m.requestBusy then return
+    task = CreateObject("roSGNode", "ApiTask")
+    task.observeField("result", "onApiResponse")
+    task.request = { method: method, path: path, body: body, action: action }
+    m.requestBusy = true
+    m.currentTask = task
+    task.control = "RUN"
+end sub
+
+sub createPairingRequest()
+    m.canRetry = false
+    m.pending = false
+    m.paired = false
+    m.terminalId = ""
+    m.pollCount = 0
+    m.pairTimer.control = "stop"
+    m.licenseTimer.control = "stop"
+    m.slideTimer.control = "stop"
+    m.slideVideo.control = "stop"
+    m.slideVideo.visible = false
+    m.slideImage.visible = false
+    m.pairCode.visible = true
+    m.stageTitle.text = "Gerando seu código de pareamento"
+    m.pairCode.text = ""
+    m.stageBody.text = "Um administrador precisará confirmar o código no ADM."
+    m.status.text = "Solicitando código temporário ao ambiente de testes Roku…"
+    requestApi("POST", "rpc/create_tv_terminal_pairing_request", { p_terminal_name: "Tio Batata Roku" }, "createPairing")
+end sub
+
+sub onApiResponse(event as Object)
+    result = event.GetData()
+    m.requestBusy = false
+    m.currentTask = invalid
+    if result = invalid then return
+    req = result.request
+    if req = invalid then return
+
+    if req.action = "createPairing" then
+        onPairingCreated(result)
+    else if req.action = "checkPairing" then
+        onPairingChecked(result)
+    else if req.action = "loadStore" then
+        onStoreLoaded(result)
+    else if req.action = "loadSettings" then
+        onSettingsLoaded(result)
+    else if req.action = "loadProducts" then
+        onProductsLoaded(result)
+    else if req.action = "loadCards" then
+        onCardsLoaded(result)
+    else if req.action = "loadCustomItems" then
+        onCustomItemsLoaded(result)
+    else if req.action = "verifyLicense" then
+        onLicenseChecked(result)
+    end if
+end sub
+
+sub onPairingCreated(result as Object)
+    data = result.data
+    if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid then
+        m.canRetry = true
+        m.stageTitle.text = "Não foi possível gerar o código"
+        m.status.text = "Confira a conexão de testes e pressione OK para tentar novamente."
+        return
+    end if
+    m.terminalId = data.terminal_id
+    code = data.code
+    if Len(code) = 8 then code = Left(code, 4) + "  " + Right(code, 4)
+    m.pairCode.text = code
+    m.pending = true
+    m.stageTitle.text = "Digite este código no ADM da loja"
+    m.stageBody.text = "No ADM: TV / Totem → Vincular TV → digite o código de 8 dígitos."
+    m.status.text = "Aguardando confirmação do administrador. O código expira em até 5 minutos."
+    m.pairTimer.control = "start"
+end sub
+
+sub onPairTimer(event as Object)
+    if not m.pending or m.requestBusy then return
+    m.pollCount = m.pollCount + 1
+    if m.pollCount >= 118 then
+        m.pending = false
+        m.pairTimer.control = "stop"
+        m.canRetry = true
+        m.pairCode.text = "EXPIRADO"
+        m.stageTitle.text = "O código expirou"
+        m.stageBody.text = "Gere um código novo e confirme no ADM dentro de cinco minutos."
+        m.status.text = "Nenhuma licença foi reservada por este código."
+        return
+    end if
+    requestApi("POST", "rpc/get_store_tv_terminal_content", { p_terminal_id: m.terminalId }, "checkPairing")
+end sub
+
+sub onPairingChecked(result as Object)
+    if result.code < 200 or result.code >= 300 then
+        m.status.text = "Sem conexão agora; vou tentar novamente."
+        return
+    end if
+    data = firstRow(result.data)
+    if data = invalid or Type(data) <> "roAssociativeArray" or data.store_slug = invalid or data.store_slug = "" then return
+    m.pending = false
+    m.paired = true
+    m.pairTimer.control = "stop"
+    m.pairCode.visible = false
+    m.stageTitle.text = "Tela Roku vinculada"
+    m.stageBody.text = "Carregando programação autorizada da loja…"
+    m.status.text = "Vínculo confirmado pelo servidor."
+    m.description.text = "Tio Batata TV Roku  •  " + data.store_slug
+    m.storeId = data.store_id
+    m.storeSlug = data.store_slug
+    m.licenseTimer.control = "start"
+    if m.storeId <> invalid and m.storeId <> "" then
+        requestApi("GET", "stores?select=id,name,slug,logo_path,promo_text,is_published&id=eq." + m.storeId + "&is_published=eq.true", invalid, "loadStore")
     else
-        m.stageTitle.text = "Validação em aparelho físico"
-        m.stageBody.text = "Depois da aprovação do fluxo de licença, instalamos o pacote em um Roku real e testamos imagem, vídeo, atualização e retorno após perda de rede."
+        requestApi("GET", "stores?select=id,name,slug,logo_path,promo_text,is_published&slug=eq." + m.storeSlug + "&is_published=eq.true", invalid, "loadStore")
+    end if
+end sub
+
+function firstRow(data)
+    if data = invalid then return invalid
+    if Type(data) = "roArray" then
+        if data.Count() = 0 then return invalid
+        return data[0]
+    end if
+    return data
+end function
+
+sub onStoreLoaded(result as Object)
+    data = firstRow(result.data)
+    if result.code < 200 or result.code >= 300 or data = invalid or Type(data) <> "roAssociativeArray" then
+        m.status.text = "A loja está vinculada, mas não consegui carregar seus dados."
+        return
+    end if
+    m.store = data
+    m.storeId = data.id
+    m.title.text = data.name
+    if data.promo_text <> invalid and data.promo_text <> "" then m.description.text = data.promo_text
+    path = "store_tv_settings?select=content_source,show_promotions,show_partners,show_products,show_product_prices,show_product_descriptions,product_seconds,promotion_seconds,partner_seconds&store_id=eq." + m.storeId
+    requestApi("GET", path, invalid, "loadSettings")
+end sub
+
+sub onSettingsLoaded(result as Object)
+    if result.code < 200 or result.code >= 300 then
+        m.status.text = "Não consegui ler as opções de programação da TV."
+        return
+    end if
+    m.settings = firstRow(result.data)
+    if m.settings = invalid then m.settings = {}
+    m.source = "storefront"
+    if m.settings.content_source <> invalid then m.source = m.settings.content_source
+    path = "products?select=id,name,description,weight_label,price,image_path,is_available,sort_order&store_id=eq." + m.storeId + "&is_available=eq.true&order=sort_order.asc"
+    requestApi("GET", path, invalid, "loadProducts")
+end sub
+
+sub onProductsLoaded(result as Object)
+    if result.code >= 200 and result.code < 300 and Type(result.data) = "roArray" then
+        m.products = result.data
+    else
+        m.products = []
+    end if
+    if m.source = "custom_playlist" then
+        path = "store_tv_playlist_items?select=item_type,product_id,title,description,image_url,video_url,display_seconds,sort_order,is_active&store_id=eq." + m.storeId + "&is_active=eq.true&order=sort_order.asc"
+        requestApi("GET", path, invalid, "loadCustomItems")
+    else
+        path = "storefront_cards?select=kind,title,description,image_path,video_url,display_seconds,sort_order,is_active&store_id=eq." + m.storeId + "&is_active=eq.true&order=sort_order.asc"
+        requestApi("GET", path, invalid, "loadCards")
+    end if
+end sub
+
+function settingEnabled(name as String, defaultValue as Boolean) as Boolean
+    if m.settings = invalid then return defaultValue
+    value = m.settings[name]
+    if value = invalid then return defaultValue
+    return value
+end function
+
+function itemSeconds(value, fallback as Integer) as Integer
+    seconds = fallback
+    if value <> invalid then seconds = Int(value)
+    if seconds < 5 then seconds = 15
+    if seconds > 300 then seconds = 300
+    return seconds
+end function
+
+sub addItem(title as String, description as String, image as String, video as String, label as String, seconds as Integer)
+    if title = "" then return
+    m.items.Push({ title: title, description: description, image: image, video: video, label: label, seconds: seconds })
+end sub
+
+sub addProducts()
+    if not settingEnabled("show_products", true) then return
+    for each product in m.products
+        desc = productDescription(product)
+        image = ""
+        if product.image_path <> invalid then image = product.image_path
+        addItem(product.name, desc, image, "", "Cardápio", itemSeconds(m.settings.product_seconds, 15))
+    end for
+end sub
+
+function productDescription(product as Object) as String
+    result = ""
+    if settingEnabled("show_product_descriptions", true) then
+        detail = ""
+        if product.description <> invalid and product.description <> "" then detail = product.description
+        if detail = "" and product.weight_label <> invalid then detail = product.weight_label
+        if detail <> "" then result = detail
+    end if
+    if settingEnabled("show_product_prices", true) and product.price <> invalid then
+        priceText = product.price.ToStr()
+        dot = Instr(1, priceText, ".")
+        if dot > 0 then priceText = Left(priceText, dot - 1) + "," + Mid(priceText, dot + 1)
+        if result <> "" then result = result + " • "
+        result = result + "R$ " + priceText
+    end if
+    return result
+end function
+
+sub onCardsLoaded(result as Object)
+    m.items = []
+    if result.code >= 200 and result.code < 300 and Type(result.data) = "roArray" then
+        for each card in result.data
+            kind = ""
+            if card.kind <> invalid then kind = card.kind
+            label = "Conteúdo"
+            if kind = "promotion" then
+                if not settingEnabled("show_promotions", true) then continue for
+                label = "Promoção"
+                seconds = itemSeconds(m.settings.promotion_seconds, 15)
+            else if kind = "partnership" then
+                if not settingEnabled("show_partners", true) then continue for
+                label = "Parceiro"
+                seconds = itemSeconds(m.settings.partner_seconds, 15)
+            else
+                continue for
+            end if
+            image = ""
+            video = ""
+            desc = ""
+            if card.image_path <> invalid then image = card.image_path
+            if card.video_url <> invalid then video = card.video_url
+            if card.description <> invalid then desc = card.description
+            if card.display_seconds <> invalid then seconds = itemSeconds(card.display_seconds, seconds)
+            addItem(card.title, desc, image, video, label, seconds)
+        end for
+    end if
+    addProducts()
+    beginPlayback()
+end sub
+
+sub onCustomItemsLoaded(result as Object)
+    m.items = []
+    if result.code >= 200 and result.code < 300 and Type(result.data) = "roArray" then
+        for each item in result.data
+            if item.item_type = "weather" or item.item_type = "clock" or item.item_type = "catalog" or item.item_type = "lottery_results" then continue for
+            if item.item_type = "custom" and item.title = "DEMONSTRAÇÃO INTERATIVA TV TIO BATATA" then continue for
+            title = ""
+            desc = ""
+            image = ""
+            video = ""
+            label = "Conteúdo da TV"
+            if item.title <> invalid then title = item.title
+            if item.description <> invalid then desc = item.description
+            if item.image_url <> invalid then image = item.image_url
+            if item.video_url <> invalid then video = item.video_url
+            seconds = itemSeconds(item.display_seconds, 15)
+            if item.item_type = "product" and item.product_id <> invalid then
+                product = findProduct(item.product_id)
+                if product <> invalid then
+                    title = product.name
+                    desc = productDescription(product)
+                    if product.image_path <> invalid then image = product.image_path
+                    label = "Cardápio"
+                end if
+            end if
+            addItem(title, desc, image, video, label, seconds)
+        end for
+    end if
+    beginPlayback()
+end sub
+
+function findProduct(productId)
+    if m.products = invalid then return invalid
+    for each product in m.products
+        if product.id = productId then return product
+    end for
+    return invalid
+end function
+
+sub beginPlayback()
+    m.stageBody.translation = [110, 600]
+    m.slideIndex = 0
+    m.slideImage.visible = false
+    m.slideVideo.visible = false
+    m.pairCode.visible = false
+    m.stageTitle.text = ""
+    if m.items.Count() = 0 then
+        m.stageTitle.text = "Nenhum conteúdo ativo"
+        m.stageBody.translation = [110, 600]
+        m.stageBody.text = "Cadastre conteúdos para a programação desta loja no ADM."
+        m.status.text = "Aguardando atualização da programação."
+        return
+    end if
+    m.controls.text = "Programação da loja  •  canal Roku independente"
+    showSlide()
+end sub
+
+sub showSlide()
+    if m.items.Count() = 0 then return
+    if m.slideIndex >= m.items.Count() then m.slideIndex = 0
+    item = m.items[m.slideIndex]
+    m.stageTitle.text = item.title
+    m.stageBody.text = item.description
+    m.pairCode.visible = false
+    m.slideImage.uri = ""
+    m.slideImage.visible = false
+    m.slideVideo.control = "stop"
+    m.slideVideo.visible = false
+    if item.video <> "" and isDirectVideo(item.video) then
+        content = CreateObject("roSGNode", "ContentNode")
+        content.url = item.video
+        content.title = item.title
+        content.streamFormat = videoFormat(item.video)
+        m.slideVideo.content = content
+        m.slideVideo.visible = true
+        m.slideVideo.control = "play"
+    else if item.image <> "" then
+        m.slideImage.uri = item.image
+        m.slideImage.visible = true
+    end if
+    m.status.text = item.label
+    m.slideTimer.duration = item.seconds
+    m.slideTimer.control = "start"
+end sub
+
+function isDirectVideo(url as String) as Boolean
+    lowered = LCase(url)
+    if Instr(1, lowered, "youtube.com") > 0 or Instr(1, lowered, "youtu.be") > 0 then return false
+    return Instr(1, lowered, ".mp4") > 0 or Instr(1, lowered, ".m3u8") > 0 or Instr(1, lowered, ".webm") > 0
+end function
+
+function videoFormat(url as String) as String
+    lowered = LCase(url)
+    if Instr(1, lowered, ".m3u8") > 0 then return "hls"
+    if Instr(1, lowered, ".webm") > 0 then return "webm"
+    return "mp4"
+end function
+
+sub onSlideTimer(event as Object)
+    if not m.paired or m.items.Count() = 0 then return
+    m.slideVideo.control = "stop"
+    m.slideIndex = m.slideIndex + 1
+    showSlide()
+end sub
+
+sub onVideoState(event as Object)
+    if event.GetData() = "finished" and m.items.Count() > 0 then
+        m.slideTimer.control = "stop"
+        m.slideIndex = m.slideIndex + 1
+        showSlide()
+    end if
+end sub
+
+sub onLicenseTimer(event as Object)
+    if m.paired and not m.requestBusy then
+        requestApi("POST", "rpc/get_store_tv_terminal_content", { p_terminal_id: m.terminalId }, "verifyLicense")
+    end if
+end sub
+
+sub onLicenseChecked(result as Object)
+    data = firstRow(result.data)
+    if result.code < 200 or result.code >= 300 or data = invalid or Type(data) <> "roAssociativeArray" or data.store_slug = invalid then
+        m.paired = false
+        m.licenseTimer.control = "stop"
+        m.slideTimer.control = "stop"
+        m.slideVideo.control = "stop"
+        m.slideVideo.visible = false
+        m.slideImage.visible = false
+        m.stageTitle.text = "Vínculo da TV Roku indisponível"
+        m.stageBody.text = "Peça ao administrador para conferir a licença e vincular novamente no ADM."
+        m.status.text = "A programação foi pausada por segurança."
     end if
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
-    if key = "right" then
-        m.page = (m.page + 1) mod 3
-        showPage()
+    if key = "OK" and m.canRetry and not m.requestBusy then
+        createPairingRequest()
         return true
-    else if key = "left" then
-        m.page = (m.page + 2) mod 3
-        showPage()
+    else if key = "right" and m.paired and m.items.Count() > 0 then
+        m.slideTimer.control = "stop"
+        m.slideIndex = m.slideIndex + 1
+        showSlide()
         return true
-    else if key = "OK" then
-        m.page = 0
-        showPage()
+    else if key = "left" and m.paired and m.items.Count() > 0 then
+        m.slideTimer.control = "stop"
+        m.slideIndex = m.slideIndex - 1
+        if m.slideIndex < 0 then m.slideIndex = m.items.Count() - 1
+        showSlide()
         return true
     end if
     return false
