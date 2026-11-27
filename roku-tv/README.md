@@ -1,28 +1,31 @@
-# Tio Batata TV Roku — aplicativo independente
+# Tio Batata TV Roku — piloto de produção
 
-Canal Roku nativo em SceneGraph/BrightScript, separado do aplicativo Android e do player já publicado. O código, a versão e o pacote Roku ficam à parte.
+Canal Roku nativo SceneGraph/BrightScript, separado do aplicativo Android e do player já publicado.
 
-## Pronto para primeiro teste de desenvolvimento
-- Pareamento Roku por código temporário de 8 dígitos, com confirmação do administrador no ADM. Cada Roku recebe uma credencial aleatória própria de 256 bits, e o servidor guarda apenas seu hash.
-- RPCs Roku aplicados e verificados **somente no Supabase Tio Batata TV Integration Test**. A confirmação ainda segue o controle de licença existente do ADM; não foram criadas licenças.
-- Carrega a playlist de TV atribuída ao terminal ou, quando não houver, conteúdos da vitrine/playlist.
+## Build 7 — Pacote Roku de produção
+- Aponta exclusivamente para o Supabase de produção da loja Tio Batata no ambiente de produção.
+- Usa `TioBatataRokuProduction`, uma seção de registro local separada para não reutilizar o vínculo TEST que ficou no Roku.
+- Requisição assíncrona, timeout de 10 s, leitura de corpo e status pelo evento de rede; watchdog visual de 18 s.
+- A migration Roku foi aplicada e verificada em produção. O ADM já aceita código numérico de 8 dígitos.
+- Há uma licença Roku addon adicional ativa e livre, liberada após a solicitação do dono.
+- O código expira em cinco minutos; somente a confirmação manual no ADM vincula o Roku à loja e associa a licença.
+
+## Conteúdo e limites deste piloto
+- Carrega a playlist de TV atribuída ao terminal ou os conteúdos permitidos pela configuração da loja.
 - Suporta imagens e vídeos diretos MP4/HLS/WebM. YouTube, intersticiais, clima, relógio e áudio ainda não estão implementados.
-- Com avisos habilitados, consulta pedidos pelo RPC Roku protegido e intercala até dois pedidos após três conteúdos; mostra número, status, mesa, primeiro nome, primeiro nome do garçom e itens.
-- Revalida a licença periodicamente e pausa o player se o servidor negar o vínculo.
-- Build 6: chamadas HTTP passam a ser assíncronas com AsyncPostFromString/AsyncGetToString, espera limitada a 10 s e corpo/código HTTP lidos do roUrlEvent. A API PostFromString síncrona retorna somente o status e descarta o corpo JSON necessário ao pareamento; SetTimeout também foi removido por não existir em ifUrlTransfer. Mantém Task/timers anexados à SceneGraph e watchdog visual de 18 s.
+- Avisos de pedidos consultam RPC protegido e exibem campos limitados: número, status, mesa, primeiro nome, garçom e itens.
+- Nenhuma TV existente, licença atual, playlist ou pareamento anterior foi alterado.
 
-## Testes executados
-- Compilação BrighterScript concluída; ZIP Roku de desenvolvimento gerado.
-- 4 testes de contrato local passaram e os dois XML passaram no parser.
-- No Supabase TEST: o RPC criou um código temporário com credencial de 64 caracteres hexadecimais; terminal inexistente/segredo inválido não recebeu conteúdo; RPC de pedidos negou acesso sem autenticação do terminal.
-- Nenhum Roku físico foi testado ou pareado. Um pedido de pareamento temporário de teste foi criado durante o smoke test; expira em até cinco minutos e será limpo pela rotina de expiração do próprio RPC.
+## Testes concluídos e pendência
+- BrighterScript compilado; testes locais de contrato e XML validados.
+- Migration, funções e permissões verificadas no Supabase de produção.
+- Ainda falta instalar e testar este pacote específico no Roku físico e confirmar o código no ADM. O uso de programação real só fica comprovado após essa etapa.
 
-**Pacote somente para teste técnico em Roku de desenvolvimento. Não é lançamento para clientes nem publicação na Roku Channel Store.** Não aponta para o Supabase de produção. O pareamento físico depende do ADM aprovar o código e de licença de TV livre no ambiente usado.
+**Pacote de sideload para piloto técnico. Não é publicação na Roku Channel Store nem versão para clientes.** Não use o código numérico em qualquer outro ambiente.
 
-## Teste físico
-Ative Developer Mode no aparelho Roku, instale o ZIP de desenvolvimento pelo Development Application Installer e valide imagem, vídeo, controle e rede. O primeiro pareamento requer confirmar o código no ADM. A documentação oficial está em:
+## Instalação
+Use Developer Mode e Development Application Installer no Roku, faça upload do ZIP sem descompactar e instale. Ao abrir, confirme que aparece BUILD 7. O código gerado deve ser digitado na seção TV / Totem → Vincular TV do ADM de produção da loja Tio Batata, dentro de cinco minutos. Não aprove no ADM de teste.
+
+Documentação oficial:
 https://developer.roku.com/dev/docs/developing-scenegraph-applications
 https://developer.roku.com/dev/docs/developer-setup
-
-Para rodar os testes locais:
-`python3 -m unittest discover -s roku-tv/tests -v`
