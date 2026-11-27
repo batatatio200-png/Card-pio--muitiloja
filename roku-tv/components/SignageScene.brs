@@ -23,7 +23,7 @@ sub init()
     m.pairCode.visible = true
     m.stageBody.translation = [110, 628]
     m.stageBody.text = "O código é de uso único e expira em cinco minutos."
-    m.status.text = "Conectando ao ambiente de testes; nenhuma licença foi reservada."
+    m.status.text = "BUILD 3 • pacote de diagnóstico carregado. Conectando ao ambiente TEST…"
     m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
     m.pending = false
     m.paired = false
@@ -55,6 +55,11 @@ sub init()
     m.slideTimer = CreateObject("roSGNode", "Timer")
     m.slideTimer.repeat = false
     m.slideTimer.observeField("fire", "onSlideTimer")
+    m.watchdog = CreateObject("roSGNode", "Timer")
+    m.watchdog.duration = 18
+    m.watchdog.repeat = false
+    m.watchdog.observeField("fire", "onRequestWatchdog")
+    m.diagnosticVersion = "BUILD 3 • synchronous network diagnostics"
     m.top.SetFocus(true)
     savedTerminal = m.registry.Read("terminal_id")
     savedToken = m.registry.Read("device_token")
@@ -74,10 +79,55 @@ sub requestApi(method as String, path as String, body, action as String)
     if m.requestBusy then return
     task = CreateObject("roSGNode", "ApiTask")
     task.observeField("result", "onApiResponse")
+    task.observeField("state", "onApiTaskState")
+    task.observeField("failureReason", "onApiTaskFailure")
     task.request = { method: method, path: path, body: body, action: action }
     m.requestBusy = true
+    m.currentAction = action
+    m.requestStartedAt = CreateObject("roTimespan")
+    m.requestStartedAt.Mark()
     m.currentTask = task
+    m.status.text = "BUILD 3 • enviando solicitação ao Supabase TEST…"
+    m.watchdog.control = "stop"
     task.control = "RUN"
+    m.watchdog.control = "start"
+end sub
+
+sub onApiTaskState(event as Object)
+    value = event.GetData()
+    if value = "failed" and m.requestBusy then
+        m.watchdog.control = "stop"
+        m.requestBusy = false
+        m.canRetry = true
+        m.stageTitle.text = "A tarefa de rede do Roku falhou"
+        m.status.text = "BUILD 3 • falha da Task; pressione OK para tentar novamente."
+    end if
+end sub
+
+sub onApiTaskFailure(event as Object)
+    value = event.GetData()
+    if value <> invalid and value <> "" then m.status.text = "BUILD 3 • Task: " + value
+end sub
+
+sub onRequestWatchdog(event as Object)
+    if not m.requestBusy then return
+    stateText = "sem callback"
+    if m.currentTask <> invalid then
+        currentState = m.currentTask.state
+        if currentState <> invalid then stateText = currentState
+        if m.currentTask.result <> invalid then
+            handleApiResponse(m.currentTask.result)
+            return
+        end if
+        if m.currentTask.failureReason <> invalid and m.currentTask.failureReason <> "" then
+            stateText = stateText + ": " + m.currentTask.failureReason
+        end if
+    end if
+    m.requestBusy = false
+    m.canRetry = true
+    m.stageTitle.text = "A solicitação não terminou"
+    m.stageBody.text = "A Task Roku não devolveu uma resposta dentro do limite. Confira o Wi-Fi e pressione OK para tentar novamente."
+    m.status.text = "BUILD 3 • diagnóstico da Task: " + stateText
 end sub
 
 sub createPairingRequest()
@@ -109,6 +159,11 @@ end sub
 
 sub onApiResponse(event as Object)
     result = event.GetData()
+    handleApiResponse(result)
+end sub
+
+sub handleApiResponse(result as Object)
+    m.watchdog.control = "stop"
     m.requestBusy = false
     m.currentTask = invalid
     if result = invalid then return
@@ -147,8 +202,8 @@ sub onPairingCreated(result as Object)
     if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
-        detail = "Confira a conexão Wi-Fi e pressione OK para tentar de novo."
-        if result.error <> invalid and result.error <> "" then detail = result.error
+        detail = "BUILD 3 • confira o Wi-Fi e pressione OK para tentar de novo."
+        if result.error <> invalid and result.error <> "" then detail = "BUILD 3 • " + result.error
         if result.code > 0 then detail = detail + " (HTTP " + StrI(result.code) + ")"
         m.status.text = detail
         return
