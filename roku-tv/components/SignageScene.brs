@@ -10,6 +10,7 @@ sub init()
     m.controls = m.top.FindNode("controls")
     m.ordersTitle = m.top.FindNode("ordersTitle")
     m.ordersBody = m.top.FindNode("ordersBody")
+    m.ordersCard = m.top.FindNode("ordersCard")
     m.clock = m.top.FindNode("clock")
     m.clockDate = m.top.FindNode("clockDate")
     m.weather = m.top.FindNode("weather")
@@ -23,6 +24,9 @@ sub init()
     m.brand.loadDisplayMode = "scaleToFit"
     m.slideImage.visible = false
     m.slideVideo.visible = false
+    m.ordersCard.visible = false
+    m.ordersTitle.visible = false
+    m.ordersBody.visible = false
     m.slideVideo.observeField("state", "onVideoState")
     m.eyebrow.visible = false
     m.title.text = "Tio Batata TV Roku"
@@ -32,7 +36,7 @@ sub init()
     m.pairCode.visible = true
     m.stageBody.translation = [775, 230]
     m.stageBody.text = "O código é de uso único e expira em cinco minutos."
-    m.status.text = "BUILD 11 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
+    m.status.text = "BUILD 12 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
     m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
     m.pending = false
     m.paired = false
@@ -49,6 +53,8 @@ sub init()
     m.slideIndex = 0
     m.slidesSinceOrders = 0
     m.showingOrders = false
+    m.orderPage = 0
+    m.ordersSignature = ""
     m.pairTimer = CreateObject("roSGNode", "Timer")
     m.pairTimer.duration = 2.5
     m.pairTimer.repeat = true
@@ -58,7 +64,7 @@ sub init()
     m.licenseTimer.repeat = true
     m.licenseTimer.observeField("fire", "onLicenseTimer")
     m.orderTimer = CreateObject("roSGNode", "Timer")
-    m.orderTimer.duration = 10
+    m.orderTimer.duration = 2
     m.orderTimer.repeat = true
     m.orderTimer.observeField("fire", "onOrderTimer")
     m.slideTimer = CreateObject("roSGNode", "Timer")
@@ -73,7 +79,7 @@ sub init()
     m.top.AppendChild(m.orderTimer)
     m.top.AppendChild(m.slideTimer)
     m.top.AppendChild(m.watchdog)
-    m.diagnosticVersion = "BUILD 11 • store clock and weather layout"
+    m.diagnosticVersion = "BUILD 12 • store clock and weather layout"
     m.top.SetFocus(true)
     savedTerminal = m.registry.Read("terminal_id")
     savedToken = m.registry.Read("device_token")
@@ -102,7 +108,7 @@ sub requestApi(method as String, path as String, body, action as String)
     m.requestStartedAt = CreateObject("roTimespan")
     m.requestStartedAt.Mark()
     m.currentTask = task
-    m.status.text = "BUILD 11 • enviando solicitação ao Supabase PRODUÇÃO…"
+    m.status.text = "BUILD 12 • enviando solicitação ao Supabase PRODUÇÃO…"
     m.watchdog.control = "stop"
     task.control = "RUN"
     m.watchdog.control = "start"
@@ -115,13 +121,13 @@ sub onApiTaskState(event as Object)
         m.requestBusy = false
         m.canRetry = true
         m.stageTitle.text = "A tarefa de rede do Roku falhou"
-        m.status.text = "BUILD 11 • falha da Task; pressione OK para tentar novamente."
+        m.status.text = "BUILD 12 • falha da Task; pressione OK para tentar novamente."
     end if
 end sub
 
 sub onApiTaskFailure(event as Object)
     value = event.GetData()
-    if value <> invalid and value <> "" then m.status.text = "BUILD 11 • Task: " + value
+    if value <> invalid and value <> "" then m.status.text = "BUILD 12 • Task: " + value
 end sub
 
 sub onRequestWatchdog(event as Object)
@@ -142,7 +148,7 @@ sub onRequestWatchdog(event as Object)
     m.canRetry = true
     m.stageTitle.text = "A solicitação não terminou"
     m.stageBody.text = "A Task Roku não devolveu uma resposta dentro do limite. Confira o Wi-Fi e pressione OK para tentar novamente."
-    m.status.text = "BUILD 11 • diagnóstico da Task: " + stateText
+    m.status.text = "BUILD 12 • diagnóstico da Task: " + stateText
 end sub
 
 sub createPairingRequest()
@@ -219,8 +225,8 @@ sub onPairingCreated(result as Object)
     if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
-        detail = "BUILD 11 • confira o Wi-Fi e pressione OK para tentar de novo."
-        if result.error <> invalid and result.error <> "" then detail = "BUILD 11 • " + result.error
+        detail = "BUILD 12 • confira o Wi-Fi e pressione OK para tentar de novo."
+        if result.error <> invalid and result.error <> "" then detail = "BUILD 12 • " + result.error
         if result.code > 0 then detail = detail + " (HTTP " + StrI(result.code) + ")"
         m.status.text = detail
         return
@@ -548,10 +554,11 @@ sub beginPlayback()
     m.slideVideo.visible = false
     m.pairCode.visible = false
     m.stageTitle.text = ""
-    m.ordersTitle.visible = settingEnabled("show_order_notifications", false)
-    m.ordersBody.visible = settingEnabled("show_order_notifications", false)
-    m.ordersTitle.text = "PEDIDOS EM ANDAMENTO"
-    m.ordersBody.text = "Buscando pedidos…"
+    m.ordersCard.visible = false
+    m.ordersTitle.visible = false
+    m.ordersBody.visible = false
+    m.ordersTitle.text = "PEDIDOS ATUALIZADOS"
+    m.ordersBody.text = ""
     m.status.visible = false
     m.controls.visible = false
     clockEnabled = settingEnabled("show_clock", true)
@@ -629,13 +636,34 @@ end sub
 
 sub onOrdersLoaded(result as Object)
     if result.code < 200 or result.code >= 300 then return
+    previousSignature = m.ordersSignature
     if Type(result.data) = "roArray" then
         m.orders = result.data
     else
         m.orders = []
     end if
-    showOrders()
+    m.ordersSignature = ordersSignature(m.orders)
+    if m.ordersSignature <> previousSignature then
+        if m.orders.Count() > 0 then
+            m.orderPage = 0
+            showOrderPage()
+        else if m.showingOrders then
+            m.showingOrders = false
+            showSlide()
+        end if
+    end if
 end sub
+
+function ordersSignature(orders as Object) as String
+    signature = ""
+    if Type(orders) <> "roArray" then return signature
+    for each order in orders
+        signature = signature + scalarText(order.order_number) + "|" + scalarText(order.status) + "|" + scalarText(order.updated_at) + "|" + scalarText(order.table_number) + "|" + scalarText(order.first_name) + "|" + scalarText(order.waiter_name) + "|"
+        if order.items <> invalid then signature = signature + FormatJson(order.items)
+        signature = signature + Chr(30)
+    end for
+    return signature
+end function
 
 function firstName(value) as String
     if value = invalid then return ""
@@ -655,18 +683,21 @@ function orderLine(order as Object) as String
     status = "EM PREPARO"
     if order.status = "ready" then status = "PRONTO"
     line = "#" + StrI(Int(order.order_number)) + "  " + status
-    if order.table_number <> invalid and order.table_number <> "" then line = line + "  • Mesa " + order.table_number
+    if order.table_number <> invalid and order.table_number <> "" then line = line + "  • Mesa " + scalarText(order.table_number)
     if order.first_name <> invalid then
         name = firstName(order.first_name)
         if name <> "" then line = line + "  • " + name
     end if
     if order.waiter_name <> invalid then
         waiter = firstName(order.waiter_name)
-        if waiter <> "" then line = line + "  • " + waiter
+        if waiter <> "" then line = line + "  • Garçom " + waiter
     end if
     itemsText = ""
     if Type(order.items) = "roArray" then
-        for each item in order.items
+        itemCount = order.items.Count()
+        if itemCount > 3 then itemCount = 3
+        for i = 0 to itemCount - 1
+            item = order.items[i]
             if itemsText <> "" then itemsText = itemsText + ", "
             qty = "1"
             if item.quantity <> invalid then qty = scalarText(item.quantity)
@@ -675,30 +706,59 @@ function orderLine(order as Object) as String
             unit = ""
             if item.quantity_unit <> invalid and item.quantity_unit <> "unit" then unit = " " + item.quantity_unit
             itemsText = itemsText + qty + unit + "x " + itemName
-            if Len(itemsText) > 96 then exit for
         end for
+        if order.items.Count() > itemCount then itemsText = itemsText + "…"
     end if
-    if itemsText <> "" then line = line + "  • " + itemsText
+    if itemsText <> "" then line = line + Chr(10) + itemsText
     return line
 end function
 
-sub showOrders()
-    m.ordersTitle.visible = settingEnabled("show_order_notifications", false)
-    m.ordersBody.visible = settingEnabled("show_order_notifications", false)
-    if not m.ordersTitle.visible then return
-    m.ordersTitle.text = "PEDIDOS EM ANDAMENTO"
-    if m.orders.Count() = 0 then
-        m.ordersBody.text = "Nenhum pedido em preparo ou pronto."
-        return
+sub showOrderPage()
+    if not settingEnabled("show_order_notifications", false) or m.orders.Count() = 0 then return
+    m.showingOrders = true
+    m.slideTimer.control = "stop"
+    m.slideVideo.control = "stop"
+    m.slideVideo.visible = false
+    m.slideImage.uri = ""
+    if m.slideIndex >= 0 and m.slideIndex < m.items.Count() then
+        currentItem = m.items[m.slideIndex]
+        if currentItem.image <> "" then
+            m.slideImage.uri = currentItem.image
+        else
+            m.slideImage.uri = "pkg:/images/tio-batata-logo.png"
+        end if
     end if
+    m.slideImage.visible = true
+    m.stageTitle.visible = false
+    m.stageBody.visible = false
+    m.ordersCard.visible = true
+    m.ordersTitle.visible = true
+    m.ordersBody.visible = true
+    pageCount = Int((m.orders.Count() + 4) / 5)
+    if pageCount < 1 then pageCount = 1
+    m.ordersTitle.text = "PEDIDOS ATUALIZADOS  " + StrI(m.orderPage + 1) + "/" + StrI(pageCount)
     board = ""
-    count = m.orders.Count()
-    if count > 2 then count = 2
-    for i = 0 to count - 1
+    first = m.orderPage * 5
+    last = first + 4
+    if last >= m.orders.Count() then last = m.orders.Count() - 1
+    for i = first to last
         if board <> "" then board = board + Chr(10) + Chr(10)
         board = board + orderLine(m.orders[i])
     end for
     m.ordersBody.text = board
+    m.slideTimer.duration = 10
+    m.slideTimer.control = "start"
+end sub
+
+sub onOrderPageTimer()
+    pageCount = Int((m.orders.Count() + 4) / 5)
+    if m.orderPage + 1 < pageCount then
+        m.orderPage = m.orderPage + 1
+        showOrderPage()
+    else
+        m.showingOrders = false
+        showSlide()
+    end if
 end sub
 
 sub advanceSlide()
@@ -734,7 +794,12 @@ sub showSlide()
     end if
     m.status.text = item.label
     m.status.visible = false
-    showOrders()
+    m.stageTitle.visible = true
+    m.stageBody.visible = true
+    m.ordersCard.visible = false
+    m.ordersTitle.visible = false
+    m.ordersBody.visible = false
+    m.showingOrders = false
     m.controls.visible = false
     if videoUntilEnd then
         m.slideTimer.control = "stop"
@@ -759,6 +824,10 @@ end function
 
 sub onSlideTimer(event as Object)
     if not m.paired then return
+    if m.showingOrders then
+        onOrderPageTimer()
+        return
+    end if
     if m.items.Count() > 0 then
         m.slideVideo.control = "stop"
         advanceSlide()
