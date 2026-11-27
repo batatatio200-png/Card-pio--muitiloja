@@ -36,7 +36,7 @@ sub init()
     m.pairCode.visible = true
     m.stageBody.translation = [775, 365]
     m.stageBody.text = "O código é de uso único e expira em cinco minutos."
-    m.status.text = "BUILD 15 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
+    m.status.text = "BUILD 16 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
     m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
     m.pending = false
     m.paired = false
@@ -50,7 +50,13 @@ sub init()
     m.registry = CreateObject("roRegistrySection", "TioBatataRokuProduction")
     m.items = []
     m.orders = []
+    m.playOrder = []
+    m.playlistRandom = false
+    m.forcePlaylistReload = false
+    m.currentItemIndex = 0
+    m.lastPlayedItemIndex = -1
     m.slideIndex = 0
+    rebuildPlayOrder()
     m.slidesSinceOrders = 0
     m.showingOrders = false
     m.orderPage = 0
@@ -79,7 +85,7 @@ sub init()
     m.top.AppendChild(m.orderTimer)
     m.top.AppendChild(m.slideTimer)
     m.top.AppendChild(m.watchdog)
-    m.diagnosticVersion = "BUILD 15 • store clock and weather layout"
+    m.diagnosticVersion = "BUILD 16 • store clock and weather layout"
     m.top.SetFocus(true)
     savedTerminal = m.registry.Read("terminal_id")
     savedToken = m.registry.Read("device_token")
@@ -108,7 +114,7 @@ sub requestApi(method as String, path as String, body, action as String)
     m.requestStartedAt = CreateObject("roTimespan")
     m.requestStartedAt.Mark()
     m.currentTask = task
-    m.status.text = "BUILD 15 • enviando solicitação ao Supabase PRODUÇÃO…"
+    m.status.text = "BUILD 16 • enviando solicitação ao Supabase PRODUÇÃO…"
     m.watchdog.control = "stop"
     task.control = "RUN"
     m.watchdog.control = "start"
@@ -121,13 +127,13 @@ sub onApiTaskState(event as Object)
         m.requestBusy = false
         m.canRetry = true
         m.stageTitle.text = "A tarefa de rede do Roku falhou"
-        m.status.text = "BUILD 15 • falha da Task; pressione OK para tentar novamente."
+        m.status.text = "BUILD 16 • falha da Task; pressione OK para tentar novamente."
     end if
 end sub
 
 sub onApiTaskFailure(event as Object)
     value = event.GetData()
-    if value <> invalid and value <> "" then m.status.text = "BUILD 15 • Task: " + value
+    if value <> invalid and value <> "" then m.status.text = "BUILD 16 • Task: " + value
 end sub
 
 sub onRequestWatchdog(event as Object)
@@ -148,7 +154,7 @@ sub onRequestWatchdog(event as Object)
     m.canRetry = true
     m.stageTitle.text = "A solicitação não terminou"
     m.stageBody.text = "A Task Roku não devolveu uma resposta dentro do limite. Confira o Wi-Fi e pressione OK para tentar novamente."
-    m.status.text = "BUILD 15 • diagnóstico da Task: " + stateText
+    m.status.text = "BUILD 16 • diagnóstico da Task: " + stateText
 end sub
 
 sub createPairingRequest()
@@ -225,8 +231,8 @@ sub onPairingCreated(result as Object)
     if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
-        detail = "BUILD 15 • confira o Wi-Fi e pressione OK para tentar de novo."
-        if result.error <> invalid and result.error <> "" then detail = "BUILD 15 • " + result.error
+        detail = "BUILD 16 • confira o Wi-Fi e pressione OK para tentar de novo."
+        if result.error <> invalid and result.error <> "" then detail = "BUILD 16 • " + result.error
         if result.code > 0 then detail = detail + " (HTTP " + StrI(result.code) + ")"
         m.status.text = detail
         return
@@ -328,9 +334,10 @@ sub onSettingsLoaded(result as Object)
     m.source = "storefront"
     if m.settings.content_source <> invalid then m.source = m.settings.content_source
     if m.terminalPlaylistId <> "" then
-        path = "store_tv_playlists?select=id,name,is_active&store_id=eq." + m.storeId + "&id=eq." + m.terminalPlaylistId + "&is_active=eq.true"
+        path = "store_tv_playlists?select=id,name,is_active,rotation_mode&store_id=eq." + m.storeId + "&id=eq." + m.terminalPlaylistId + "&is_active=eq.true"
         requestApi("GET", path, invalid, "loadAssignedPlaylist")
     else
+        m.playlistRandom = false
         loadProductsForStore()
     end if
 end sub
@@ -347,13 +354,67 @@ sub onAssignedPlaylistLoaded(result as Object)
         return
     end if
     m.assignedPlaylistName = playlist.name
-    path = "store_tv_playlist_media?select=id,media_id,display_seconds,sort_order,play_mode&playlist_id=eq." + m.terminalPlaylistId + "&order=sort_order.asc"
+    m.playlistRandom = playlist.rotation_mode = "random"
+    path = "store_tv_playlist_media?select=id,media_id,display_seconds,sort_order,play_mode,starts_on,ends_on,weekday_mask,time_start,time_end&playlist_id=eq." + m.terminalPlaylistId + "&order=sort_order.asc"
     requestApi("GET", path, invalid, "loadPlaylistRows")
 end sub
 
+function dateKey(dt as Object) as String
+    yearText = StrI(dt.GetYear())
+    monthText = StrI(dt.GetMonth())
+    dayText = StrI(dt.GetDayOfMonth())
+    if Len(monthText) < 2 then monthText = "0" + monthText
+    if Len(dayText) < 2 then dayText = "0" + dayText
+    return yearText + "-" + monthText + "-" + dayText
+end function
+
+function weekdayAllowed(maskValue, weekday as Integer) as Boolean
+    if maskValue = invalid then return true
+    mask = Int(maskValue)
+    if mask < 1 then return false
+    bitIndex = weekday - 1
+    if weekday = 0 then bitIndex = 6
+    bitValue = Int(2 ^ bitIndex)
+    return (Int(mask / bitValue) mod 2) = 1
+end function
+
+function scheduleMinute(value as String) as Integer
+    if Len(value) < 5 then return -1
+    return Val(Left(value, 2)) * 60 + Val(Mid(value, 4, 2))
+end function
+
+function playlistItemAvailableNow(item as Object) as Boolean
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    today = dateKey(dt)
+    if item.starts_on <> invalid and item.starts_on <> "" and today < item.starts_on then return false
+    if item.ends_on <> invalid and item.ends_on <> "" and today > item.ends_on then return false
+    if item.weekday_mask <> invalid and not weekdayAllowed(item.weekday_mask, dt.GetDayOfWeek()) then return false
+    startText = ""
+    endText = ""
+    if item.time_start <> invalid then startText = item.time_start
+    if item.time_end <> invalid then endText = item.time_end
+    if startText <> "" and endText <> "" then
+        nowMinute = dt.GetHours() * 60 + dt.GetMinutes()
+        startMinute = scheduleMinute(startText)
+        endMinute = scheduleMinute(endText)
+        if startMinute < 0 or endMinute < 0 then return false
+        if startMinute <= endMinute then
+            if nowMinute < startMinute or nowMinute > endMinute then return false
+        else
+            if nowMinute < startMinute and nowMinute > endMinute then return false
+        end if
+    end if
+    return true
+end function
+
 sub onPlaylistRowsLoaded(result as Object)
     m.playlistRows = []
-    if result.code >= 200 and result.code < 300 and Type(result.data) = "roArray" then m.playlistRows = result.data
+    if result.code >= 200 and result.code < 300 and Type(result.data) = "roArray" then
+        for each scheduleRow in result.data
+            if playlistItemAvailableNow(scheduleRow) then m.playlistRows.Push(scheduleRow)
+        end for
+    end if
     if m.playlistRows.Count() = 0 then
         m.items = []
         beginPlayback()
@@ -549,6 +610,7 @@ end function
 sub beginPlayback()
     m.stageBody.translation = [775, 242]
     m.slideIndex = 0
+    rebuildPlayOrder()
     m.slidesSinceOrders = 0
     m.slideImage.visible = false
     m.slideVideo.visible = false
@@ -720,8 +782,8 @@ sub showOrderPage()
     m.slideVideo.control = "stop"
     m.slideVideo.visible = false
     m.slideImage.uri = ""
-    if m.slideIndex >= 0 and m.slideIndex < m.items.Count() then
-        currentItem = m.items[m.slideIndex]
+    if m.currentItemIndex >= 0 and m.currentItemIndex < m.items.Count() then
+        currentItem = m.items[m.currentItemIndex]
         if currentItem.image <> "" then
             m.slideImage.uri = currentItem.image
         else
@@ -761,16 +823,49 @@ sub onOrderPageTimer()
     end if
 end sub
 
+sub rebuildPlayOrder()
+    m.playOrder = []
+    for i = 0 to m.items.Count() - 1
+        m.playOrder.Push(i)
+    end for
+    if m.playlistRandom then shufflePlayOrder()
+end sub
+
+sub shufflePlayOrder()
+    if m.playOrder = invalid or m.playOrder.Count() < 2 then return
+    for i = m.playOrder.Count() - 1 to 1 step -1
+        j = Int(Rnd(i + 1)) - 1
+        if j < 0 then j = 0
+        temp = m.playOrder[i]
+        m.playOrder[i] = m.playOrder[j]
+        m.playOrder[j] = temp
+    end for
+    if m.playOrder.Count() > 1 and m.lastPlayedItemIndex >= 0 and m.playOrder[0] = m.lastPlayedItemIndex then
+        temp = m.playOrder[0]
+        m.playOrder[0] = m.playOrder[1]
+        m.playOrder[1] = temp
+    end if
+end sub
+
 sub advanceSlide()
     if m.items.Count() = 0 then return
+    if m.playOrder = invalid or m.playOrder.Count() <> m.items.Count() then rebuildPlayOrder()
     m.slideIndex = m.slideIndex + 1
+    if m.slideIndex >= m.playOrder.Count() then
+        m.slideIndex = 0
+        if m.playlistRandom then shufflePlayOrder()
+    end if
     showSlide()
 end sub
 
 sub showSlide()
     if m.items.Count() = 0 then return
     if m.slideIndex >= m.items.Count() then m.slideIndex = 0
-    item = m.items[m.slideIndex]
+    itemIndex = m.slideIndex
+    if m.playOrder <> invalid and m.playOrder.Count() = m.items.Count() then itemIndex = m.playOrder[m.slideIndex]
+    m.currentItemIndex = itemIndex
+    m.lastPlayedItemIndex = itemIndex
+    item = m.items[itemIndex]
     m.stageTitle.text = item.title
     m.stageBody.text = item.description
     m.pairCode.visible = false
@@ -844,6 +939,7 @@ end sub
 
 sub onLicenseTimer(event as Object)
     if m.paired and not m.requestBusy then
+        m.forcePlaylistReload = true
         requestApi("POST", "rpc/get_roku_tv_terminal_content", { p_terminal_id: m.terminalId, p_device_token: m.deviceToken }, "verifyLicense")
     end if
 end sub
@@ -902,8 +998,9 @@ sub onLicenseChecked(result as Object)
     if data.playlist_id <> invalid then newPlaylistId = data.playlist_id
     changedPlaylist = newPlaylistId <> m.terminalPlaylistId
     m.terminalPlaylistId = newPlaylistId
-    if m.licensePaused or changedPlaylist then
+    if m.licensePaused or changedPlaylist or m.forcePlaylistReload then
         m.licensePaused = false
+        m.forcePlaylistReload = false
         path = "store_tv_settings?select=content_source,show_promotions,show_partners,show_products,show_product_prices,show_product_descriptions,show_order_notifications,show_weather,show_clock,latitude,longitude,store_city,product_seconds,promotion_seconds,partner_seconds&store_id=eq." + m.storeId
         requestApi("GET", path, invalid, "loadSettings")
     end if
