@@ -29,8 +29,12 @@ sub init()
     m.paired = false
     m.requestBusy = false
     m.canRetry = false
+    m.resumeCheck = false
+    m.licensePaused = false
     m.pollCount = 0
     m.terminalId = ""
+    m.deviceToken = ""
+    m.registry = CreateObject("roRegistrySection", "TioBatataRoku")
     m.items = []
     m.orders = []
     m.slideIndex = 0
@@ -52,7 +56,18 @@ sub init()
     m.slideTimer.repeat = false
     m.slideTimer.observeField("fire", "onSlideTimer")
     m.top.SetFocus(true)
-    createPairingRequest()
+    savedTerminal = m.registry.Read("terminal_id")
+    savedToken = m.registry.Read("device_token")
+    if savedTerminal <> invalid and savedTerminal <> "" and savedToken <> invalid and savedToken <> "" then
+        m.terminalId = savedTerminal
+        m.deviceToken = savedToken
+        m.resumeCheck = true
+        m.stageTitle.text = "Verificando vínculo Roku salvo"
+        m.stageBody.text = "Validando o acesso com o servidor antes de carregar a programação."
+        requestApi("POST", "rpc/get_roku_tv_terminal_content", { p_terminal_id: m.terminalId, p_device_token: m.deviceToken }, "verifyLicense")
+    else
+        createPairingRequest()
+    end if
 end sub
 
 sub requestApi(method as String, path as String, body, action as String)
@@ -69,7 +84,12 @@ sub createPairingRequest()
     m.canRetry = false
     m.pending = false
     m.paired = false
+    m.resumeCheck = false
     m.terminalId = ""
+    m.deviceToken = ""
+    m.registry.Delete("terminal_id")
+    m.registry.Delete("device_token")
+    m.registry.Flush()
     m.pollCount = 0
     m.pairTimer.control = "stop"
     m.licenseTimer.control = "stop"
@@ -83,8 +103,8 @@ sub createPairingRequest()
     m.pairCode.text = ""
     m.stageBody.translation = [110, 628]
     m.stageBody.text = "Um administrador precisará confirmar o código no ADM."
-    m.status.text = "Solicitando código temporário ao ambiente de testes Roku…"
-    requestApi("POST", "rpc/create_tv_terminal_pairing_request", { p_terminal_name: "Tio Batata Roku" }, "createPairing")
+    m.status.text = "Solicitando código e credencial própria para este Roku no ambiente TEST…"
+    requestApi("POST", "rpc/create_roku_tv_pairing_request", { p_terminal_name: "Tio Batata Roku" }, "createPairing")
 end sub
 
 sub onApiResponse(event as Object)
@@ -124,13 +144,17 @@ end sub
 
 sub onPairingCreated(result as Object)
     data = result.data
-    if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid then
+    if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
         m.status.text = "Confira a conexão de testes e pressione OK para tentar novamente."
         return
     end if
     m.terminalId = data.terminal_id
+    m.deviceToken = data.device_token
+    m.registry.Write("terminal_id", m.terminalId)
+    m.registry.Write("device_token", m.deviceToken)
+    m.registry.Flush()
     code = data.code
     if Len(code) = 8 then code = Left(code, 4) + "  " + Right(code, 4)
     m.pairCode.text = code
@@ -154,7 +178,7 @@ sub onPairTimer(event as Object)
         m.status.text = "Nenhuma licença foi reservada por este código."
         return
     end if
-    requestApi("POST", "rpc/get_store_tv_terminal_content", { p_terminal_id: m.terminalId }, "checkPairing")
+    requestApi("POST", "rpc/get_roku_tv_terminal_content", { p_terminal_id: m.terminalId, p_device_token: m.deviceToken }, "checkPairing")
 end sub
 
 sub onPairingChecked(result as Object)
@@ -164,13 +188,18 @@ sub onPairingChecked(result as Object)
     end if
     data = firstRow(result.data)
     if data = invalid or Type(data) <> "roAssociativeArray" or data.store_slug = invalid or data.store_slug = "" then return
+    activateAuthorizedTerminal(data)
+end sub
+
+sub activateAuthorizedTerminal(data as Object)
+    m.resumeCheck = false
     m.pending = false
     m.paired = true
     m.pairTimer.control = "stop"
     m.pairCode.visible = false
     m.stageTitle.text = "Tela Roku vinculada"
     m.stageBody.text = "Carregando programação autorizada da loja…"
-    m.status.text = "Vínculo confirmado pelo servidor."
+    m.status.text = "Vínculo e licença confirmados pelo servidor."
     m.description.text = "Tio Batata TV Roku  •  " + data.store_slug
     m.storeId = data.store_id
     m.storeSlug = data.store_slug
@@ -180,7 +209,7 @@ sub onPairingChecked(result as Object)
     if m.storeId <> invalid and m.storeId <> "" then
         requestApi("GET", "stores?select=id,name,slug,logo_path,promo_text,is_published&id=eq." + m.storeId + "&is_published=eq.true", invalid, "loadStore")
     else
-        requestApi("GET", "stores?select=id,name,slug,logo_path,promo_text,is_published&slug=eq." + m.storeSlug + "&is_published=eq.true", invalid, "loadStore")
+        m.status.text = "Servidor confirmou o vínculo, mas não retornou o ID da loja."
     end if
 end sub
 
@@ -459,13 +488,13 @@ sub beginPlayback()
         showSlide()
     end if
     if settingEnabled("show_order_notifications", false) and m.storeSlug <> invalid and m.storeSlug <> "" then
-        requestApi("POST", "rpc/get_tv_order_notifications", { p_store_slug: m.storeSlug }, "loadOrders")
+        requestApi("POST", "rpc/get_roku_tv_order_notifications", { p_terminal_id: m.terminalId, p_device_token: m.deviceToken }, "loadOrders")
     end if
 end sub
 
 sub onOrderTimer(event as Object)
     if not m.paired or m.requestBusy or m.storeSlug = invalid or not settingEnabled("show_order_notifications", false) then return
-    requestApi("POST", "rpc/get_tv_order_notifications", { p_store_slug: m.storeSlug }, "loadOrders")
+    requestApi("POST", "rpc/get_roku_tv_order_notifications", { p_terminal_id: m.terminalId, p_device_token: m.deviceToken }, "loadOrders")
 end sub
 
 sub onOrdersLoaded(result as Object)
@@ -640,13 +669,41 @@ end sub
 
 sub onLicenseTimer(event as Object)
     if m.paired and not m.requestBusy then
-        requestApi("POST", "rpc/get_store_tv_terminal_content", { p_terminal_id: m.terminalId }, "verifyLicense")
+        requestApi("POST", "rpc/get_roku_tv_terminal_content", { p_terminal_id: m.terminalId, p_device_token: m.deviceToken }, "verifyLicense")
     end if
 end sub
 
 sub onLicenseChecked(result as Object)
     data = firstRow(result.data)
-    if result.code < 200 or result.code >= 300 or data = invalid or Type(data) <> "roAssociativeArray" or data.store_slug = invalid then
+    if result.code < 200 or result.code >= 300 then
+        m.slideTimer.control = "stop"
+        m.slideVideo.control = "stop"
+        m.slideVideo.visible = false
+        m.slideImage.visible = false
+        m.orderTimer.control = "stop"
+        m.showingOrders = false
+        m.licensePaused = true
+        m.stageTitle.text = "Verificando a autorização da TV Roku"
+        m.stageBody.text = "A programação foi pausada até o servidor confirmar novamente o vínculo e a licença."
+        m.status.text = "Reconectando com credencial segura do Roku…"
+        if m.resumeCheck then
+            m.paired = true
+            m.licenseTimer.control = "start"
+        end if
+        return
+    end if
+    if data = invalid or Type(data) <> "roAssociativeArray" or data.store_slug = invalid then
+        if m.resumeCheck then
+            m.resumeCheck = false
+            m.registry.Delete("terminal_id")
+            m.registry.Delete("device_token")
+            m.registry.Flush()
+            m.canRetry = true
+            m.stageTitle.text = "O vínculo Roku expirou ou foi removido"
+            m.stageBody.text = "Pressione OK para iniciar um novo pareamento aprovado pelo ADM."
+            m.status.text = "Nenhum conteúdo foi carregado sem credencial válida."
+            return
+        end if
         m.paired = false
         m.licenseTimer.control = "stop"
         m.orderTimer.control = "stop"
@@ -655,8 +712,23 @@ sub onLicenseChecked(result as Object)
         m.slideVideo.visible = false
         m.slideImage.visible = false
         m.stageTitle.text = "Vínculo da TV Roku indisponível"
-        m.stageBody.text = "Peça ao administrador para conferir a licença e vincular novamente no ADM."
+        m.stageBody.text = "A licença não está ativa. Pressione OK para novo pareamento após conferir no ADM."
         m.status.text = "A programação foi pausada por segurança."
+        m.canRetry = true
+        return
+    end if
+    if m.resumeCheck then
+        activateAuthorizedTerminal(data)
+        return
+    end if
+    newPlaylistId = ""
+    if data.playlist_id <> invalid then newPlaylistId = data.playlist_id
+    changedPlaylist = newPlaylistId <> m.terminalPlaylistId
+    m.terminalPlaylistId = newPlaylistId
+    if m.licensePaused or changedPlaylist then
+        m.licensePaused = false
+        path = "store_tv_settings?select=content_source,show_promotions,show_partners,show_products,show_product_prices,show_product_descriptions,show_order_notifications,product_seconds,promotion_seconds,partner_seconds&store_id=eq." + m.storeId
+        requestApi("GET", path, invalid, "loadSettings")
     end if
 end sub
 
