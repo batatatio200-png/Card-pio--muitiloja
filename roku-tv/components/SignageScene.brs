@@ -386,7 +386,7 @@ function productDescription(product as Object) as String
         if detail <> "" then result = detail
     end if
     if settingEnabled("show_product_prices", true) and product.price <> invalid then
-        priceText = product.price.ToStr()
+        priceText = FormatJson(product.price)
         dot = Instr(1, priceText, ".")
         if dot > 0 then priceText = Left(priceText, dot - 1) + "," + Mid(priceText, dot + 1)
         if result <> "" then result = result + " • "
@@ -661,7 +661,8 @@ sub onSlideTimer(event as Object)
 end sub
 
 sub onVideoState(event as Object)
-    if event.GetData() = "finished" and m.items.Count() > 0 and not m.showingOrders then
+    videoState = event.GetData()
+    if (videoState = "finished" or videoState = "error") and m.items.Count() > 0 and not m.showingOrders then
         m.slideTimer.control = "stop"
         advanceSlide()
     end if
