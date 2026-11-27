@@ -8,18 +8,28 @@ ALTER TABLE public.store_tv_media
 ALTER TABLE public.store_tv_media
   DROP CONSTRAINT IF EXISTS store_tv_media_file_size_bytes_check;
 ALTER TABLE public.store_tv_media
+  DROP CONSTRAINT IF EXISTS store_tv_media_source_metadata_check;
+ALTER TABLE public.store_tv_media
   ADD CONSTRAINT store_tv_media_source_metadata_check CHECK (
     (source_type='upload' AND storage_path IS NOT NULL AND file_size_bytes BETWEEN 1 AND 52428800)
     OR
     (source_type='youtube' AND media_type='video' AND storage_path IS NULL AND file_size_bytes=0
       AND mime_type='application/x-youtube'
       AND media_url ~ '^https://(www[.])?(youtube[.]com|m[.]youtube[.]com|youtu[.]be)/')
+    OR
+    (source_type='canva' AND media_type='video' AND storage_path IS NULL AND file_size_bytes=0
+      AND mime_type='application/x-canva-url'
+      AND media_url ~ '^https://www[.]canva[.]com/design/[A-Za-z0-9_-]+/')
   );
 ALTER TABLE public.store_tv_media
-  ADD CONSTRAINT store_tv_media_source_type_check CHECK (source_type IN ('upload','youtube'));
+  DROP CONSTRAINT IF EXISTS store_tv_media_source_type_check;
+ALTER TABLE public.store_tv_media
+  ADD CONSTRAINT store_tv_media_source_type_check CHECK (source_type IN ('upload','youtube','canva'));
 
 ALTER TABLE public.store_tv_playlist_media
   ADD COLUMN IF NOT EXISTS play_mode text NOT NULL DEFAULT 'seconds';
+ALTER TABLE public.store_tv_playlist_media
+  DROP CONSTRAINT IF EXISTS store_tv_playlist_media_play_mode_check;
 ALTER TABLE public.store_tv_playlist_media
   ADD CONSTRAINT store_tv_playlist_media_play_mode_check CHECK (play_mode IN ('seconds','until_end'));
 
@@ -39,7 +49,7 @@ BEGIN
     WHERE m.id IS NULL
       OR coalesce((e.value->>'display_seconds')::integer,15) NOT BETWEEN 5 AND 300
       OR coalesce(e.value->>'play_mode','seconds') NOT IN ('seconds','until_end')
-      OR (coalesce(e.value->>'play_mode','seconds')='until_end' AND m.media_type<>'video')
+      OR (coalesce(e.value->>'play_mode','seconds')='until_end' AND (m.media_type<>'video' OR m.source_type='canva'))
       OR (coalesce(e.value->>'link_url','')<>'' AND (length(e.value->>'link_url')>2048 OR e.value->>'link_url' !~ '^https://[^[:space:]]+$'))
   ) THEN RAISE EXCEPTION 'Há mídia, duração, modo de reprodução ou link inválido. Links precisam usar HTTPS; “até o final” só vale para vídeos.'; END IF;
   IF p_playlist_id IS NULL THEN
