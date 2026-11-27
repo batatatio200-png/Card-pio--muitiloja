@@ -34,9 +34,9 @@ sub init()
     m.stageTitle.text = "Preparando um código temporário…"
     m.pairCode.text = ""
     m.pairCode.visible = true
-    m.stageBody.translation = [775, 230]
+    m.stageBody.translation = [775, 365]
     m.stageBody.text = "O código é de uso único e expira em cinco minutos."
-    m.status.text = "BUILD 14 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
+    m.status.text = "BUILD 15 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
     m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
     m.pending = false
     m.paired = false
@@ -79,7 +79,7 @@ sub init()
     m.top.AppendChild(m.orderTimer)
     m.top.AppendChild(m.slideTimer)
     m.top.AppendChild(m.watchdog)
-    m.diagnosticVersion = "BUILD 14 • store clock and weather layout"
+    m.diagnosticVersion = "BUILD 15 • store clock and weather layout"
     m.top.SetFocus(true)
     savedTerminal = m.registry.Read("terminal_id")
     savedToken = m.registry.Read("device_token")
@@ -108,7 +108,7 @@ sub requestApi(method as String, path as String, body, action as String)
     m.requestStartedAt = CreateObject("roTimespan")
     m.requestStartedAt.Mark()
     m.currentTask = task
-    m.status.text = "BUILD 14 • enviando solicitação ao Supabase PRODUÇÃO…"
+    m.status.text = "BUILD 15 • enviando solicitação ao Supabase PRODUÇÃO…"
     m.watchdog.control = "stop"
     task.control = "RUN"
     m.watchdog.control = "start"
@@ -121,13 +121,13 @@ sub onApiTaskState(event as Object)
         m.requestBusy = false
         m.canRetry = true
         m.stageTitle.text = "A tarefa de rede do Roku falhou"
-        m.status.text = "BUILD 14 • falha da Task; pressione OK para tentar novamente."
+        m.status.text = "BUILD 15 • falha da Task; pressione OK para tentar novamente."
     end if
 end sub
 
 sub onApiTaskFailure(event as Object)
     value = event.GetData()
-    if value <> invalid and value <> "" then m.status.text = "BUILD 14 • Task: " + value
+    if value <> invalid and value <> "" then m.status.text = "BUILD 15 • Task: " + value
 end sub
 
 sub onRequestWatchdog(event as Object)
@@ -148,7 +148,7 @@ sub onRequestWatchdog(event as Object)
     m.canRetry = true
     m.stageTitle.text = "A solicitação não terminou"
     m.stageBody.text = "A Task Roku não devolveu uma resposta dentro do limite. Confira o Wi-Fi e pressione OK para tentar novamente."
-    m.status.text = "BUILD 14 • diagnóstico da Task: " + stateText
+    m.status.text = "BUILD 15 • diagnóstico da Task: " + stateText
 end sub
 
 sub createPairingRequest()
@@ -172,7 +172,7 @@ sub createPairingRequest()
     m.pairCode.visible = true
     m.stageTitle.text = "Gerando seu código de pareamento"
     m.pairCode.text = ""
-    m.stageBody.translation = [775, 230]
+    m.stageBody.translation = [775, 365]
     m.stageBody.text = "Um administrador precisará confirmar o código no ADM."
     m.status.text = "Solicitando código e credencial própria para este Roku no ambiente PRODUÇÃO…"
     requestApi("POST", "rpc/create_roku_tv_pairing_request", { p_terminal_name: "Tio Batata Roku" }, "createPairing")
@@ -225,8 +225,8 @@ sub onPairingCreated(result as Object)
     if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
-        detail = "BUILD 14 • confira o Wi-Fi e pressione OK para tentar de novo."
-        if result.error <> invalid and result.error <> "" then detail = "BUILD 14 • " + result.error
+        detail = "BUILD 15 • confira o Wi-Fi e pressione OK para tentar de novo."
+        if result.error <> invalid and result.error <> "" then detail = "BUILD 15 • " + result.error
         if result.code > 0 then detail = detail + " (HTTP " + StrI(result.code) + ")"
         m.status.text = detail
         return
@@ -873,10 +873,12 @@ sub onLicenseChecked(result as Object)
             m.registry.Delete("terminal_id")
             m.registry.Delete("device_token")
             m.registry.Flush()
-            m.canRetry = true
-            m.stageTitle.text = "O vínculo Roku expirou ou foi removido"
-            m.stageBody.text = "Pressione OK para iniciar um novo pareamento aprovado pelo ADM."
-            m.status.text = "Nenhum conteúdo foi carregado sem credencial válida."
+            m.canRetry = false
+            m.stageTitle.text = "Renovando o vínculo deste Roku"
+            m.stageBody.translation = [775, 365]
+            m.stageBody.text = "O vínculo antigo foi desativado. Gerando um novo código seguro para usar a licença liberada."
+            m.status.text = "Solicitando um novo pareamento; nenhuma outra TV será alterada."
+            createPairingRequest()
             return
         end if
         m.paired = false
