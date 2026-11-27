@@ -1,31 +1,32 @@
 # Tio Batata TV Roku — aplicativo independente
 
-Canal Roku próprio, em SceneGraph/BrightScript, separado do aplicativo Android e do player já publicado. O código, a versão e o pacote Roku ficam à parte; não é um modo do APK nem uma página web dentro do Roku.
+Canal Roku próprio, em SceneGraph/BrightScript, separado do aplicativo Android e do player já publicado. Código, versão e pacote Roku ficam à parte; não é um modo do APK nem uma página web dentro do Roku.
 
-## Implementado nesta etapa
+## Implementado no código da PR
 - tela Roku nativa com identidade visual e navegação pelo controle;
-- pareamento por código temporário de 8 dígitos: o app gera o código e aguarda o administrador confirmar no ADM;
-- depois do vínculo, lê a loja e opções públicas da TV usando a configuração **somente do Supabase TEST**;
-- toca a playlist de TV atribuída ao terminal ou, quando não houver, os conteúdos da vitrine/playlist da loja;
-- mostra imagens e vídeos diretos MP4/HLS/WebM compatíveis com o Roku; YouTube requer adaptação própria e segue pendente;
-- se a loja habilitou avisos de pedidos, consulta o RPC existente e intercala até dois pedidos depois de cada três conteúdos, mostrando somente número, status, mesa, primeiro nome, primeiro nome do garçom e itens;
-- verifica o vínculo/licença a cada minuto e pausa o conteúdo se o servidor informar que o terminal já não está ativo.
+- fluxo para solicitar código temporário de 8 dígitos e esperar a confirmação do dono no ADM;
+- proposta de credencial aleatória de 256 bits guardada no registro local do canal, com hash no servidor; ID público do terminal não é tratado como senha;
+- carregamento da playlist atribuída ou, na ausência dela, conteúdos da vitrine/playlist da loja;
+- imagem e vídeo direto MP4/HLS/WebM; YouTube fica pendente;
+- quando habilitado, estrutura para consultar pedidos e intercalar até dois pedidos após três conteúdos, exibindo somente número, status, mesa, primeiro nome, primeiro nome do garçom e itens;
+- verificação periódica do vínculo e licença.
 
-O código temporário expira em até cinco minutos. A confirmação continua obedecendo as regras de licenças já aplicadas no backend. O app não emite licenças, não desvincula terminais e esta etapa não abriu pedido de pareamento nem alterou licença em produção. **Nenhum aparelho Roku está pareado ainda.**
+## Estado de validação
+A migração `20261127050000_roku_secure_pairing_and_orders.sql` e o código cliente estão em revisão na PR. **A migração ainda não foi aplicada nem validada no Supabase TEST.** Os testes locais são de contrato/estrutura, não de execução BrightScript nem do backend.
 
-## Ainda falta antes de uso
-- compilar com BrighterScript e corrigir eventuais avisos/erros de compilação;
-- instalar e validar em aparelho Roku físico: pareamento, imagem/vídeo, pedidos, controle remoto e reconexão;
-- dar suporte aos outros recursos da TV, como YouTube, intersticiais, clima, relógio, áudio e atualização de playlist sem reiniciar;
-- após validar TEST, obter autorização para apontar o canal à produção;
-- decidir e executar a distribuição do aplicativo Roku. O ZIP de desenvolvimento não é lançamento na Roku Channel Store.
+**Não instalar nem distribuir esta versão.** O compilador BrighterScript e um Roku físico ainda não foram usados, o endpoint de produção não está configurado e o fluxo de licença/distribuição não foi validado. Nenhum Roku foi pareado e nenhuma licença de produção foi alterada.
 
-**Não distribuir nem instalar em Roku de cliente ainda.** O backend desta PR é TEST e não houve compilação por ferramenta Roku nem teste físico.
+## Ainda falta
+- aplicar e testar a migração exclusivamente no projeto Tio Batata TV Integration Test;
+- compilar e instalar num Roku físico; corrigir o que surgir;
+- validar pareamento confirmado pelo ADM, persistência da credencial, reprodução, pedidos, reconexão e revogação;
+- atualizar mudanças de playlist sem interromper a tela; adaptar YouTube, intersticiais, clima, relógio e áudio;
+- só após a validação e autorização, preparar a configuração de produção e publicar/distribuir o canal Roku.
 
-## Estrutura e validação local
-A pasta `roku-tv/` tem `manifest`, entry point `source/main.brs`, componentes SceneGraph, imagens e testes. A documentação Roku descreve o pacote e o Developer Mode:
+## Estrutura
+A pasta `roku-tv/` inclui o `manifest`, entry point `source/main.brs`, componentes SceneGraph, ícones, player em desenvolvimento, migração de backend e testes. Documentação oficial Roku:
 https://developer.roku.com/dev/docs/developing-scenegraph-applications
 https://developer.roku.com/dev/docs/developer-setup
 
-Rode os testes de estrutura/segurança com:
+Testes locais:
 `python3 -m unittest discover -s roku-tv/tests -v`
