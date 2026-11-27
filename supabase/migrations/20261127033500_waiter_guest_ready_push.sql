@@ -108,5 +108,5 @@ $function$;
 REVOKE ALL ON FUNCTION public.dispatch_waiter_ready_order_push() FROM PUBLIC,anon,authenticated;
 DROP TRIGGER IF EXISTS orders_waiter_ready_web_push ON public.orders;
 CREATE TRIGGER orders_waiter_ready_web_push
-AFTER INSERT OR UPDATE OF status,assigned_waiter_guest_id,waiter_pool_released_at ON public.orders
+AFTER INSERT OR UPDATE ON public.orders
 FOR EACH ROW EXECUTE FUNCTION public.dispatch_waiter_ready_order_push();
