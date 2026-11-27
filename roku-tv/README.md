@@ -2,8 +2,8 @@
 
 Canal Roku nativo SceneGraph/BrightScript, separado do aplicativo Android e do player já publicado. Pacote Roku de piloto apontado para o Supabase de produção da Tio Batata no ambiente de produção.
 
-## Build 9 — layout de programação
-- Arte ampliada para ocupar o quadro principal (800 × 535); imagens usam `scaleToZoom` para preencher, com recorte proporcional central quando a proporção da arte difere do quadro.
+## Build 11 — layout e paleta Android
+- Composição inspirada na TV Android: arte e vídeo permanecem à esquerda (685 × 535), enquanto o painel lateral mostra título/descrição e até dois pedidos ativos; a arte não some quando os pedidos atualizam. Paleta reproduzida: fundo #100E0D, painel #211B17, acento dourado #FFC247, texto principal branco e texto secundário #E8DED4. O conteúdo da playlist continua alternando normalmente.
 - Textos do cabeçalho de diagnóstico e rodapé (“aplicativo Roku pareado seguro”, “programação da loja / canal Roku independente”) ficam ocultos durante a programação.
 - Relógio local do Roku e data no cabeçalho; temperatura atual solicitada ao Open-Meteo usando `show_weather`, latitude/longitude e cidade já salvas para a loja.
 - Clima atualiza a cada 15 minutos; relógio atualiza a cada segundo. Se o clima estiver desligado ou sem coordenadas, o indicador fica oculto.
@@ -17,11 +17,11 @@ Canal Roku nativo SceneGraph/BrightScript, separado do aplicativo Android e do p
 - Nenhuma licença, pareamento ou configuração de terminal existente foi alterada nesta etapa de layout.
 
 ## Validação
-- Clima Open-Meteo respondeu para as coordenadas salvas da loja: 17,1 °C no momento da conferência (valor dinâmico).
+- O painel lateral de pedidos atualiza pelo RPC protegido; dados de arte/descrição ficam no painel ao lado. Clima Open-Meteo respondeu para as coordenadas salvas da loja: 17,1 °C no momento da conferência (valor dinâmico).
 - BrighterScript, testes locais de contrato e XML precisam passar antes de compartilhar o ZIP.
 - Ainda falta validar este layout visualmente no Roku físico; não declarar o novo visual concluído até conferir foto após instalação.
 
 **Sideload técnico de produção; não é lançamento para clientes nem publicação na Roku Channel Store.**
 
 ## Instalação
-Use Developer Mode e Development Application Installer no Roku, faça upload do ZIP sem descompactar e instale. Confirme BUILD 9. A instalação usa o registro Roku de produção existente para tentar preservar o vínculo. Se aparecer código novo, não aprove: envie uma foto primeiro.
+Use Developer Mode e Development Application Installer no Roku, faça upload do ZIP sem descompactar e instale. Confirme BUILD 11. A instalação usa o registro Roku de produção existente para tentar preservar o vínculo. Se aparecer código novo, não aprove: envie uma foto primeiro.
