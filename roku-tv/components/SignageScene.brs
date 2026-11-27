@@ -21,6 +21,7 @@ sub init()
     m.stageTitle.text = "Preparando um código temporário…"
     m.pairCode.text = ""
     m.pairCode.visible = true
+    m.stageBody.translation = [110, 628]
     m.stageBody.text = "O código é de uso único e expira em cinco minutos."
     m.status.text = "Conectando ao ambiente de testes; nenhuma licença foi reservada."
     m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
@@ -31,7 +32,10 @@ sub init()
     m.pollCount = 0
     m.terminalId = ""
     m.items = []
+    m.orders = []
     m.slideIndex = 0
+    m.slidesSinceOrders = 0
+    m.showingOrders = false
     m.pairTimer = CreateObject("roSGNode", "Timer")
     m.pairTimer.duration = 2.5
     m.pairTimer.repeat = true
@@ -40,6 +44,10 @@ sub init()
     m.licenseTimer.duration = 60
     m.licenseTimer.repeat = true
     m.licenseTimer.observeField("fire", "onLicenseTimer")
+    m.orderTimer = CreateObject("roSGNode", "Timer")
+    m.orderTimer.duration = 10
+    m.orderTimer.repeat = true
+    m.orderTimer.observeField("fire", "onOrderTimer")
     m.slideTimer = CreateObject("roSGNode", "Timer")
     m.slideTimer.repeat = false
     m.slideTimer.observeField("fire", "onSlideTimer")
@@ -65,6 +73,7 @@ sub createPairingRequest()
     m.pollCount = 0
     m.pairTimer.control = "stop"
     m.licenseTimer.control = "stop"
+    m.orderTimer.control = "stop"
     m.slideTimer.control = "stop"
     m.slideVideo.control = "stop"
     m.slideVideo.visible = false
@@ -72,6 +81,7 @@ sub createPairingRequest()
     m.pairCode.visible = true
     m.stageTitle.text = "Gerando seu código de pareamento"
     m.pairCode.text = ""
+    m.stageBody.translation = [110, 628]
     m.stageBody.text = "Um administrador precisará confirmar o código no ADM."
     m.status.text = "Solicitando código temporário ao ambiente de testes Roku…"
     requestApi("POST", "rpc/create_tv_terminal_pairing_request", { p_terminal_name: "Tio Batata Roku" }, "createPairing")
@@ -99,8 +109,16 @@ sub onApiResponse(event as Object)
         onCardsLoaded(result)
     else if req.action = "loadCustomItems" then
         onCustomItemsLoaded(result)
+    else if req.action = "loadAssignedPlaylist" then
+        onAssignedPlaylistLoaded(result)
+    else if req.action = "loadPlaylistRows" then
+        onPlaylistRowsLoaded(result)
+    else if req.action = "loadPlaylistMedia" then
+        onPlaylistMediaLoaded(result)
     else if req.action = "verifyLicense" then
         onLicenseChecked(result)
+    else if req.action = "loadOrders" then
+        onOrdersLoaded(result)
     end if
 end sub
 
@@ -156,6 +174,8 @@ sub onPairingChecked(result as Object)
     m.description.text = "Tio Batata TV Roku  •  " + data.store_slug
     m.storeId = data.store_id
     m.storeSlug = data.store_slug
+    m.terminalPlaylistId = ""
+    if data.playlist_id <> invalid and data.playlist_id <> "" then m.terminalPlaylistId = data.playlist_id
     m.licenseTimer.control = "start"
     if m.storeId <> invalid and m.storeId <> "" then
         requestApi("GET", "stores?select=id,name,slug,logo_path,promo_text,is_published&id=eq." + m.storeId + "&is_published=eq.true", invalid, "loadStore")
@@ -182,8 +202,9 @@ sub onStoreLoaded(result as Object)
     m.store = data
     m.storeId = data.id
     m.title.text = data.name
+    if data.logo_path <> invalid and data.logo_path <> "" then m.brand.uri = data.logo_path
     if data.promo_text <> invalid and data.promo_text <> "" then m.description.text = data.promo_text
-    path = "store_tv_settings?select=content_source,show_promotions,show_partners,show_products,show_product_prices,show_product_descriptions,product_seconds,promotion_seconds,partner_seconds&store_id=eq." + m.storeId
+    path = "store_tv_settings?select=content_source,show_promotions,show_partners,show_products,show_product_prices,show_product_descriptions,show_order_notifications,product_seconds,promotion_seconds,partner_seconds&store_id=eq." + m.storeId
     requestApi("GET", path, invalid, "loadSettings")
 end sub
 
@@ -196,8 +217,90 @@ sub onSettingsLoaded(result as Object)
     if m.settings = invalid then m.settings = {}
     m.source = "storefront"
     if m.settings.content_source <> invalid then m.source = m.settings.content_source
+    if m.terminalPlaylistId <> "" then
+        path = "store_tv_playlists?select=id,name,is_active&store_id=eq." + m.storeId + "&id=eq." + m.terminalPlaylistId + "&is_active=eq.true"
+        requestApi("GET", path, invalid, "loadAssignedPlaylist")
+    else
+        loadProductsForStore()
+    end if
+end sub
+
+sub loadProductsForStore()
     path = "products?select=id,name,description,weight_label,price,image_path,is_available,sort_order&store_id=eq." + m.storeId + "&is_available=eq.true&order=sort_order.asc"
     requestApi("GET", path, invalid, "loadProducts")
+end sub
+
+sub onAssignedPlaylistLoaded(result as Object)
+    playlist = firstRow(result.data)
+    if result.code < 200 or result.code >= 300 or playlist = invalid or Type(playlist) <> "roAssociativeArray" then
+        m.status.text = "A playlist atribuída não está disponível."
+        return
+    end if
+    m.assignedPlaylistName = playlist.name
+    path = "store_tv_playlist_media?select=id,media_id,display_seconds,sort_order,play_mode&playlist_id=eq." + m.terminalPlaylistId + "&order=sort_order.asc"
+    requestApi("GET", path, invalid, "loadPlaylistRows")
+end sub
+
+sub onPlaylistRowsLoaded(result as Object)
+    m.playlistRows = []
+    if result.code >= 200 and result.code < 300 and Type(result.data) = "roArray" then m.playlistRows = result.data
+    if m.playlistRows.Count() = 0 then
+        m.items = []
+        beginPlayback()
+        return
+    end if
+    ids = []
+    for each row in m.playlistRows
+        if row.media_id <> invalid then ids.Push(row.media_id)
+    end for
+    if ids.Count() = 0 then
+        m.items = []
+        beginPlayback()
+        return
+    end if
+    filterValue = "in."
+    filterValue = filterValue + "("
+    for i = 0 to ids.Count() - 1
+        if i > 0 then filterValue = filterValue + ","
+        filterValue = filterValue + ids[i]
+    end for
+    filterValue = filterValue + ")"
+    path = "store_tv_media?select=id,title,media_type,source_type,media_url&store_id=eq." + m.storeId + "&id=" + filterValue
+    requestApi("GET", path, invalid, "loadPlaylistMedia")
+end sub
+
+sub onPlaylistMediaLoaded(result as Object)
+    mediaRows = []
+    if result.code >= 200 and result.code < 300 and Type(result.data) = "roArray" then mediaRows = result.data
+    m.items = []
+    for each row in m.playlistRows
+        media = findMedia(mediaRows, row.media_id)
+        if media = invalid then continue for
+        title = media.title
+        image = ""
+        video = ""
+        if media.media_url <> invalid then
+            if media.media_type = "image" then image = media.media_url
+            if media.media_type = "video" then video = media.media_url
+        end if
+        label = "Biblioteca de mídias"
+        if media.source_type = "youtube" then label = "YouTube — requer validação no Roku"
+        playMode = "seconds"
+        if row.play_mode <> invalid then playMode = row.play_mode
+        addItem(title, "", image, video, label, itemSeconds(row.display_seconds, 15), playMode)
+    end for
+    m.pairCode.visible = false
+    m.controls.text = "Playlist da TV: " + m.assignedPlaylistName
+    beginPlayback()
+end sub
+
+function findMedia(rows as Object, mediaId)
+    if rows = invalid or mediaId = invalid then return invalid
+    for each media in rows
+        if media.id = mediaId then return media
+    end for
+    return invalid
+end function
 end sub
 
 sub onProductsLoaded(result as Object)
@@ -230,9 +333,9 @@ function itemSeconds(value, fallback as Integer) as Integer
     return seconds
 end function
 
-sub addItem(title as String, description as String, image as String, video as String, label as String, seconds as Integer)
+sub addItem(title as String, description as String, image as String, video as String, label as String, seconds as Integer, playMode as String)
     if title = "" then return
-    m.items.Push({ title: title, description: description, image: image, video: video, label: label, seconds: seconds })
+    m.items.Push({ title: title, description: description, image: image, video: video, label: label, seconds: seconds, playMode: playMode })
 end sub
 
 sub addProducts()
@@ -241,7 +344,7 @@ sub addProducts()
         desc = productDescription(product)
         image = ""
         if product.image_path <> invalid then image = product.image_path
-        addItem(product.name, desc, image, "", "Cardápio", itemSeconds(m.settings.product_seconds, 15))
+        addItem(product.name, desc, image, "", "Cardápio", itemSeconds(m.settings.product_seconds, 15), "seconds")
     end for
 end sub
 
@@ -288,7 +391,7 @@ sub onCardsLoaded(result as Object)
             if card.video_url <> invalid then video = card.video_url
             if card.description <> invalid then desc = card.description
             if card.display_seconds <> invalid then seconds = itemSeconds(card.display_seconds, seconds)
-            addItem(card.title, desc, image, video, label, seconds)
+            addItem(card.title, desc, image, video, label, seconds, "seconds")
         end for
     end if
     addProducts()
@@ -320,7 +423,7 @@ sub onCustomItemsLoaded(result as Object)
                     label = "Cardápio"
                 end if
             end if
-            addItem(title, desc, image, video, label, seconds)
+            addItem(title, desc, image, video, label, seconds, "seconds")
         end for
     end if
     beginPlayback()
@@ -335,20 +438,139 @@ function findProduct(productId)
 end function
 
 sub beginPlayback()
-    m.stageBody.translation = [110, 600]
+    m.stageBody.translation = [110, 580]
     m.slideIndex = 0
+    m.slidesSinceOrders = 0
     m.slideImage.visible = false
     m.slideVideo.visible = false
     m.pairCode.visible = false
     m.stageTitle.text = ""
+    if settingEnabled("show_order_notifications", false) then
+        m.orderTimer.control = "start"
+    else
+        m.orderTimer.control = "stop"
+    end if
     if m.items.Count() = 0 then
         m.stageTitle.text = "Nenhum conteúdo ativo"
-        m.stageBody.translation = [110, 600]
         m.stageBody.text = "Cadastre conteúdos para a programação desta loja no ADM."
         m.status.text = "Aguardando atualização da programação."
+    else
+        m.controls.text = "Programação da loja  •  canal Roku independente"
+        showSlide()
+    end if
+    if settingEnabled("show_order_notifications", false) and m.storeSlug <> invalid and m.storeSlug <> "" then
+        requestApi("POST", "rpc/get_tv_order_notifications", { p_store_slug: m.storeSlug }, "loadOrders")
+    end if
+end sub
+
+sub onOrderTimer(event as Object)
+    if not m.paired or m.requestBusy or m.storeSlug = invalid or not settingEnabled("show_order_notifications", false) then return
+    requestApi("POST", "rpc/get_tv_order_notifications", { p_store_slug: m.storeSlug }, "loadOrders")
+end sub
+
+sub onOrdersLoaded(result as Object)
+    if result.code < 200 or result.code >= 300 then return
+    if Type(result.data) = "roArray" then
+        m.orders = result.data
+    else
+        m.orders = []
+    end if
+    if m.items.Count() = 0 and m.orders.Count() > 0 then
+        showOrders()
+    else if m.showingOrders and m.orders.Count() = 0 then
+        m.showingOrders = false
+        m.slideTimer.control = "stop"
+        m.stageTitle.text = "Nenhum conteúdo ativo"
+        m.stageBody.text = "Cadastre conteúdos para a programação desta loja no ADM."
+        m.status.text = "Aguardando atualização da programação."
+    end if
+end sub
+
+function firstName(value) as String
+    if value = invalid then return ""
+    text = Trim(value)
+    spaceAt = Instr(1, text, " ")
+    if spaceAt > 0 then text = Left(text, spaceAt - 1)
+    return text
+end function
+
+function scalarText(value) as String
+    if value = invalid then return ""
+    if Type(value) = "String" then return value
+    return FormatJson(value)
+end function
+
+function orderLine(order as Object) as String
+    status = "EM PREPARO"
+    if order.status = "ready" then status = "PRONTO"
+    line = "#" + StrI(Int(order.order_number)) + "  " + status
+    if order.table_number <> invalid and order.table_number <> "" then line = line + "  • Mesa " + order.table_number
+    if order.first_name <> invalid then
+        name = firstName(order.first_name)
+        if name <> "" then line = line + "  • " + name
+    end if
+    if order.waiter_name <> invalid then
+        waiter = firstName(order.waiter_name)
+        if waiter <> "" then line = line + "  • " + waiter
+    end if
+    itemsText = ""
+    if Type(order.items) = "roArray" then
+        for each item in order.items
+            if itemsText <> "" then itemsText = itemsText + ", "
+            qty = "1"
+            if item.quantity <> invalid then qty = scalarText(item.quantity)
+            itemName = "Item"
+            if item.name <> invalid then itemName = item.name
+            unit = ""
+            if item.quantity_unit <> invalid and item.quantity_unit <> "unit" then unit = " " + item.quantity_unit
+            itemsText = itemsText + qty + unit + "x " + itemName
+            if Len(itemsText) > 96 then exit for
+        end for
+    end if
+    if itemsText <> "" then line = line + "  • " + itemsText
+    return line
+end function
+
+sub showOrders()
+    if m.orders.Count() = 0 then return
+    m.showingOrders = true
+    m.slideVideo.control = "stop"
+    m.slideVideo.visible = false
+    m.slideImage.visible = false
+    m.pairCode.visible = false
+    m.stageTitle.text = "ACOMPANHAMENTO DOS PEDIDOS"
+    board = ""
+    count = m.orders.Count()
+    if count > 2 then count = 2
+    for i = 0 to count - 1
+        if board <> "" then board = board + Chr(10) + Chr(10)
+        board = board + orderLine(m.orders[i])
+    end for
+    m.stageBody.translation = [110, 580]
+    m.stageBody.text = board
+    m.status.text = "PEDIDOS • atualizados automaticamente"
+    m.slidesSinceOrders = 0
+    m.slideTimer.duration = 10
+    m.slideTimer.control = "start"
+end sub
+
+sub advanceSlide()
+    if m.showingOrders then
+        if m.items.Count() = 0 then
+            showOrders()
+            return
+        end if
+        m.showingOrders = false
+        m.slideTimer.control = "stop"
+        showSlide()
         return
     end if
-    m.controls.text = "Programação da loja  •  canal Roku independente"
+    m.slidesSinceOrders = m.slidesSinceOrders + 1
+    if m.slidesSinceOrders >= 3 and m.orders.Count() > 0 then
+        showOrders()
+        return
+    end if
+    m.slideIndex = m.slideIndex + 1
     showSlide()
 end sub
 
@@ -363,6 +585,7 @@ sub showSlide()
     m.slideImage.visible = false
     m.slideVideo.control = "stop"
     m.slideVideo.visible = false
+    videoUntilEnd = false
     if item.video <> "" and isDirectVideo(item.video) then
         content = CreateObject("roSGNode", "ContentNode")
         content.url = item.video
@@ -371,13 +594,18 @@ sub showSlide()
         m.slideVideo.content = content
         m.slideVideo.visible = true
         m.slideVideo.control = "play"
+        videoUntilEnd = item.playMode = "until_end"
     else if item.image <> "" then
         m.slideImage.uri = item.image
         m.slideImage.visible = true
     end if
     m.status.text = item.label
-    m.slideTimer.duration = item.seconds
-    m.slideTimer.control = "start"
+    if videoUntilEnd then
+        m.slideTimer.control = "stop"
+    else
+        m.slideTimer.duration = item.seconds
+        m.slideTimer.control = "start"
+    end if
 end sub
 
 function isDirectVideo(url as String) as Boolean
@@ -394,17 +622,19 @@ function videoFormat(url as String) as String
 end function
 
 sub onSlideTimer(event as Object)
-    if not m.paired or m.items.Count() = 0 then return
-    m.slideVideo.control = "stop"
-    m.slideIndex = m.slideIndex + 1
-    showSlide()
+    if not m.paired then return
+    if m.showingOrders then
+        advanceSlide()
+    else if m.items.Count() > 0 then
+        m.slideVideo.control = "stop"
+        advanceSlide()
+    end if
 end sub
 
 sub onVideoState(event as Object)
-    if event.GetData() = "finished" and m.items.Count() > 0 then
+    if event.GetData() = "finished" and m.items.Count() > 0 and not m.showingOrders then
         m.slideTimer.control = "stop"
-        m.slideIndex = m.slideIndex + 1
-        showSlide()
+        advanceSlide()
     end if
 end sub
 
@@ -419,6 +649,7 @@ sub onLicenseChecked(result as Object)
     if result.code < 200 or result.code >= 300 or data = invalid or Type(data) <> "roAssociativeArray" or data.store_slug = invalid then
         m.paired = false
         m.licenseTimer.control = "stop"
+        m.orderTimer.control = "stop"
         m.slideTimer.control = "stop"
         m.slideVideo.control = "stop"
         m.slideVideo.visible = false
@@ -435,11 +666,13 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         createPairingRequest()
         return true
     else if key = "right" and m.paired and m.items.Count() > 0 then
+        m.showingOrders = false
         m.slideTimer.control = "stop"
         m.slideIndex = m.slideIndex + 1
         showSlide()
         return true
     else if key = "left" and m.paired and m.items.Count() > 0 then
+        m.showingOrders = false
         m.slideTimer.control = "stop"
         m.slideIndex = m.slideIndex - 1
         if m.slideIndex < 0 then m.slideIndex = m.items.Count() - 1
