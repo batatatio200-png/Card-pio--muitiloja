@@ -43,7 +43,13 @@ class RokuPackageContract(unittest.TestCase):
         self.assertIn('m.slidesSinceOrders >= 3', scene)
         self.assertIn('settingEnabled("show_order_notifications", false)', scene)
         self.assertIn('device_verifier_hash=encode(extensions.digest(p_device_token', migration)
+        self.assertIn("v_device_token:=encode(extensions.gen_random_bytes(32),'hex')", migration)
+        self.assertIn("'device_token',v_device_token", migration)
         self.assertIn('IF v_store_id IS NULL THEN RAISE EXCEPTION', migration)
+        self.assertNotIn('device_token text NOT NULL', migration)
+        self.assertNotIn('select * from public.orders', migration.lower())
+        self.assertNotIn('.ToStr()', task)
+        self.assertNotIn('.ToStr()', scene)
         self.assertNotIn("issue_store_tv_addon_license", scene + task)
         self.assertNotIn("deactivate_store_tv_terminal", scene + task)
 
