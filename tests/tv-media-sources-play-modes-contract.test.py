@@ -12,10 +12,18 @@ class TvMediaSourcesAndPlayModes(unittest.TestCase):
         self.assertIn("source_type='youtube' AND media_type='video' AND storage_path IS NULL AND file_size_bytes=0", MIGRATION)
         self.assertIn("mime_type='application/x-youtube'", MIGRATION)
         self.assertIn('youtube[.]com|m[.]youtube[.]com|youtu[.]be', MIGRATION)
+        self.assertIn("source_type='canva' AND media_type='video'", MIGRATION)
+        self.assertIn('canva[.]com/design/', MIGRATION)
         self.assertIn("u.protocol!=='https:'", LIBRARY)
         self.assertIn("['youtube.com','m.youtube.com','youtu.be'].includes(host)", LIBRARY)
         self.assertIn("source_type:'youtube'", LIBRARY)
         self.assertIn('Link do YouTube salvo na biblioteca', LIBRARY)
+        self.assertIn('validCanvaUrl', LIBRARY)
+        self.assertIn("source_type:'canva'", LIBRARY)
+        self.assertIn('Link do Canva salvo na biblioteca', LIBRARY)
+        self.assertIn('tvCanvaUrl', LIBRARY)
+        self.assertIn('validCanvaUrl', LIBRARY)
+        self.assertIn('Canva', LIBRARY)
 
     def test_uploads_stay_library_only_and_exported_capcut_video_can_be_selected(self):
         self.assertIn("store_tv_media').insert", LIBRARY)
@@ -23,7 +31,13 @@ class TvMediaSourcesAndPlayModes(unittest.TestCase):
         self.assertIn('exporte o arquivo em MP4 e selecione-o aqui', LIBRARY)
         self.assertIn('Importação automática do Canva depende de autorização da API', LIBRARY)
         self.assertIn('MAX_FILE_BYTES=50*1024*1024', LIBRARY)
+        self.assertIn('liveRefreshTimer=setInterval(refreshVisiblePages,10000)', LIBRARY)
+        self.assertIn('document.hidden||liveRefreshBusy', LIBRARY)
+        self.assertIn('a.contains(document.activeElement)', LIBRARY)
         self.assertIn("store-tv-media').upload(path,file", LIBRARY)
+        self.assertIn('liveRefreshTimer=setInterval(refreshVisiblePages,10000)', LIBRARY)
+        self.assertIn('document.hidden||liveRefreshBusy', LIBRARY)
+        self.assertIn("!a.contains(document.activeElement)", LIBRARY)
 
     def test_playlist_supports_duration_or_end_of_video_and_explicit_save(self):
         self.assertIn("play_mode text NOT NULL DEFAULT 'seconds'", MIGRATION)
@@ -31,6 +45,7 @@ class TvMediaSourcesAndPlayModes(unittest.TestCase):
         self.assertIn("m.media_type<>'video'", MIGRATION)
         self.assertIn('Até o final do vídeo', LIBRARY)
         self.assertIn("play_mode:x.play_mode==='until_end'?'until_end':'seconds'", LIBRARY)
+        self.assertIn("m.source_type!=='canva'?`<option value=\"until_end\"", LIBRARY)
         self.assertIn("rpc('save_store_tv_playlist'", LIBRARY)
         self.assertIn('data-mode="${i}"', LIBRARY)
 
