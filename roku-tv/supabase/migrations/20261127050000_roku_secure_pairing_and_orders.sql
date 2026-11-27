@@ -1,5 +1,5 @@
 -- Roku uses a separate, high-entropy device token; terminal UUID is never an authenticator.
--- This migration is initially validated only in the dedicated TV TEST project.
+-- Validated in the dedicated TEST project before additive deployment to production.
 ALTER TABLE public.store_tv_terminals
   ADD COLUMN IF NOT EXISTS device_verifier_hash text;
 
