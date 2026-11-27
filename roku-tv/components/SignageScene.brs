@@ -8,6 +8,13 @@ sub init()
     m.stageBody = m.top.FindNode("stageBody")
     m.status = m.top.FindNode("status")
     m.controls = m.top.FindNode("controls")
+    m.clock = m.top.FindNode("clock")
+    m.clockDate = m.top.FindNode("clockDate")
+    m.weather = m.top.FindNode("weather")
+    m.clockTimer = m.top.FindNode("layoutClockTimer")
+    m.weatherTimer = m.top.FindNode("layoutWeatherTimer")
+    m.clockTimer.observeField("fire", "onLayoutClockTimer")
+    m.weatherTimer.observeField("fire", "onLayoutWeatherTimer")
     m.slideImage = m.top.FindNode("slideImage")
     m.slideVideo = m.top.FindNode("slideVideo")
     m.brand.uri = "pkg:/images/tio-batata-logo.png"
@@ -15,15 +22,15 @@ sub init()
     m.slideImage.visible = false
     m.slideVideo.visible = false
     m.slideVideo.observeField("state", "onVideoState")
-    m.eyebrow.text = "APLICATIVO ROKU  •  PAREAMENTO SEGURO"
+    m.eyebrow.visible = false
     m.title.text = "Tio Batata TV Roku"
-    m.description.text = "Este canal é independente do app Android. No ADM, abra TV / Totem e digite o código temporário para vincular uma loja a esta tela Roku."
+    m.description.visible = false
     m.stageTitle.text = "Preparando um código temporário…"
     m.pairCode.text = ""
     m.pairCode.visible = true
     m.stageBody.translation = [870, 415]
     m.stageBody.text = "O código é de uso único e expira em cinco minutos."
-    m.status.text = "BUILD 8 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
+    m.status.text = "BUILD 9 • watchdog SceneGraph conectado. Iniciando ambiente PRODUÇÃO…"
     m.controls.text = "Pressione OK para gerar outro código quando o atual expirar."
     m.pending = false
     m.paired = false
@@ -64,7 +71,7 @@ sub init()
     m.top.AppendChild(m.orderTimer)
     m.top.AppendChild(m.slideTimer)
     m.top.AppendChild(m.watchdog)
-    m.diagnosticVersion = "BUILD 8 • SceneGraph watchdog attached"
+    m.diagnosticVersion = "BUILD 9 • store clock and weather layout"
     m.top.SetFocus(true)
     savedTerminal = m.registry.Read("terminal_id")
     savedToken = m.registry.Read("device_token")
@@ -93,7 +100,7 @@ sub requestApi(method as String, path as String, body, action as String)
     m.requestStartedAt = CreateObject("roTimespan")
     m.requestStartedAt.Mark()
     m.currentTask = task
-    m.status.text = "BUILD 8 • enviando solicitação ao Supabase PRODUÇÃO…"
+    m.status.text = "BUILD 9 • enviando solicitação ao Supabase PRODUÇÃO…"
     m.watchdog.control = "stop"
     task.control = "RUN"
     m.watchdog.control = "start"
@@ -106,13 +113,13 @@ sub onApiTaskState(event as Object)
         m.requestBusy = false
         m.canRetry = true
         m.stageTitle.text = "A tarefa de rede do Roku falhou"
-        m.status.text = "BUILD 8 • falha da Task; pressione OK para tentar novamente."
+        m.status.text = "BUILD 9 • falha da Task; pressione OK para tentar novamente."
     end if
 end sub
 
 sub onApiTaskFailure(event as Object)
     value = event.GetData()
-    if value <> invalid and value <> "" then m.status.text = "BUILD 8 • Task: " + value
+    if value <> invalid and value <> "" then m.status.text = "BUILD 9 • Task: " + value
 end sub
 
 sub onRequestWatchdog(event as Object)
@@ -133,7 +140,7 @@ sub onRequestWatchdog(event as Object)
     m.canRetry = true
     m.stageTitle.text = "A solicitação não terminou"
     m.stageBody.text = "A Task Roku não devolveu uma resposta dentro do limite. Confira o Wi-Fi e pressione OK para tentar novamente."
-    m.status.text = "BUILD 8 • diagnóstico da Task: " + stateText
+    m.status.text = "BUILD 9 • diagnóstico da Task: " + stateText
 end sub
 
 sub createPairingRequest()
@@ -176,7 +183,9 @@ sub handleApiResponse(result as Object)
     req = result.request
     if req = invalid then return
 
-    if req.action = "createPairing" then
+    if req.action = "loadWeather" then
+        onWeatherLoaded(result)
+    else if req.action = "createPairing" then
         onPairingCreated(result)
     else if req.action = "checkPairing" then
         onPairingChecked(result)
@@ -208,8 +217,8 @@ sub onPairingCreated(result as Object)
     if result.code < 200 or result.code >= 300 or Type(data) <> "roAssociativeArray" or data.terminal_id = invalid or data.code = invalid or data.device_token = invalid then
         m.canRetry = true
         m.stageTitle.text = "Não foi possível gerar o código"
-        detail = "BUILD 8 • confira o Wi-Fi e pressione OK para tentar de novo."
-        if result.error <> invalid and result.error <> "" then detail = "BUILD 8 • " + result.error
+        detail = "BUILD 9 • confira o Wi-Fi e pressione OK para tentar de novo."
+        if result.error <> invalid and result.error <> "" then detail = "BUILD 9 • " + result.error
         if result.code > 0 then detail = detail + " (HTTP " + StrI(result.code) + ")"
         m.status.text = detail
         return
@@ -297,7 +306,7 @@ sub onStoreLoaded(result as Object)
     m.title.text = data.name
     if data.logo_path <> invalid and data.logo_path <> "" then m.brand.uri = data.logo_path
     if data.promo_text <> invalid and data.promo_text <> "" then m.description.text = data.promo_text
-    path = "store_tv_settings?select=content_source,show_promotions,show_partners,show_products,show_product_prices,show_product_descriptions,show_order_notifications,product_seconds,promotion_seconds,partner_seconds&store_id=eq." + m.storeId
+    path = "store_tv_settings?select=content_source,show_promotions,show_partners,show_products,show_product_prices,show_product_descriptions,show_order_notifications,show_weather,show_clock,latitude,longitude,store_city,product_seconds,promotion_seconds,partner_seconds&store_id=eq." + m.storeId
     requestApi("GET", path, invalid, "loadSettings")
 end sub
 
@@ -530,13 +539,29 @@ function findProduct(productId)
 end function
 
 sub beginPlayback()
-    m.stageBody.translation = [870, 340]
+    m.stageBody.translation = [885, 350]
     m.slideIndex = 0
     m.slidesSinceOrders = 0
     m.slideImage.visible = false
     m.slideVideo.visible = false
     m.pairCode.visible = false
     m.stageTitle.text = ""
+    m.status.visible = false
+    m.controls.visible = false
+    clockEnabled = settingEnabled("show_clock", true)
+    weatherEnabled = settingEnabled("show_weather", false)
+    m.clock.visible = clockEnabled
+    m.clockDate.visible = clockEnabled
+    m.clockTimer.control = "start"
+    updateLayoutClock()
+    if weatherEnabled and m.settings.latitude <> invalid and m.settings.longitude <> invalid then
+        m.weather.visible = true
+        m.weatherTimer.control = "start"
+        requestStoreWeather()
+    else
+        m.weather.visible = false
+        m.weatherTimer.control = "stop"
+    end if
     if settingEnabled("show_order_notifications", false) then
         m.orderTimer.control = "start"
     else
@@ -547,12 +572,48 @@ sub beginPlayback()
         m.stageBody.text = "Cadastre conteúdos para a programação desta loja no ADM."
         m.status.text = "Aguardando atualização da programação."
     else
-        m.controls.text = "Programação da loja  •  canal Roku independente"
         showSlide()
     end if
     if settingEnabled("show_order_notifications", false) and m.storeSlug <> invalid and m.storeSlug <> "" then
         requestApi("POST", "rpc/get_roku_tv_order_notifications", { p_terminal_id: m.terminalId, p_device_token: m.deviceToken }, "loadOrders")
     end if
+end sub
+
+sub updateLayoutClock()
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    m.clock.text = dt.asTimeStringLoc("short-h24")
+    m.clockDate.text = dt.AsDateString("short-weekday")
+end sub
+
+sub onLayoutClockTimer(event as Object)
+    if m.settings <> invalid and settingEnabled("show_clock", true) then updateLayoutClock()
+end sub
+
+sub requestStoreWeather()
+    if m.settings = invalid or m.settings.latitude = invalid or m.settings.longitude = invalid then return
+    lat = FormatJson(m.settings.latitude)
+    lon = FormatJson(m.settings.longitude)
+    url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m&timezone=auto"
+    if not m.requestBusy then requestApi("GET", url, invalid, "loadWeather")
+end sub
+
+sub onLayoutWeatherTimer(event as Object)
+    if m.settings <> invalid and settingEnabled("show_weather", false) and not m.requestBusy then requestStoreWeather()
+end sub
+
+sub onWeatherLoaded(result as Object)
+    if result.code < 200 or result.code >= 300 or result.data = invalid or result.data.current = invalid or result.data.current.temperature_2m = invalid then
+        return
+    end if
+    temperature = Int(result.data.current.temperature_2m)
+    city = ""
+    if m.settings.store_city <> invalid then city = m.settings.store_city
+    if city = "" then city = "Agora"
+    temperatureText = StrI(temperature)
+    if Left(temperatureText, 1) = " " then temperatureText = Mid(temperatureText, 2)
+    m.weather.text = temperatureText + "°C  •  " + city
+    m.weather.visible = true
 end sub
 
 sub onOrderTimer(event as Object)
@@ -640,7 +701,9 @@ sub showOrders()
     end for
     m.stageBody.translation = [870, 340]
     m.stageBody.text = board
-    m.status.text = "PEDIDOS • atualizados automaticamente"
+    m.status.text = ""
+    m.status.visible = false
+    m.controls.visible = false
     m.slidesSinceOrders = 0
     m.slideTimer.duration = 10
     m.slideTimer.control = "start"
@@ -692,6 +755,8 @@ sub showSlide()
         m.slideImage.visible = true
     end if
     m.status.text = item.label
+    m.status.visible = false
+    m.controls.visible = false
     if videoUntilEnd then
         m.slideTimer.control = "stop"
     else
@@ -791,7 +856,7 @@ sub onLicenseChecked(result as Object)
     m.terminalPlaylistId = newPlaylistId
     if m.licensePaused or changedPlaylist then
         m.licensePaused = false
-        path = "store_tv_settings?select=content_source,show_promotions,show_partners,show_products,show_product_prices,show_product_descriptions,show_order_notifications,product_seconds,promotion_seconds,partner_seconds&store_id=eq." + m.storeId
+        path = "store_tv_settings?select=content_source,show_promotions,show_partners,show_products,show_product_prices,show_product_descriptions,show_order_notifications,show_weather,show_clock,latitude,longitude,store_city,product_seconds,promotion_seconds,partner_seconds&store_id=eq." + m.storeId
         requestApi("GET", path, invalid, "loadSettings")
     end if
 end sub
