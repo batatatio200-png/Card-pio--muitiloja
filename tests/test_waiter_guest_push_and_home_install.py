@@ -22,6 +22,8 @@ class WaiterInstallAndPushContract(unittest.TestCase):
         self.assertIn('NEW.assigned_waiter_guest_id', SQL)
         self.assertIn('NEW.waiter_pool_released_at IS NOT NULL', SQL)
         self.assertIn('orders_waiter_ready_web_push', SQL)
+        self.assertIn('AFTER INSERT OR UPDATE ON public.orders', SQL)
+        self.assertNotIn('AFTER INSERT OR UPDATE OF status', SQL)
         self.assertIn("'title','Pedido pronto para retirar'", SQL)
         self.assertIn("'url','/waiter.html?loja='||v_slug", SQL)
         self.assertNotIn('customer_name', SQL)
