@@ -31,12 +31,12 @@ sub executeRequest()
 
     if raw = invalid or raw = "" then
         if result.code < 200 or result.code >= 300 then
-            result.error = "Serviço indisponível (" + result.code.ToStr() + ")"
+            result.error = "Serviço indisponível"
         end if
     else
         result.data = ParseJson(raw)
         if result.code < 200 or result.code >= 300 then
-            result.error = "Não foi possível conectar (" + result.code.ToStr() + ")"
+            result.error = "Não foi possível conectar"
         end if
     end if
     m.top.result = result
