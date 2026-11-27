@@ -31,6 +31,7 @@ class RokuRotationScheduleContract(unittest.TestCase):
         self.assertIn('rotation_mode', scene)
         self.assertIn('shufflePlayOrder()', scene)
         self.assertIn('m.forcePlaylistReload = true', scene)
+        self.assertIn('m.terminalPlaylistId <> "" and m.hasScheduleRules', scene)
         self.assertIn('or m.forcePlaylistReload', scene)
 
 if __name__ == "__main__":
