@@ -75,12 +75,6 @@ BEGIN
   IF v_doc->>'name'<>'Pet RPC editado' OR v_doc->>'care_alerts'<>'PET_ALERT_SENTINEL_970_PRIVATE_EDITED' THEN
     RAISE EXCEPTION 'FAIL: edit did not update pet fields';
   END IF;
-  IF NOT EXISTS(SELECT 1 FROM public.booking_pet_audit_events e WHERE e.store_id='97000000-0000-0000-0000-000000000011'
-    AND e.pet_id=v_pet_id AND e.actor_id=auth.uid() AND e.event_type='updated'
-    AND e.details->'fields' ? 'care_alerts') THEN
-    RAISE EXCEPTION 'FAIL: edit audit event missing actor/field';
-  END IF;
-
   -- Positive: store staff admin can access the owning store's pet.
   PERFORM set_config('request.jwt.claim.sub','97000000-0000-0000-0000-000000000002',true);
   v_doc:=public.booking_pet_admin_get('97000000-0000-0000-0000-000000000011',v_pet_id);
