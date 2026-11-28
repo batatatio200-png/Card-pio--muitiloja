@@ -24,7 +24,8 @@ VALUES
 
 INSERT INTO public.booking_pets(id,store_id,customer_id,name,species,size_label,care_alerts)
 VALUES
- ('93000000-0000-0000-0000-000000000031','93000000-0000-0000-0000-000000000011','93000000-0000-0000-0000-000000000021','Pet A','cachorro','médio','Tutor relata sensibilidade a shampoo X.');
+ ('93000000-0000-0000-0000-000000000031','93000000-0000-0000-0000-000000000011','93000000-0000-0000-0000-000000000021','Pet A','cachorro','médio','Tutor relata sensibilidade a shampoo X.'),
+ ('93000000-0000-0000-0000-000000000032','93000000-0000-0000-0000-000000000012','93000000-0000-0000-0000-000000000022','Pet B','gato','pequeno',null);
 
 INSERT INTO public.booking_pet_audit_events(id,store_id,pet_id,customer_id,actor_id,event_type,details)
 VALUES
@@ -47,7 +48,7 @@ BEGIN
  rejected:=false;
  BEGIN
   INSERT INTO public.booking_pets(id,store_id,customer_id,name,species)
-  VALUES ('93000000-0000-0000-0000-000000000032','93000000-0000-0000-0000-000000000011',
+  VALUES ('93000000-0000-0000-0000-000000000033','93000000-0000-0000-0000-000000000011',
    '93000000-0000-0000-0000-000000000022','Invalid cross-store pet','cachorro');
  EXCEPTION WHEN foreign_key_violation THEN rejected:=true;
  END;
@@ -61,7 +62,7 @@ BEGIN
   INSERT INTO public.service_bookings(id,store_id,customer_id,service_id,pet_id,booking_kind,starts_at,ends_at,service_name_snapshot)
   VALUES ('93000000-0000-0000-0000-000000000061','93000000-0000-0000-0000-000000000011',
    '93000000-0000-0000-0000-000000000021','93000000-0000-0000-0000-000000000051',
-   '93000000-0000-0000-0000-000000000031','appointment',now()+interval '1 day',now()+interval '1 day 30 minutes','Banho fixture');
+   '93000000-0000-0000-0000-000000000032','appointment',now()+interval '1 day',now()+interval '1 day 30 minutes','Banho fixture');
  EXCEPTION WHEN foreign_key_violation THEN rejected:=true;
  END;
  IF NOT rejected THEN RAISE EXCEPTION 'FAIL: appointment accepted a pet not owned by that appointment customer'; END IF;
