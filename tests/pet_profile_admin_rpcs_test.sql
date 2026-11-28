@@ -10,10 +10,15 @@ VALUES
  ('97000000-0000-0000-0000-000000000003','authenticated','authenticated','pet-rpc-owner-b@example.invalid','',now(),'{}','{}',now(),now()),
  ('97000000-0000-0000-0000-000000000004','authenticated','authenticated','pet-rpc-nonmember@example.invalid','',now(),'{}','{}',now(),now());
 
+-- A temporary platform-admin fixture is needed because the TEST database has the
+-- same protected approval trigger as production. Remove it immediately after store setup.
+INSERT INTO public.platform_admins(user_id) VALUES ('97000000-0000-0000-0000-000000000001');
+SELECT set_config('request.jwt.claim.sub','97000000-0000-0000-0000-000000000001',true);
 INSERT INTO public.stores(id,name,slug,owner_user_id,approval_status,business_model,is_published)
 VALUES
  ('97000000-0000-0000-0000-000000000011','Pet RPC Test A','pet-rpc-test-a','97000000-0000-0000-0000-000000000001','approved','salon',false),
  ('97000000-0000-0000-0000-000000000012','Pet RPC Test B','pet-rpc-test-b','97000000-0000-0000-0000-000000000003','approved','salon',false);
+DELETE FROM public.platform_admins WHERE user_id='97000000-0000-0000-0000-000000000001';
 
 INSERT INTO public.store_members(store_id,user_id,role) VALUES
  ('97000000-0000-0000-0000-000000000011','97000000-0000-0000-0000-000000000001','owner'),
@@ -129,6 +134,24 @@ BEGIN
 END $$;
 
 RESET ROLE;
+DO $$
+BEGIN
+  IF NOT EXISTS(SELECT 1 FROM public.booking_pet_audit_events e
+    WHERE e.store_id='97000000-0000-0000-0000-000000000011'
+      AND e.actor_id='97000000-0000-0000-0000-000000000001'
+      AND e.event_type='created' AND e.details->'fields' ? 'care_alerts') THEN
+    RAISE EXCEPTION 'FAIL: create audit event missing actor/field';
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.booking_pet_audit_events e
+    WHERE e.store_id='97000000-0000-0000-0000-000000000011'
+      AND e.actor_id='97000000-0000-0000-0000-000000000001'
+      AND e.event_type='updated' AND e.details->'fields' ? 'care_alerts') THEN
+    RAISE EXCEPTION 'FAIL: update audit event missing actor/field';
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.platform_admins WHERE user_id='97000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL: temporary platform admin fixture was not removed';
+  END IF;
+END $$;
 SET LOCAL ROLE anon;
 DO $$
 DECLARE v_catalog jsonb; v_slots jsonb;
@@ -159,5 +182,5 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS: sentinel absent from public catalog and public availability; anon denied pet RPC/table access.';
 END $$;
-
+SELECT 'PASS: pet RPC save/edit/list/get, same-store access, cross-store and non-member denial, audit, public leak checks, anon restrictions.' AS stage2_test_result;
 ROLLBACK;
