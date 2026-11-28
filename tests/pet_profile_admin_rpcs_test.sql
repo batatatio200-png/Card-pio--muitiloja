@@ -154,6 +154,25 @@ BEGIN
 END $$;
 SET LOCAL ROLE anon;
 DO $$
+DECLARE v_rejected boolean; v_msg text;
+BEGIN
+  v_rejected:=false;
+  BEGIN PERFORM public.booking_pet_admin_get('97000000-0000-0000-0000-000000000011','97000000-0000-0000-0000-000000000031');
+  EXCEPTION WHEN insufficient_privilege THEN v_rejected:=true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'FAIL: anon invoked pet get RPC'; END IF;
+
+  v_rejected:=false;
+  BEGIN PERFORM public.booking_pet_admin_list('97000000-0000-0000-0000-000000000011',NULL,false);
+  EXCEPTION WHEN insufficient_privilege THEN v_rejected:=true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'FAIL: anon invoked pet list RPC'; END IF;
+
+  v_rejected:=false;
+  BEGIN PERFORM public.booking_pet_admin_save('97000000-0000-0000-0000-000000000011',NULL,
+    '97000000-0000-0000-0000-000000000021','Visitor','cachorro',NULL,'forbidden',true);
+  EXCEPTION WHEN insufficient_privilege THEN v_rejected:=true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'FAIL: anon invoked pet save RPC'; END IF;
+END $$;
+DO $$
 DECLARE v_catalog jsonb; v_slots jsonb;
 BEGIN
   -- Recheck the existing public routes using the exact alert sentinel saved by the admin RPC.
