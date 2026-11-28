@@ -64,3 +64,10 @@ Histórico e notas internas só podem ser consultados por usuários autorizados 
 - Acesso cruzado entre lojas, tutor e pet sem vínculo é negado no backend.
 - Testes concorrentes e repetidos não permitem saldo negativo nem baixa duplicada.
 - Relatar separadamente o que foi implementado, testado em TEST, validado visualmente e ainda está pendente. Esta especificação, por si só, não autoriza migração de produção, publicação nem ativação para uma loja real.
+
+## Progresso da implementação — etapa 1
+- Revisão do repositório confirmou que a agenda comum já tem cliente por loja, agendamentos, histórico interno e regras de autorização; ainda não tinha ficha de pet nem vínculo do atendimento ao animal.
+- Criado `supabase/drafts/093_pet_profiles_stage1.draft.sql`: perfil de pet ligado ao cliente da mesma loja, alertas privados, vínculo opcional atendimento-pet com FK composta e trilha de auditoria. RLS foi ativado e grants diretos para `anon`/`authenticated` foram revogados. É um draft aditivo, não uma migration de produção.
+- O draft foi executado no ambiente isolado de teste e o SQL Editor retornou sucesso. O primeiro roteiro de rollback tinha uma fixture incorreta; foi corrigida para usar o pet de outra loja e atualizada em `tests/pet_profiles_stage1_rollback.sql`.
+- O roteiro corrigido foi submetido ao TEST sem erro SQL, mas a conferência final de que todas as fixtures foram revertidas não pôde ser concluída porque o SQL Editor perdeu conexão. Portanto, a etapa permanece pendente de reconexão e verificação final; não declarar a validação completa.
+- Nenhuma interface, RPC de pet, pacote, débito de sessão, publicação ou alteração de produção foi feita nesta etapa. O próximo passo é reconectar ao TEST, confirmar ausência das fixtures e fechar a validação de isolamento antes de implementar os RPCs autorizados da ficha do pet.
