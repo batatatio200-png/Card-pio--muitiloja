@@ -7,7 +7,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
 AS $$
   SELECT auth.uid() IS NOT NULL AND EXISTS(
     SELECT 1 FROM public.store_members m
-    WHERE m.store_id=p_store_id AND m.user_id=auth.uid()
+    WHERE m.store_id=p_store_id
+      AND m.user_id=auth.uid()
+      AND m.role::text IN ('owner','admin','cashier','waiter')
   );
 $$;
 REVOKE ALL ON FUNCTION public.booking_pet_is_store_member(uuid) FROM PUBLIC,anon,authenticated;
@@ -36,7 +38,8 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.booking_pet_option_is_allowed(uuid,text,text) FROM PUBLIC,anon,authenticated;
 
--- Read: any authenticated store_members row, including waiter accounts, but never guest-link tokens.
+-- Read is an explicit allowlist: owner/admin/cashier/waiter only.
+-- Kitchen, unknown future roles, and guest-link/token identities are denied.
 -- List deliberately returns only has_alerts, never the private alert text.
 CREATE OR REPLACE FUNCTION public.booking_pet_admin_list(
   p_store_id uuid,p_customer_id uuid DEFAULT NULL,p_include_inactive boolean DEFAULT false
