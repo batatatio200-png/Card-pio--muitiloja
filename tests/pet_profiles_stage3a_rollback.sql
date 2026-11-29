@@ -9,7 +9,8 @@ INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,r
 ('98000000-0000-0000-0000-000000000004','authenticated','authenticated','stage3a-kitchen-a@example.invalid','',now(),'{}','{}',now(),now()),
 ('98000000-0000-0000-0000-000000000005','authenticated','authenticated','stage3a-waiter-a@example.invalid','',now(),'{}','{}',now(),now()),
 ('98000000-0000-0000-0000-000000000006','authenticated','authenticated','stage3a-owner-b@example.invalid','',now(),'{}','{}',now(),now()),
-('98000000-0000-0000-0000-000000000007','authenticated','authenticated','stage3a-outsider@example.invalid','',now(),'{}','{}',now(),now());
+('98000000-0000-0000-0000-000000000007','authenticated','authenticated','stage3a-outsider@example.invalid','',now(),'{}','{}',now(),now()),
+('98000000-0000-0000-0000-000000000008','authenticated','authenticated','stage3a-unknown-role@example.invalid','',now(),'{}','{}',now(),now());
 
 -- Temporary platform-admin membership is only to create approved synthetic test stores; removed immediately.
 INSERT INTO public.platform_admins(user_id) VALUES('98000000-0000-0000-0000-000000000001');
@@ -26,6 +27,15 @@ INSERT INTO public.store_members(store_id,user_id,role) VALUES
 ('98000000-0000-0000-0000-000000000011','98000000-0000-0000-0000-000000000004','kitchen'),
 ('98000000-0000-0000-0000-000000000011','98000000-0000-0000-0000-000000000005','waiter'),
 ('98000000-0000-0000-0000-000000000012','98000000-0000-0000-0000-000000000006','owner') ON CONFLICT DO NOTHING;
+-- Test-only unknown role: relax the role CHECK only inside this transaction, add the synthetic membership,
+-- then the test inserts one synthetic unknown role. The whole test ends in ROLLBACK,
+-- which restores the constraint and removes the row.
+DO $$ DECLARE c record; BEGIN
+  SELECT conname INTO c FROM pg_constraint WHERE conrelid='public.store_members'::regclass AND pg_get_constraintdef(oid) LIKE '%role = ANY%';
+  IF c.conname IS NULL THEN RAISE EXCEPTION 'FAIL: store_members role CHECK not found'; END IF;
+  EXECUTE format('ALTER TABLE public.store_members DROP CONSTRAINT %I',c.conname);
+  INSERT INTO public.store_members(store_id,user_id,role) VALUES('98000000-0000-0000-0000-000000000011','98000000-0000-0000-0000-000000000008','newly_invented_test_role');
+END $$;
 INSERT INTO public.booking_settings(store_id,timezone,minimum_notice_minutes,days_ahead,slot_interval_minutes,public_listing_enabled,require_manual_confirmation)
 VALUES('98000000-0000-0000-0000-000000000011','America/Sao_Paulo',0,14,15,true,true);
 INSERT INTO public.booking_customers(id,store_id,display_name,phone,phone_digits,email) VALUES
@@ -71,11 +81,21 @@ BEGIN
   -- Admin may also edit; guest-link access is not an auth.uid() team identity.
   PERFORM set_config('request.jwt.claim.sub','98000000-0000-0000-0000-000000000002',true);
   PERFORM public.booking_pet_admin_save_profile('98000000-0000-0000-0000-000000000011',pet,'98000000-0000-0000-0000-000000000021','Pet Alfa','cachorro','SRD',(current_date-interval '2 years')::date,'grande','longa','macho',true,'Atualizado por admin','PET_ALERT_SENTINEL_980_PRIVATE',true);
-  -- Admin and every current authenticated team role may read.
-  FOREACH msg IN ARRAY ARRAY['98000000-0000-0000-0000-000000000002','98000000-0000-0000-0000-000000000003','98000000-0000-0000-0000-000000000004','98000000-0000-0000-0000-000000000005'] LOOP
+  -- Explicit read allowlist: owner/admin/cashier/waiter can get AND list.
+  FOREACH msg IN ARRAY ARRAY['98000000-0000-0000-0000-000000000001','98000000-0000-0000-0000-000000000002','98000000-0000-0000-0000-000000000003','98000000-0000-0000-0000-000000000005'] LOOP
     PERFORM set_config('request.jwt.claim.sub',msg,true);
     result:=public.booking_pet_admin_get('98000000-0000-0000-0000-000000000011',pet);
-    IF result->>'care_alerts'<>'PET_ALERT_SENTINEL_980_PRIVATE' THEN RAISE EXCEPTION 'FAIL: same-store team role could not read'; END IF;
+    IF result->>'care_alerts'<>'PET_ALERT_SENTINEL_980_PRIVATE' THEN RAISE EXCEPTION 'FAIL: allowed same-store role could not get pet'; END IF;
+    result:=public.booking_pet_admin_list('98000000-0000-0000-0000-000000000011','98000000-0000-0000-0000-000000000021',false);
+    IF jsonb_array_length(result)<>1 OR result->0->>'has_alerts'<>'true' OR result->0 ? 'care_alerts' THEN RAISE EXCEPTION 'FAIL: allowed same-store role could not list pet safely'; END IF;
+  END LOOP;
+  -- Kitchen is a valid store_members role but is explicitly excluded from pet reads.
+  FOREACH msg IN ARRAY ARRAY['98000000-0000-0000-0000-000000000004','98000000-0000-0000-0000-000000000008'] LOOP
+    PERFORM set_config('request.jwt.claim.sub',msg,true);
+    denied:=false; BEGIN PERFORM public.booking_pet_admin_get('98000000-0000-0000-0000-000000000011',pet); EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS m=MESSAGE_TEXT; IF m NOT LIKE 'Acesso restrito%' THEN RAISE; END IF; denied:=true; END;
+    IF NOT denied THEN RAISE EXCEPTION 'FAIL: kitchen or invented role read pet get'; END IF;
+    denied:=false; BEGIN PERFORM public.booking_pet_admin_list('98000000-0000-0000-0000-000000000011',NULL,false); EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS m=MESSAGE_TEXT; IF m NOT LIKE 'Acesso restrito%' THEN RAISE; END IF; denied:=true; END;
+    IF NOT denied THEN RAISE EXCEPTION 'FAIL: kitchen or invented role read pet list'; END IF;
   END LOOP;
 
   -- Other store and unlinked authenticated user denied; non-admin staff cannot write.
@@ -101,7 +121,7 @@ DO $$
 DECLARE p uuid;
 BEGIN
  SELECT id INTO p FROM public.booking_pets WHERE store_id='98000000-0000-0000-0000-000000000011' AND customer_id='98000000-0000-0000-0000-000000000021' AND name='Pet Alfa';
- IF p IS NULL OR (SELECT count(*) FROM public.booking_pet_audit_events e WHERE e.pet_id=p AND e.event_type='viewed' AND e.actor_id IN ('98000000-0000-0000-0000-000000000001','98000000-0000-0000-0000-000000000002','98000000-0000-0000-0000-000000000003','98000000-0000-0000-0000-000000000004','98000000-0000-0000-0000-000000000005'))<>5 THEN RAISE EXCEPTION 'FAIL: view audit missing actor/time events for store team'; END IF;
+ IF p IS NULL OR (SELECT count(*) FROM public.booking_pet_audit_events e WHERE e.pet_id=p AND e.event_type='viewed' AND e.actor_id IN ('98000000-0000-0000-0000-000000000001','98000000-0000-0000-0000-000000000002','98000000-0000-0000-0000-000000000003','98000000-0000-0000-0000-000000000005'))<>6 THEN RAISE EXCEPTION 'FAIL: view audit missing actor/time events for store team'; END IF;
  IF EXISTS(SELECT 1 FROM public.booking_pet_audit_events e WHERE e.pet_id=p AND e.details::text LIKE '%PET_ALERT_SENTINEL_980_PRIVATE%') THEN RAISE EXCEPTION 'FAIL: private alert copied into audit details'; END IF;
 END $$;
 DO $$
