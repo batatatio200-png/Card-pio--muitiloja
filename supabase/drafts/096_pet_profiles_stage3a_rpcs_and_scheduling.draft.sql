@@ -11,7 +11,6 @@ AS $$
   );
 $$;
 REVOKE ALL ON FUNCTION public.booking_pet_is_store_member(uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.booking_pet_is_store_member(uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.booking_pet_option_is_allowed(
   p_store_id uuid,p_option_type text,p_option_value text
