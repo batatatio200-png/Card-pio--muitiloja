@@ -245,6 +245,27 @@ $$;
 REVOKE ALL ON FUNCTION public.booking_public_get_pet_service_quote(text,uuid,text,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.booking_public_get_pet_service_quote(text,uuid,text,text,text) TO anon,authenticated,service_role;
 
+-- Publicly visible pet options only; never reads or emits customer/pet profile data.
+CREATE OR REPLACE FUNCTION public.booking_public_get_pet_options(p_slug text)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE s public.stores%ROWTYPE; cfg public.booking_settings%ROWTYPE; sizes jsonb; coats jsonb; styles jsonb;
+BEGIN
+ SELECT * INTO s FROM public.stores WHERE slug=lower(trim(coalesce(p_slug,''))) AND approval_status='approved' LIMIT 1;
+ IF NOT FOUND OR NOT public.booking_store_module_enabled(s.id,'appointment') THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
+ SELECT * INTO cfg FROM public.booking_settings WHERE store_id=s.id AND public_listing_enabled;
+ IF NOT FOUND THEN RAISE EXCEPTION 'A agenda pública ainda não está ativa.'; END IF;
+ SELECT coalesce(jsonb_agg(option_value ORDER BY display_order,option_value),'[]'::jsonb) INTO sizes FROM public.booking_pet_store_options WHERE store_id=s.id AND option_type='size' AND is_active;
+ SELECT coalesce(jsonb_agg(option_value ORDER BY display_order,option_value),'[]'::jsonb) INTO coats FROM public.booking_pet_store_options WHERE store_id=s.id AND option_type='coat' AND is_active;
+ SELECT coalesce(jsonb_agg(option_value ORDER BY display_order,option_value),'[]'::jsonb) INTO styles FROM public.booking_pet_store_options WHERE store_id=s.id AND option_type='grooming_style' AND is_active;
+ IF NOT EXISTS(SELECT 1 FROM public.booking_pet_store_options WHERE store_id=s.id AND option_type='size') THEN sizes:='["pequeno","médio","grande","gigante"]'::jsonb; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.booking_pet_store_options WHERE store_id=s.id AND option_type='coat') THEN coats:='["curta","média","longa","dupla","encaracolada","sem pelo"]'::jsonb; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.booking_pet_store_options WHERE store_id=s.id AND option_type='grooming_style') THEN styles:='["higiênica","na máquina","na tesoura","padrão da raça"]'::jsonb; END IF;
+ RETURN jsonb_build_object('sizes',sizes,'coat_types',coats,'grooming_styles',styles);
+END; $$;
+REVOKE ALL ON FUNCTION public.booking_public_get_pet_options(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.booking_public_get_pet_options(text) TO anon,authenticated,service_role;
+
 -- Duration-aware public availability. All active overlaps consume resource capacity across every interval they cover.
 CREATE OR REPLACE FUNCTION public.booking_public_list_pet_slots(
   p_slug text,p_service_id uuid,p_local_date date,p_resource_id uuid,p_size_label text,p_coat_type text,p_grooming_style text DEFAULT NULL
@@ -313,20 +334,19 @@ CREATE TABLE IF NOT EXISTS booking_private.public_booking_phone_rate_limits(
 );
 REVOKE ALL ON TABLE booking_private.public_booking_phone_rate_limits FROM PUBLIC,anon,authenticated,service_role;
 CREATE INDEX IF NOT EXISTS public_booking_phone_rate_limits_updated_idx ON booking_private.public_booking_phone_rate_limits(updated_at);
-CREATE OR REPLACE FUNCTION public.booking_public_phone_rate_limit(p_slug text,p_phone text)
+ALTER TABLE booking_private.public_booking_phone_rate_limits ENABLE ROW LEVEL SECURITY;
+-- Trusted Netlify gateway computes HMAC-SHA256 over store_id + normalized phone
+-- using the existing server-only rate-limit secret; raw numbers/plain hashes are not stored here.
+CREATE OR REPLACE FUNCTION public.booking_public_phone_rate_limit(p_phone_fingerprint text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
-DECLARE v_store_id uuid; v_digits text; v_fp text; v_now timestamptz:=pg_catalog.clock_timestamp(); v_window timestamptz;
-  v_count integer; v_bucket timestamptz; v_limit constant integer:=5; v_window_seconds constant integer:=600;
+DECLARE v_now timestamptz:=pg_catalog.clock_timestamp(); v_window timestamptz; v_count integer; v_bucket timestamptz;
+  v_limit constant integer:=5; v_window_seconds constant integer:=600;
 BEGIN
-  SELECT s.id INTO v_store_id FROM public.stores s WHERE s.slug=lower(trim(coalesce(p_slug,''))) AND s.approval_status='approved';
-  IF v_store_id IS NULL THEN RAISE EXCEPTION 'Estabelecimento não encontrado.'; END IF;
-  v_digits:=pg_catalog.regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');
-  IF length(v_digits) NOT BETWEEN 8 AND 15 THEN RAISE EXCEPTION 'Informe um telefone válido.'; END IF;
-  v_fp:=pg_catalog.encode(extensions.digest(v_store_id::text||':'||v_digits,'sha256'),'hex');
+  IF p_phone_fingerprint IS NULL OR p_phone_fingerprint !~ '^[0-9a-f]{64}$' THEN RAISE EXCEPTION 'Trusted phone fingerprint required.'; END IF;
   v_window:=pg_catalog.to_timestamp(pg_catalog.floor(extract(epoch FROM v_now)/v_window_seconds)*v_window_seconds);
   INSERT INTO booking_private.public_booking_phone_rate_limits AS b(phone_fingerprint,window_started_at,request_count,updated_at)
-  VALUES(v_fp,v_window,1,v_now)
+  VALUES(p_phone_fingerprint,v_window,1,v_now)
   ON CONFLICT(phone_fingerprint) DO UPDATE SET window_started_at=greatest(b.window_started_at,v_window),
     request_count=CASE WHEN b.window_started_at<v_window THEN 1 ELSE least(b.request_count+1,v_limit+1) END,updated_at=v_now
   RETURNING request_count,window_started_at INTO v_count,v_bucket;
@@ -337,8 +357,8 @@ BEGIN
     ELSE greatest(1,pg_catalog.ceil(extract(epoch FROM (v_bucket+pg_catalog.make_interval(secs=>v_window_seconds)-pg_catalog.clock_timestamp())))::integer) END);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.booking_public_phone_rate_limit(text,text) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.booking_public_phone_rate_limit(text,text) TO service_role;
+REVOKE ALL ON FUNCTION public.booking_public_phone_rate_limit(text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.booking_public_phone_rate_limit(text) TO service_role;
 
 -- Server-only atomic booking for the later 3B gateway. It stores the submitted pet
 -- and private alerts but returns no pet fields or alerts. The gateway must call the
