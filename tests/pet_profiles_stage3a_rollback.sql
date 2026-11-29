@@ -68,7 +68,10 @@ BEGIN
   result:=public.booking_pet_admin_get('98000000-0000-0000-0000-000000000011',pet);
   IF result->>'care_alerts'<>'PET_ALERT_SENTINEL_980_PRIVATE' THEN RAISE EXCEPTION 'FAIL: authorized get did not return alert'; END IF;
 
-  -- Admin and every current authenticated team role may read. No guest link can supply auth.uid().
+  -- Admin may also edit; guest-link access is not an auth.uid() team identity.
+  PERFORM set_config('request.jwt.claim.sub','98000000-0000-0000-0000-000000000002',true);
+  PERFORM public.booking_pet_admin_save_profile('98000000-0000-0000-0000-000000000011',pet,'98000000-0000-0000-0000-000000000021','Pet Alfa','cachorro','SRD',(current_date-interval '2 years')::date,'grande','longa','macho',true,'Atualizado por admin','PET_ALERT_SENTINEL_980_PRIVATE',true);
+  -- Admin and every current authenticated team role may read.
   FOREACH msg IN ARRAY ARRAY['98000000-0000-0000-0000-000000000002','98000000-0000-0000-0000-000000000003','98000000-0000-0000-0000-000000000004','98000000-0000-0000-0000-000000000005'] LOOP
     PERFORM set_config('request.jwt.claim.sub',msg,true);
     result:=public.booking_pet_admin_get('98000000-0000-0000-0000-000000000011',pet);
@@ -85,6 +88,10 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub','98000000-0000-0000-0000-000000000003',true);
   denied:=false; BEGIN PERFORM public.booking_pet_admin_save_profile('98000000-0000-0000-0000-000000000011',pet,'98000000-0000-0000-0000-000000000021','Tamper','cachorro',NULL,NULL,'grande','longa',NULL,NULL,NULL,'no',true); EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg=MESSAGE_TEXT; IF msg NOT LIKE 'Criação e edição restritas%' THEN RAISE; END IF; denied:=true; END;
   IF NOT denied THEN RAISE EXCEPTION 'FAIL: cashier edited pet'; END IF;
+  denied:=false; BEGIN PERFORM public.booking_pet_admin_set_option('98000000-0000-0000-0000-000000000011','size','forbidden',10,true); EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg=MESSAGE_TEXT; IF msg NOT LIKE 'Configuração restrita%' THEN RAISE; END IF; denied:=true; END;
+  IF NOT denied THEN RAISE EXCEPTION 'FAIL: cashier changed pet options'; END IF;
+  denied:=false; BEGIN PERFORM public.booking_pet_admin_save_service_rule('98000000-0000-0000-0000-000000000011','98000000-0000-0000-0000-000000000051','grande','longa',100,60,true); EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg=MESSAGE_TEXT; IF msg NOT LIKE 'Regra de preço/duração restrita%' THEN RAISE; END IF; denied:=true; END;
+  IF NOT denied THEN RAISE EXCEPTION 'FAIL: cashier changed service price/duration'; END IF;
 
   RAISE NOTICE 'PASS: profile CRUD permissions, team reads, access isolation, has_alerts-only list, view audit, service rule overrides/fallback.';
 END $$;
@@ -98,7 +105,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.booking_pet_audit_events e WHERE e.pet_id=p AND e.details::text LIKE '%PET_ALERT_SENTINEL_980_PRIVATE%') THEN RAISE EXCEPTION 'FAIL: private alert copied into audit details'; END IF;
 END $$;
 DO $$
-DECLARE cat jsonb; slots jsonb; quote jsonb; public_result jsonb; pet_id uuid; service_id uuid:='98000000-0000-0000-0000-000000000051'; resource_id uuid:='98000000-0000-0000-0000-000000000061'; d date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date+5; denied boolean; m text;
+DECLARE cat jsonb; slots jsonb; quote jsonb; public_result jsonb; public_existing jsonb; pet_id uuid; service_id uuid:='98000000-0000-0000-0000-000000000051'; resource_id uuid:='98000000-0000-0000-0000-000000000061'; d date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date+5; denied boolean; m text;
 BEGIN
   -- Public views and quotes must not expose private alerts.
   cat:=public.booking_public_get_catalog('pet-stage3a-test-a');
@@ -126,13 +133,17 @@ BEGIN
   -- Public booking result is generic: no phone lookup/list, pet fields or alert text.
   public_result:=public.booking_public_request_pet_appointment('pet-stage3a-test-a',service_id,resource_id,d,time '16:00','Tutor Publico','11980000009',NULL,NULL,'Pet Publico','cachorro',NULL,NULL,'grande','longa','macho',false,NULL,'PET_ALERT_SENTINEL_980_PRIVATE',NULL);
   IF position('PET_ALERT_SENTINEL_980_PRIVATE' IN public_result::text)>0 OR public_result ? 'pet' OR public_result ? 'care_alerts' THEN RAISE EXCEPTION 'FAIL: public registration response leaked private data'; END IF;
+  public_existing:=public.booking_public_request_pet_appointment('pet-stage3a-test-a',service_id,resource_id,d,time '18:00','Tutor Existing Phone','11980000001',NULL,NULL,'Pet Existing','cachorro',NULL,NULL,'pequeno','curta','fêmea',false,NULL,'PET_ALERT_SENTINEL_980_PRIVATE',NULL);
+  IF (SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(public_result) k) IS DISTINCT FROM (SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(public_existing) k)
+    OR public_existing->>'message'<>'Pedido enviado; aguarde a confirmação do estabelecimento.'
+    OR position('PET_ALERT_SENTINEL_980_PRIVATE' IN public_existing::text)>0 THEN RAISE EXCEPTION 'FAIL: public response differs/exposes whether phone existed'; END IF;
   SELECT b.pet_id INTO pet_id FROM public.service_bookings b WHERE b.id=(public_result->>'booking_id')::uuid AND b.store_id='98000000-0000-0000-0000-000000000011';
   IF pet_id IS NULL OR NOT EXISTS(SELECT 1 FROM public.booking_pets p WHERE p.id=pet_id AND p.care_alerts='PET_ALERT_SENTINEL_980_PRIVATE') THEN RAISE EXCEPTION 'FAIL: public pet/booking not persisted with private alert'; END IF;
   IF NOT EXISTS(SELECT 1 FROM public.service_bookings b WHERE b.id=(public_result->>'booking_id')::uuid AND b.price_cents_snapshot=2500 AND b.service_duration_minutes_snapshot=90 AND b.ends_at-b.starts_at=interval '90 minutes') THEN RAISE EXCEPTION 'FAIL: price/duration snapshots not stored'; END IF;
 
   -- Future rule edits must not rewrite the booking snapshots; overlapping 30m attempt is rejected against 90m reservation.
-  UPDATE public.booking_service_pet_pricing_rules SET price_cents=3000,duration_minutes=120,updated_at=now()
-   WHERE store_id='98000000-0000-0000-0000-000000000011' AND service_id='98000000-0000-0000-0000-000000000051' AND size_label='grande' AND coat_type='longa';
+  UPDATE public.booking_service_pet_pricing_rules AS r SET price_cents=3000,duration_minutes=120,updated_at=now()
+   WHERE r.store_id='98000000-0000-0000-0000-000000000011' AND r.service_id='98000000-0000-0000-0000-000000000051' AND r.size_label='grande' AND r.coat_type='longa';
   quote:=public.booking_public_get_pet_service_quote('pet-stage3a-test-a',service_id,'grande','longa',NULL);
   IF (quote->>'price_cents')::integer<>3000 OR (quote->>'duration_minutes')::integer<>120 THEN RAISE EXCEPTION 'FAIL: updated service rule did not take effect'; END IF;
   IF NOT EXISTS(SELECT 1 FROM public.service_bookings b WHERE b.id=(public_result->>'booking_id')::uuid AND b.price_cents_snapshot=2500 AND b.service_duration_minutes_snapshot=90 AND b.ends_at-b.starts_at=interval '90 minutes') THEN RAISE EXCEPTION 'FAIL: service rule edit changed booked snapshot'; END IF;
@@ -150,6 +161,8 @@ BEGIN
   SET LOCAL ROLE anon;
   denied:=false; BEGIN PERFORM public.booking_pet_admin_get('98000000-0000-0000-0000-000000000011',pet_id); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
   IF NOT denied THEN RAISE EXCEPTION 'FAIL: anon called pet get'; END IF;
+  denied:=false; BEGIN PERFORM public.booking_pet_admin_list('98000000-0000-0000-0000-000000000011',NULL,false); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
+  IF NOT denied THEN RAISE EXCEPTION 'FAIL: anon called pet list'; END IF;
   denied:=false; BEGIN PERFORM public.booking_public_request_pet_appointment('pet-stage3a-test-a',service_id,resource_id,d,time '18:00','Anon','11980000010',NULL,NULL,'Anon Pet','dog',NULL,NULL,'pequeno','curta',NULL,NULL,NULL,'secret',NULL); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
   IF NOT denied THEN RAISE EXCEPTION 'FAIL: anon called service-role public booking writer'; END IF;
 END $$;
