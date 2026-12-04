@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="RokuDraftScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/RokuDraftScene.brs" />
+    <children>
+        <Rectangle id="background" width="1920" height="1080" color="0x101820FF" />
+        <Label id="brandLabel"
+               translation="[120,62]"
+               width="1100"
+               height="54"
+               text="TIO BATATA • ROKU SANDBOX"
+               color="0xFFD166FF"
+               font="font:MediumBoldSystemFont" />
+        <Label id="modeLabel"
+               translation="[1400,62]"
+               width="400"
+               height="54"
+               text="DEMO LOCAL"
+               horizAlign="right"
+               color="0xFFB35CFF"
+               font="font:MediumBoldSystemFont" />
+        <Rectangle id="card" translation="[120,160]" width="1680" height="690" color="0x1B2733FF" />
+        <Rectangle id="accent" translation="[120,160]" width="12" height="690" color="0xFFD166FF" />
+        <Label id="eyebrowLabel"
+               translation="[190,220]"
+               width="1480"
+               height="54"
+               text="PROGRAMAÇÃO LOCAL DE DEMONSTRAÇÃO"
+               color="0xA7C5D8FF"
+               font="font:SmallBoldSystemFont" />
+        <Label id="titleLabel"
+               translation="[190,310]"
+               width="1480"
+               height="170"
+               text="Carregando programação local…"
+               color="0xFFFFFFFF"
+               font="font:LargeBoldSystemFont"
+               wrap="true" />
+        <Label id="descriptionLabel"
+               translation="[190,520]"
+               width="1480"
+               height="210"
+               text=""
+               color="0xD9E2E8FF"
+               font="font:MediumSystemFont"
+               wrap="true" />
+        <Label id="positionLabel"
+               translation="[120,890]"
+               width="1680"
+               height="50"
+               text=""
+               color="0xFFD166FF"
+               horizAlign="center"
+               font="font:SmallBoldSystemFont" />
+        <Label id="statusLabel"
+               translation="[120,950]"
+               width="1680"
+               height="42"
+               text="SANDBOX LOCAL • sem conexão com loja, conta ou servidor"
+               color="0xA7C5D8FF"
+               horizAlign="center"
+               font="font:SmallSystemFont" />
+        <Label id="helpLabel"
+               translation="[120,1010]"
+               width="1680"
+               height="42"
+               text="← / → ou ↑ / ↓: trocar tela     OK: pausar/continuar     OPTIONS: ajuda"
+               color="0xFFFFFFFF"
+               horizAlign="center"
+               font="font:SmallSystemFont" />
+        <Label id="pausedLabel"
+               translation="[760,395]"
+               width="400"
+               height="80"
+               text="PAUSADO"
+               color="0xFFD166FF"
+               horizAlign="center"
+               font="font:LargeBoldSystemFont"
+               visible="false" />
+        <Label id="errorLabel"
+               translation="[120,102]"
+               width="1680"
+               height="46"
+               text=""
+               color="0xFF8A80FF"
+               horizAlign="center"
+               font="font:SmallBoldSystemFont"
+               visible="false" />
+        <Timer id="slideTimer" repeat="false" duration="12" />
+    </children>
+</component>

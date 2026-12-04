@@ -1,0 +1,36 @@
+name: Roku draft sandbox contract
+
+on:
+  pull_request:
+    paths:
+      - "roku-tv-app/**"
+      - ".github/workflows/roku-sandbox-contract.yml"
+  push:
+    branches:
+      - roku-tv-draft-sandbox
+    paths:
+      - "roku-tv-app/**"
+      - ".github/workflows/roku-sandbox-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run Roku contract and package tests
+        run: |
+          python3 roku-tv-app/tests/contract_test.py
+          python3 roku-tv-app/tests/package_test.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Compile BrightScript project
+        run: |
+          npm install --global brighterscript
+          bsc --project roku-tv-app/bsconfig.json
