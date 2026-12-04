@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">Tio Batata TV</string>
+    <string name="onboarding_title">Configuração da TV</string>
+    <string name="onboarding_message">Este aparelho usará o player da loja em modo tela cheia. O app mantém a tela ligada enquanto estiver aberto. A reprodução automática começa sem som quando necessário; você pode ativar o áudio nos controles do vídeo. A conexão só aceita o endereço HTTPS oficial.</string>
+    <string name="onboarding_boot">Tentar abrir este player automaticamente quando a TV iniciar (alguns fabricantes bloqueiam esse recurso)</string>
+    <string name="onboarding_continue">Continuar</string>
+    <string name="player_connecting">Conectando à tela da loja…</string>
+    <string name="player_retry">Tentar novamente</string>
+    <string name="player_retry_description">Recarregar o player confiável da TV</string>
+    <string name="player_unavailable">Não foi possível carregar a tela. Verifique a internet e tente novamente.</string>
+    <string name="mobile_unavailable">O gerenciamento das TVs e a edição de composição ainda não estão disponíveis neste app. O pareamento seguro e as APIs de gerenciamento precisam ser integrados e revisados primeiro.</string>
+    <string name="recovery_entry">Recuperar TV existente (teste)</string>
+    <string name="recovery_entry_description">Abrir recuperação de um terminal já vinculado; não cria nem reivindica outro terminal</string>
+    <string name="recovery_title">Recuperar vínculo desta TV</string>
+    <string name="recovery_test_note">TESTE / EM DESENVOLVIMENTO — somente projeto isolado. Não usar na TV de produção.</string>
+    <string name="recovery_code_hidden">Nenhum código de recuperação ativo</string>
+    <string name="recovery_no_challenge">Nenhuma solicitação ativa</string>
+    <string name="recovery_instructions">Use apenas para restaurar o segredo local de uma TV já vinculada após perda dos dados do app. O administrador precisa aprovar este código no painel de teste.</string>
+    <string name="recovery_start">Gerar código de teste</string>
+    <string name="recovery_cancel">Cancelar e voltar</string>
+    <string name="recovery_disabled">Recuperação indisponível neste build. Integração desativada com segurança.</string>
+    <string name="recovery_starting">Solicitando desafio seguro ao ambiente isolado…</string>
+    <string name="recovery_failed">Não foi possível iniciar. Verifique a rede/ambiente de teste e tente novamente.</string>
+    <string name="recovery_waiting_approval">Informe este código ao administrador do painel de teste para aprovação. O segredo não é exibido.</string>
+    <string name="recovery_countdown">Expira em %1$d:%2$02d</string>
+    <string name="recovery_countdown_description">Tempo restante até o desafio expirar</string>
+    <string name="recovery_code_accessible">Código de teste em 10 dígitos: %1$s</string>
+    <string name="recovery_expired">O código expirou e foi descartado. Você pode gerar outro.</string>
+    <string name="recovery_complete_code">✓</string>
+    <string name="recovery_stored_not_player">A aprovação foi validada e o segredo foi armazenado localmente. A reprodução NÃO foi retomada: o player ainda não valida esse segredo em um handshake seguro do servidor. Não faça novo pareamento. A TV permanece parada até existir uma integração autenticada que preserve terminal, loja, licença e programação.</string>
+    <string name="recovery_start_again">Recuperação concluída</string>
+    <string name="recovery_exit">Fechar sem iniciar novo pareamento</string>
+</resources>
