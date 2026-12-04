@@ -125,15 +125,16 @@ let customerProfile=null;function setCustomerAccountMessage(text,good=false){con
         box.append(code,copy);
         if(payment.ticket_url){const ticket=document.createElement('a');ticket.href=payment.ticket_url;ticket.target='_blank';ticket.rel='noopener';ticket.textContent='Abrir página do Mercado Pago';ticket.style='display:block;margin-top:8px;color:#ffe39a';box.append(ticket)}
       }
+      const tracking=document.createElement('a');tracking.href=link;tracking.textContent='Acompanhar pedido e consultar o Pix depois';tracking.style='display:block;margin-top:12px;color:#ffe39a';box.append(tracking);
     }else{
       const note=document.createElement('p');
       note.textContent=method==='card_machine'?'A loja levará a maquininha; o pagamento será confirmado após a transação.':'Pagamento em dinheiro na entrega/retirada.';
       box.append(note);
     }
-    window.location.assign(link);return;
+    if(method!=='pix'){window.location.assign(link);return}
   }catch(err){
-    if(trackingUrl){window.location.assign(trackingUrl);return}
-    box.textContent='Não foi possível enviar o pedido: '+(err&&err.message?err.message:'tente novamente.');
+    if(trackingUrl&&method!=='pix'){window.location.assign(trackingUrl);return}
+    if(trackingUrl){const warning=document.createElement('p');warning.textContent='O pedido foi recebido, mas não foi possível carregar a cobrança Pix. Abra o acompanhamento; se o Pix não aparecer, fale com a loja antes de fazer outro pedido.';box.append(warning);const tracking=document.createElement('a');tracking.href=trackingUrl;tracking.textContent='Acompanhar pedido';tracking.style='display:block;margin-top:12px;color:#ffe39a';box.append(tracking)}else{box.textContent='Não foi possível enviar o pedido: '+(err&&err.message?err.message:'tente novamente.')}
   }finally{
     button.disabled=false;button.textContent='Enviar pedido';
   }
