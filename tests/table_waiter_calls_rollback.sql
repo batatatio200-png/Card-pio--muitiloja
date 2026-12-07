@@ -93,10 +93,18 @@ do $$begin
  exception when others then if sqlerrm not like 'Link do garçom removido ou inválido.%' then raise; end if; end;
 end$$;
 reset role;
+-- Fixture clock adjustment: simulate passage beyond the server-side cooldown.
+update public.store_table_waiter_calls set requested_at=now()-interval '31 seconds'
+ where store_id='92000000-0000-0000-0000-000000000011' and table_id='92000000-0000-0000-0000-000000000013';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','92000000-0000-0000-0000-000000000001',true);
 select public.open_store_table('92000000-0000-0000-0000-000000000013');
-select public.request_table_waiter_call('waiter-call-920',2);
+do $$declare j jsonb;begin
+ j:=public.request_table_waiter_call('waiter-call-920',2);
+ if j->>'accepted'<>'true' or (public.get_public_table_waiter_call_status('waiter-call-920',2)->>'pending')<>'true' then
+   raise exception 'FAIL call must be pending before table release';
+ end if;
+end$$;
 select public.close_store_table('92000000-0000-0000-0000-000000000013');
 do $$begin
  if (public.get_public_table_waiter_call_status('waiter-call-920',2)->>'pending')<>'false' then raise exception 'FAIL pending call not retired when table released'; end if;
