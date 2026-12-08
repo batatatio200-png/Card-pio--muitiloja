@@ -18,6 +18,8 @@ assert 'booking-public.html?loja=' in workspace
 assert "appointments:'Agendamentos sem cardápio'" in owner_nav
 assert "store.business_model==='appointments'?'booking-admin.html':'salon-admin.html'" in owner_nav
 assert "'appointments'" in booking_admin
+# Avoid a loop: admin.html redirects approved appointments-only stores back to booking-admin.
+assert "$('back').href=store.business_model==='appointments'?'store-workspace.html':'admin.html'" in booking_admin
 
 assert "'appointments','hospitality'" in registration_sql
 assert "p_business_model not in" in registration_sql
