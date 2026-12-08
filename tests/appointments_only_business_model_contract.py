@@ -5,6 +5,10 @@ admin = (root / 'admin.html').read_text()
 workspace = (root / 'store-workspace.html').read_text()
 owner_nav = (root / 'owner-workspace.js').read_text()
 booking_admin = (root / 'booking-admin.html').read_text()
+config = (root / 'config.js').read_text()
+# All registration/workspace pages in PR 198 must share the isolated TEST backend.
+assert '"deploy-preview-198--tio-batata-cardapio.netlify.app"' in config
+assert '"https://ejsiymcevzdxeefptvmq.supabase.co"' in config
 registration_sql = (root / 'supabase/drafts/097_appointments_only_business_model.draft.sql').read_text().lower()
 for name in ('084_unified_booking_admin_rpcs.draft.sql','086_unified_booking_expiry_upgrade.draft.sql','087_unified_booking_module_gates.draft.sql'):
     assert "business_model in ('salon','catalog_appointments','appointments')" in (root/'supabase/drafts'/name).read_text().lower(), name
