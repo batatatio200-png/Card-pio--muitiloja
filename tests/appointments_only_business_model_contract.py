@@ -22,7 +22,8 @@ assert "'appointments'" in booking_admin
 assert "'appointments','hospitality'" in registration_sql
 assert "p_business_model not in" in registration_sql
 assert "business_model in ('salon','appointments','hospitality')" in registration_sql
-assert "(p_module='appointment' and s.business_model in ('salon','catalog_appointments','appointments'))" in registration_sql
+assert "s.business_model='appointments' and s.approval_status='approved'" in registration_sql
+assert "not public.booking_store_module_enabled(p_store_id,p_booking_kind)" in registration_sql
 assert 'UPDATE OF business_model' not in registration_sql
 assert "grant execute on function public.request_store(text,text,text,text) to authenticated" in registration_sql
 assert 'service_role' not in registration_sql

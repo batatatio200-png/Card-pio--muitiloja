@@ -20,7 +20,8 @@ assert "new.business_model in ('salon','hospitality')" in gates
 assert "business_model in ('catalog','catalog_appointments','salon','appointments','hospitality')" in booking_draft
 assert "p_business_model not in" in booking_draft and "'appointments'" in booking_draft
 assert "new.business_model in ('salon','appointments','hospitality')" in booking_draft
-assert "s.business_model in ('salon','catalog_appointments','appointments')" in booking_draft
+assert "s.business_model='appointments' and s.approval_status='approved'" in booking_draft
+assert "not public.booking_store_module_enabled(p_store_id,p_booking_kind)" in booking_draft
 assert 'value="appointments">agendamentos (sem cardápio)' in html
 assert "business_model==='appointments'" in html
 assert 'create policy categories_admin_manage' in gates and 'create policy products_admin_manage' in gates
