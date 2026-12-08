@@ -17,7 +17,7 @@ for rpc in required_rpcs:
 
 assert "['owner','admin'].includes(member.role)" in page
 assert "is_store_admin" in page and "booking_admin_get_setup" in page
-assert "!['salon','catalog_appointments','hospitality'].includes(store.business_model)" in page
+assert "!['salon','catalog_appointments','appointments','hospitality'].includes(store.business_model)" in page
 assert "id='bookingAdminLink'" in admin and "booking-admin.html?loja=" in admin
 assert "deposit='verified'" in page
 assert "p_payment_reference:reference" in page

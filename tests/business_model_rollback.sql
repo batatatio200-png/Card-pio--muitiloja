@@ -7,7 +7,7 @@ select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001'
 do $$
 declare x jsonb; sid uuid; model text;
 begin
-  foreach model in array array['catalog','catalog_appointments','salon','hospitality'] loop
+  foreach model in array array['catalog','catalog_appointments','salon','appointments','hospitality'] loop
     x:=public.request_store('TEST '||model,'test-model-'||replace(model,'_','-'),null,model);
     sid:=(x->>'store_id')::uuid;
     if (select business_model from public.stores where id=sid) is distinct from model then
@@ -31,5 +31,5 @@ begin
   end;
 end $$;
 reset role;
-select 'PASS four models saved, pending approval, change denied, invalid model rejected; rollback' result;
+select 'PASS five models saved, pending approval, change denied, invalid model rejected; rollback' result;
 rollback;

@@ -1,7 +1,7 @@
 CREATE OR REPLACE FUNCTION public.booking_store_module_enabled(p_store_id uuid,p_module text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT EXISTS(SELECT 1 FROM public.stores s WHERE s.id=p_store_id AND
-  ((p_module='appointment' AND s.business_model IN ('salon','catalog_appointments'))
+  ((p_module='appointment' AND s.business_model IN ('salon','catalog_appointments','appointments'))
    OR (p_module='stay' AND s.business_model='hospitality')))
 $$;
 
@@ -30,7 +30,7 @@ DECLARE v_id uuid; v_model text;
 BEGIN
  IF auth.uid() IS NULL OR NOT public.is_store_admin(p_store_id) THEN RAISE EXCEPTION 'Acesso restrito ao administrador da loja.'; END IF;
  SELECT business_model INTO v_model FROM public.stores WHERE id=p_store_id;
- IF NOT ((p_booking_kind='appointment' AND v_model IN ('salon','catalog_appointments')) OR (p_booking_kind='stay' AND v_model='hospitality')) THEN RAISE EXCEPTION 'Este tipo de agendamento não está habilitado para o ramo da loja.'; END IF;
+ IF NOT ((p_booking_kind='appointment' AND v_model IN ('salon','catalog_appointments','appointments')) OR (p_booking_kind='stay' AND v_model='hospitality')) THEN RAISE EXCEPTION 'Este tipo de agendamento não está habilitado para o ramo da loja.'; END IF;
  IF length(trim(coalesce(p_name,''))) NOT BETWEEN 1 AND 120 OR length(coalesce(p_description,''))>1000
    OR p_booking_kind NOT IN ('appointment','stay')
    OR (p_booking_kind='appointment' AND p_duration_minutes NOT BETWEEN 5 AND 1440)
