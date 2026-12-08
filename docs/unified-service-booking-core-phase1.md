@@ -1,7 +1,7 @@
 # Base única de agendamentos e reservas — fase 1
 
 ## Objetivo do produto
-Uma base compartilhada para qualquer serviço ou negócio que reserve horário/recurso: cabeleireiro, manicure, pet shop, dentista, consultoria, oficina mecânica, pousada, camping e outros. A loja configura nomes, serviços, profissionais/unidades e regras; não criamos tabelas e fluxos de banco independentes por ramo.
+Uma base compartilhada para qualquer serviço ou negócio que reserve horário/recurso: cabeleireiro, manicure, pet shop, dentista, consultoria, oficina mecânica, pousada, camping e outros. A loja configura nomes, serviços, profissionais/unidades e regras; não criamos tabelas e fluxos de banco independentes por ramo. A plataforma opera centralizada, com um tenant/loja por estabelecimento; o cliente usa a conta normal do aplicativo, sem precisar criar projeto Supabase. O novo modelo `appointments` representa agendamento sem catálogo ou vendas; `catalog_appointments` continua significando catálogo e agenda combinados.
 
 ## Fluxo comum obrigatório
 1. A loja cadastra serviços (duração, preço/sinal opcional), recursos reserváveis (profissional, cadeira, sala, box, elevador, veículo, quarto/chalé), expediente, fuso, antecedência e janela de consulta.
@@ -23,6 +23,8 @@ Uma base compartilhada para qualquer serviço ou negócio que reserve horário/r
 - Não há confirmação automática de pagamento nem integração de calendário externo nesta fase.
 
 ## Fases e critério de pronto
+
+0. **Onboarding central:** cadastro de um estabelecimento de agendamentos pelo login normal da plataforma, sem conta Supabase separada do cliente; um novo modelo `appointments` deve habilitar somente a agenda, com tenant `store_id`, membership e gates de catálogo/públicação bloqueados.
 1. **Núcleo:** tabelas neutras, segurança tenant-scoped e APIs para configurar catálogo/recursos/agenda, consultar disponibilidade, solicitar, confirmar/cancelar/concluir e consultar histórico interno. Testes de isolamento, conflito concorrente, estados e autorização no projeto TEST.
 2. **Interface comum:** uma página pública e um painel adaptados ao modo appointment/stay; testar primeiro com cenário fictício e depois com loja piloto autorizada.
 3. **Verticais:** mapear cabeleireiro/pet/dentista/oficina aos mesmos serviços e recursos; pousada/camping ao modo stay. Só ativar módulos de ramo após seu mapeamento e testes funcionais.
@@ -53,4 +55,10 @@ O salão atual tem catálogo e grade de horários, mas a solicitação é redire
 - Sequência 083 → 083a → 084–090 aplicada em produção em 24/11/2026, sem lojas/modelos elegíveis nem dados operacionais. O draft 091 (limitador HMAC e permissões server-only) foi aplicado e validado apenas no TEST; não foi aplicado à produção. O main continua sem gateway Netlify e os RPCs de gravação direta estão revogados para `anon`/`authenticated`.
 - Compatibilidade: não substituir automaticamente os antigos fluxos de salão/hospedagem; ambos continuam separados e não foram migrados. A verificação de produção após as migrations encontrou zero lojas dos modelos `salon`, `catalog_appointments`, `hospitality` e zero reservas/clientes/atendimentos; esses ramos precisam de configuração e validação antes de ativar.
 - Não é fluxo pronto para vender; migrations de schema existem em produção, mas nenhum negócio foi configurado/ativado e as gravações diretas permanecem bloqueadas. Manter o PR draft até concluir painel autenticado, revisão independente e plano coordenado para migration 091 e deploy do gateway.
+
+## Proposta de atuação central `appointments` (draft 08/12/2026)
+- A plataforma deve hospedar uma só instalação central; cada cliente usa o login normal do aplicativo e recebe um tenant próprio (`store_id`), sem projeto Supabase separado.
+- A primeira fatia de código adiciona a opção **Agendamentos (sem cardápio)** no cadastro existente, direciona o painel aprovado ao workspace de agenda e exibe link público por slug. `catalog_appointments` continua sendo catálogo + agenda.
+- O draft `097_appointments_only_business_model.draft.sql` amplia o enum lógico, preserva a aprovação/taxa e vínculo do owner, habilita somente o gate `appointment` e bloqueia publicação de catálogo no servidor.
+- A alteração ainda está em branch/PR para revisão; não foi aplicada no projeto TEST nem em produção. O projeto TEST conhecido está inativo. Runtime/isolamento, concorrência e fluxo autenticado precisam passar antes de qualquer migration; publicação também exige aprovação separada.
 

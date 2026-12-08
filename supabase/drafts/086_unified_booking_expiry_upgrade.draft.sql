@@ -3,7 +3,7 @@ ALTER TABLE public.service_bookings ADD COLUMN IF NOT EXISTS expires_at timestam
 CREATE OR REPLACE FUNCTION public.booking_store_module_enabled(p_store_id uuid,p_module text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT EXISTS(SELECT 1 FROM public.stores s WHERE s.id=p_store_id AND
-  ((p_module='appointment' AND s.business_model IN ('salon','catalog_appointments'))
+  ((p_module='appointment' AND s.business_model IN ('salon','catalog_appointments','appointments'))
    OR (p_module='stay' AND s.business_model='hospitality')))
 $$;
 

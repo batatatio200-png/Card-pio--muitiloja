@@ -2,7 +2,7 @@ from pathlib import Path
 sql=(Path('supabase/drafts/084_unified_booking_admin_rpcs.draft.sql') if Path('supabase/drafts/084_unified_booking_admin_rpcs.draft.sql').exists() else Path('scratch/unified-booking-admin-rpcs.draft.sql')).read_text().lower()
 required={
  'admin writes check store authority':sql.count('public.is_store_admin(p_store_id)')>=7,
- 'shared endpoints gate by business model':'booking_store_module_enabled' in sql and "s.business_model in ('salon','catalog_appointments')" in sql and "s.business_model='hospitality'" in sql,
+ 'shared endpoints gate by business model':'booking_store_module_enabled' in sql and "s.business_model in ('salon','catalog_appointments','appointments')" in sql and "s.business_model='hospitality'" in sql,
  'service catalog supports both modes':"('appointment','stay')" in sql,
  'resource eligibility is store scoped':'store_id=p_store_id and service_id=p_service_id and resource_id=p_resource_id' in sql,
  'split shifts reject overlapping hours':'p_opens_at<a.closes_at and p_closes_at>a.opens_at' in sql,
