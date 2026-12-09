@@ -34,6 +34,18 @@
  .partner-feature-area .partner-carousel-caption{font-size:10px;margin:2px 0 4px}
 }
 .table-waiter-call{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 auto 16px;padding:13px 15px;border:1px solid #8a5a24;border-radius:14px;background:linear-gradient(120deg,#2a1d11,#1c1712);box-shadow:0 6px 18px #0004}.table-waiter-call button{min-height:46px;padding:11px 16px;border:0;border-radius:10px;background:linear-gradient(110deg,#ff8c00,#ffc247);color:#211506;font-size:15px;font-weight:900;cursor:pointer}.table-waiter-call button:disabled{opacity:.65;cursor:wait}.table-waiter-call p{margin:0;color:#ffe2b5;font-size:13px;line-height:1.4}
+
+/* Product spotlight: motion stays inside product cards, never the offer/ad carousel. */
+#products .product-row{position:relative;isolation:isolate;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease;border-color:#6b481f;box-shadow:0 10px 26px #0008,0 0 0 1px #ff9b2410}
+#products .product-row:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 15%,#ff9b241c,transparent 48%);opacity:.8}
+#products .product-row .photo{position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#51300f 0,#1a130e 72%)}
+#products .product-row .photo img{filter:drop-shadow(0 10px 12px #0009);transform:scale(.94);transition:transform .4s cubic-bezier(.2,.8,.2,1),filter .4s ease}
+#products .product-row:hover,#products .product-row:focus-within{transform:translateY(-4px);border-color:#ffad32;box-shadow:0 16px 34px #000b,0 0 24px #ff941d25}
+#products .product-row:hover .photo img,#products .product-row:focus-within .photo img{transform:scale(1.04) rotate(-1deg);filter:drop-shadow(0 14px 16px #000b)}
+#products .product-row .content h3{color:#ffd06a;text-shadow:0 2px 12px #ff9b2430}
+#products .product-row .price{box-shadow:0 5px 16px #ff8c0038}
+@media(max-width:580px){#products .product-row{border-radius:14px}#products .product-row .photo{background:radial-gradient(ellipse at center,#56320e 0,#1b140f 76%)}}
+@media(prefers-reduced-motion:reduce){#products .product-row,#products .product-row .photo img{transition:none!important;animation:none!important}#products .product-row:hover,#products .product-row:focus-within{transform:none}}
 </style><link rel="manifest" href="/manifest-cardapio.webmanifest">
 <link rel="apple-touch-icon" href="/pwa-icon-192.png">
 <meta name="theme-color" content="#145f56">
