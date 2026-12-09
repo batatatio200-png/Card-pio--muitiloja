@@ -10,12 +10,12 @@ body.tio-batata-store .tio-video-slot[hidden],body.tio-batata-store #tioBatataVi
 
 /* Tio Batata home: keep the header/logo untouched; put the larger mascot in the former video spot and the video below it. */
 body.tio-batata-store .tio-mascot-stage{display:flex;align-items:center;justify-content:center;min-height:clamp(240px,38vw,360px);margin:0 0 24px;padding:12px 0;overflow:visible}
-body.tio-batata-store .tio-home-mascot{display:block;width:clamp(200px,46vw,320px);height:clamp(240px,42vw,350px);max-width:82vw;object-fit:contain;animation:tio-home-mascot-float 3.7s ease-in-out infinite;transform-origin:50% 68%;filter:drop-shadow(0 12px 16px #0008)}
+body.tio-batata-store .tio-home-mascot{display:block;width:clamp(200px,48vw,340px);height:clamp(240px,min(46vw,40svh),380px);max-width:82vw;max-height:40svh;object-fit:contain;animation:tio-home-mascot-float 3.7s ease-in-out infinite;transform-origin:50% 68%;filter:drop-shadow(0 12px 16px #0008)}
 @keyframes tio-home-mascot-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1.2deg)}}
 body.tio-batata-store #tioBatataHomeVideoSlot{margin:18px 0 0}
 body.tio-batata-store #showMenu{margin-top:52px}
 body.tio-batata-store .home-footnote{margin-top:22px;margin-bottom:10px}
-@media(max-width:580px){body.tio-batata-store .tio-mascot-stage{min-height:clamp(225px,68vw,290px);margin-bottom:18px}body.tio-batata-store .tio-home-mascot{width:clamp(190px,68vw,260px);height:clamp(225px,72vw,290px)}body.tio-batata-store #showMenu{margin-top:40px}}
+@media(max-width:580px){body.tio-batata-store .tio-mascot-stage{min-height:clamp(225px,68vw,290px);margin-bottom:18px}body.tio-batata-store .tio-home-mascot{width:clamp(190px,72vw,280px);height:clamp(225px,min(78vw,38svh),310px);max-height:38svh}body.tio-batata-store #showMenu{margin-top:40px}}
 @media(prefers-reduced-motion:reduce){body.tio-batata-store .tio-home-mascot{animation:none!important;transform:none!important}}
 
 /* Tio Batata: mascot replaces the logo art only; keep the wordmark and layout intact. */
