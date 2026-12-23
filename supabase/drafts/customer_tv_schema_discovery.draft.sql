@@ -1,0 +1,64 @@
+-- DRAFT ONLY: READ-ONLY DISCOVERY QUERY PACK + VERIFIED TEST CATALOG NOTES.
+-- NOT an executable migration. Every SQL statement remains commented out.
+-- TEST project ref: ejsiymcevzdxeefptvmq (Tio Batata TV Integration Test).
+-- Dashboard branch label 'main Production' is not the production project ref.
+-- Read-only catalog query on 2026-11-26 enumerated public relations/columns with
+-- TV/screen/playlist/schedule/terminal/license terms. Found store_tv_*; no
+-- customer_tv_*, screen, separate playlist or schedule-slot relations. No row data read.
+-- Relevant actual model: store_tv_settings + store_tv_playlist_items + store_tv_terminals
+-- + store_tv_licenses. This supports ordered store-level items, not a screen schedule.
+-- See android-tv-fresh-app/SCHEMA-DISCOVERY-CHECKLIST.md for verified output summary.
+-- No database writes, migration application, deploy, or device action.
+--
+-- Query A: relation kinds, RLS flags and columns for all matching objects.
+-- SELECT n.nspname AS schema_name, c.relname AS relation_name,
+--        CASE c.relkind WHEN 'r' THEN 'table' WHEN 'p' THEN 'partitioned table'
+--             WHEN 'v' THEN 'view' WHEN 'm' THEN 'materialized view' END AS relation_kind,
+--        c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS rls_forced,
+--        string_agg(format('%I %s%s',a.attname,format_type(a.atttypid,a.atttypmod),
+--          CASE WHEN a.attnotnull THEN ' NOT NULL' ELSE '' END),', ' ORDER BY a.attnum) AS columns
+-- FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+-- JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
+-- WHERE n.nspname NOT IN ('pg_catalog','information_schema')
+--   AND c.relkind IN ('r','p','v','m')
+-- GROUP BY n.nspname,c.relname,c.relkind,c.relrowsecurity,c.relforcerowsecurity
+-- HAVING c.relname ~* '(tv|screen|playlist|schedul|terminal|licen[sc]e|program)'
+--    OR bool_or(a.attname ~* '(tv|screen|playlist|schedul|terminal|licen[sc]e|program)')
+-- ORDER BY n.nspname,c.relname;
+--
+-- Query B: authoritative PK/FK/unique/check definitions (join by relname, not regclass text).
+-- SELECT n.nspname,c.relname,con.conname,con.contype,pg_get_constraintdef(con.oid)
+-- FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
+-- JOIN pg_namespace n ON n.oid=c.relnamespace
+-- WHERE n.nspname='public' AND c.relname LIKE 'store_tv_%'
+-- ORDER BY c.relname,con.conname;
+--
+-- Query C: RLS policies on actual TV model.
+-- SELECT schemaname,tablename,policyname,roles,cmd,qual,with_check
+-- FROM pg_policies WHERE schemaname='public' AND tablename LIKE 'store_tv_%'
+-- ORDER BY tablename,policyname;
+--
+-- Query D: table grants (grants alone do not bypass RLS; inspect with policies).
+-- SELECT table_name,grantee,privilege_type
+-- FROM information_schema.role_table_grants
+-- WHERE table_schema='public' AND table_name LIKE 'store_tv_%'
+-- ORDER BY table_name,grantee,privilege_type;
+--
+-- Query E: definitions and anon/authenticated execute access for TV-related functions.
+-- SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid) AS args,
+--        p.prosecdef AS security_definer,
+--        has_function_privilege('anon',p.oid,'EXECUTE') AS anon_exec,
+--        has_function_privilege('authenticated',p.oid,'EXECUTE') AS authenticated_exec,
+--        pg_get_functiondef(p.oid) AS definition
+-- FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+-- WHERE n.nspname NOT IN ('pg_catalog','information_schema')
+--   AND p.proname ILIKE '%tv%'
+-- ORDER BY n.nspname,p.proname;
+--
+-- Design gate: use verified store_tv_settings + store_tv_playlist_items in a secure
+-- server-side read; derive store from authenticated device-key -> paired terminal.
+-- Do not create customer_tv_* tables merely to satisfy current web UI names. If schedule
+-- slots/screens are required, get product approval, design schema separately, and obtain
+-- explicit authorization before any TEST-only migration or fixture writes.
+-- Never use the legacy UUID-only get_store_tv_terminal_content(uuid) RPC as native proof
+-- or fallback. Production is outside this task.

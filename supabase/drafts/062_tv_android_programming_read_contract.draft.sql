@@ -1,0 +1,100 @@
+-- DESIGN DRAFT ONLY — NOT A MIGRATION, NOT AN RPC, NOT APPLIED.
+-- This file intentionally contains comments only. Do not execute/deploy it.
+-- Catalog inspected read-only in TEST project ejsiymcevzdxeefptvmq on 2026-11-26.
+-- No production data/schema or device was changed.
+--
+-- ROOT CAUSE / VERIFIED SOURCE MODEL
+-- The current tv-screen.html ?tela= path queries customer_tv_screens,
+-- customer_tv_screen_playlists, customer_tv_schedule_slots, customer_tv_playlists,
+-- and customer_tv_playlist_items. None exists in the inspected TEST catalog.
+-- The actual model is public.store_tv_settings (store-scoped settings + content_source)
+-- and public.store_tv_playlist_items (store-scoped ordered items via sort_order),
+-- alongside public.store_tv_terminals and public.store_tv_licenses.
+-- No screens, playlist graph, or schedule slots were found. Do not invent one or claim
+-- the store_tv model represents a scheduled playlist.
+--
+-- Observed relevant TEST columns:
+-- store_tv_settings: store_id, orientation, show_promotions/show_partners/show_products,
+-- show_clock, per-kind durations, audio settings, weather/order settings, address/location,
+-- content_source, updated_at.
+-- store_tv_playlist_items: id, store_id, item_type, product_id, title, description,
+-- image_url, video_url, link_url, display_seconds, sort_order, is_active, timestamps,
+-- sound_enabled.
+-- store_tv_terminals: id, store_id, terminal_name, pairing hashes/expiry, paired_at,
+-- is_active, last_seen_at, license_id, pairing_attempts, device_verifier_hash.
+-- store_tv_licenses: id, store_id, license_kind, status, created_at, updated_at; no expiry.
+--
+-- Observed RLS (all relevant relations RLS enabled, not forced): authenticated store-admin
+-- SELECT on terminals; authenticated admins manage playlist/settings for approved stores;
+-- anon/authenticated SELECT playlist rows for published+approved stores and settings for
+-- published stores; authenticated store-admin SELECT licenses; platform-admin manages
+-- licenses. A direct public-table query is not an Android device-auth contract.
+--
+-- Security invariant: never call legacy get_store_tv_terminal_content(uuid) from native
+-- Android. It accepts a terminal UUID without proof and is not an auth credential.
+-- UUID, slug, screen URL, package name, MAC/serial, and QR contents are never credentials.
+--
+-- Proposed server-only read contract (must be separately designed/reviewed/implemented):
+-- * POST Edge Function challenge endpoint issues a short-lived one-use nonce.
+-- * Android Keystore per-install signing key is enrolled after server-verified attestation.
+--   Native read signs nonce + HTTP method/path + request-body hash. Consume nonce atomically;
+--   reject replay, expiration, unknown or revoked key. If target TV cannot support the
+--   approved proof, remain blocked rather than downgrade to UUID-only/public reads.
+-- * Server maps verified key -> paired, active store_tv_terminals row; checks active
+--   same-store store_tv_licenses row and approved/published store on every request.
+--   The current license table has no expiry column, so do not claim license expiry checks.
+-- * Server reads store_tv_settings and active store_tv_playlist_items for the terminal's
+--   store, ordering items by sort_order then id. Return display-safe data and typed EMPTY
+--   when no active items; EMPTY/revocation/error clears prior cached screen content.
+--   The API is read-only with respect to settings, items, terminal and license rows.
+-- * The endpoint must not accept a caller-supplied store id, terminal UUID, slug or URL as
+--   proof. No direct client grants or fallback to existing anon UUID RPC.
+--
+-- Migration/model proposal only if the separately reviewed backend needs durable key
+-- enrollment/revocation metadata beyond the existing terminal fields: add a server-only
+-- table keyed to a terminal, containing public-key fingerprint, key status, attestation
+-- verification timestamp, created/expiry/revocation timestamps, and enforce at most one
+-- active key per terminal. Keep private key and nonce secrets off database/client logs.
+-- Derive FK and unique constraints from the corrected TEST catalog query first; do not
+-- write a guessed migration. A native client can never read/write this table.
+--
+-- Scheduling is NOT represented by the observed schema. If scheduled time slots or
+-- per-screen assignment are required, define that product behavior first and draft new
+-- normalized tables + RLS/FKs + transition/timezone/overlap tests separately. Do not
+-- retrofit unverified customer_tv_* names into the Android contract.
+--
+-- Explicit approval required before any TEST migration, data fixture, Edge Function
+-- deployment, production work, terminal/license changes, or device install. This draft
+-- has no executable SQL; the app's source remains fail-closed until secure API exists.
+--
+-- Additional TEST catalog findings (read-only):
+-- FK store_tv_terminals(store_id,license_id) -> store_tv_licenses(store_id,id) ON DELETE RESTRICT;
+-- store_tv_terminals.store_id -> stores(id) CASCADE; store_tv_licenses.store_id -> stores(id) CASCADE;
+-- store_tv_settings.store_id and store_tv_playlist_items.store_id -> stores(id) CASCADE;
+-- store_tv_playlist_items(store_id,product_id) -> products(store_id,id);
+-- store_tv_licenses has UNIQUE(store_id,id). Same-store terminal-license binding is enforced.
+-- Runtime function catalog:
+-- get_store_tv_terminal_content(uuid): SECURITY DEFINER, EXECUTE anon+authenticated;
+-- validates terminal/license/store, then updates last_seen_at and returns IDs only; forbidden.
+-- tv_device_authenticate(uuid,text): SECURITY DEFINER, no anon/auth EXECUTE; compares a
+-- verifier hash, updates last_seen_at and returns terminal/store identifiers.
+-- tv_device_minimal_content(uuid,uuid): SECURITY DEFINER, no anon/auth EXECUTE; reads
+-- tv_terminal_compositions + products (not store_tv_playlist_items) and updates last_seen_at.
+-- get_tv_terminal_composition_admin(uuid): authenticated-only/admin-gated.
+-- These helpers do not implement secure access to the verified store_tv settings/items
+-- programming model. They are not a client contract and must not be granted to app clients.
+-- The root cause is both the web client's missing customer_tv_* schema and the lack of an
+-- approved server endpoint that exposes the actual store_tv_* program to Android securely.
+--
+-- Grant audit and TEST-only action (2026-11-26): read-only inspection initially showed
+-- authenticated with DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on
+-- public.store_tv_licenses. After that inspection, exactly one statement was executed
+-- manually, only in TEST project ref ejsiymcevzdxeefptvmq:
+-- REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.store_tv_licenses FROM authenticated;
+-- Read-back confirmed authenticated retains DELETE, INSERT, SELECT, UPDATE and no longer
+-- has TRUNCATE, REFERENCES, or TRIGGER. No other privilege was changed. Production project
+-- ref ghwzufzxshigdglyqksj was not touched. RLS is enabled but not forced; it does not
+-- constrain TRUNCATE, so do not expose this table to Android/direct client writes. The
+-- idempotent, TEST-only record with verification queries is
+-- supabase/drafts/063_store_tv_licenses_authenticated_least_privilege.draft.sql; it is not
+-- an applied migration and this PR does not apply any database change.
