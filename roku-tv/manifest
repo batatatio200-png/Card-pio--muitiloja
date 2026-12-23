@@ -1,0 +1,10 @@
+title=Tio Batata TV Roku
+subtitle=Aplicativo nativo para Roku
+major_version=0
+minor_version=1
+build_version=17
+mm_icon_focus_hd=pkg:/images/channel-hd.png
+mm_icon_focus_sd=pkg:/images/channel-sd.png
+splash_screen_fhd=pkg:/images/splash-fhd.png
+splash_color=#164C3F
+splash_min_time=800
