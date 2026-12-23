@@ -1,6 +1,6 @@
 from pathlib import Path
 
-html = Path(__file__).with_name("web.html").read_text()
+html = (Path(__file__).parent.parent / "web.html").read_text()
 start = html[html.index("async function start(){"):html.index("function renderPublicServiceSessionSummary")]
 
 # Public store and catalog are loaded before optional auth/marketing/checkout data.
