@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { createHmac } from 'node:crypto';
 
 const MAX_BODY_BYTES = 12 * 1024;
@@ -48,7 +49,7 @@ function jsonResponse(status, body, extraHeaders = {}) {
   });
 }
 
-function isIP(ip){ if(typeof ip!=='string') return 0; if(/^\d+\.\d+\.\d+\.\d+$/.test(ip) && ip.split('.').every(x=>Number(x)>=0&&Number(x)<=255)) return 4; if(/^[0-9a-fA-F:]+$/.test(ip) && ip.includes(':')) return 6; return 0; }
+
 function ipv6Words(ip) {
   let value = ip.toLowerCase();
   if (value.includes('.')) {
