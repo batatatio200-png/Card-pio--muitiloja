@@ -18,7 +18,7 @@ export async function onRequestPost({ request, env }) {
   if (typeof sub?.endpoint !== 'string' || !sub.endpoint.startsWith('https://') || !sub?.keys?.p256dh || !sub?.keys?.auth || !n?.title || !n?.url) return json(400, { error: 'invalid_payload' });
   let target;
   try { target = new URL(n.url, 'https://tio-batata-cardapio.netlify.app'); } catch { return json(400, { error: 'invalid_target' }); }
-  if (target.origin !== 'https://tio-batata-cardapio.netlify.app') return json(400, { error: 'invalid_target' });
+  if (!['https://tio-batata-cardapio.netlify.app', 'https://cardapio.pwl.app.br', 'https://cardapio-git-pwl.pages.dev'].includes(target.origin) && !(target.protocol === 'https:' && /^[a-z0-9-]+\.cardapio-git-pwl\.pages\.dev$/.test(target.hostname) && !target.port)) return json(400, { error: 'invalid_target' });
   try {
     const payload = await buildPushPayload({
       data: JSON.stringify({
