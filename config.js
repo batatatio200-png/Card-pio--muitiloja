@@ -7,7 +7,7 @@ window.APP_CONFIG = tvPreviewHost ? {
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable__tqSzPccUEuhSAvo63h_7w_dMS2-Q0X",
   DEFAULT_STORE_SLUG: "tv-media-test"
 } : {
-  VAPID_PUBLIC_KEY: "BGFGRPflBPR7_PwLvmH-t4H23zST50lRzStcw3kN_QBWUJysPvt3-clkZstnZO1s-KbkMfkMa4eOPN-RmK5eg2Q",
+  VAPID_PUBLIC_KEY: "BJEmwFsJjbXTppssonKN04XOsBPiz69MC0xZdvacizyb7wbjuVc0D5eV7iBfXWgGdJP9tXIjvlgvqYE5E1MpdKU",
   SUPABASE_URL: "https://ghwzufzxshigdglyqksj.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_3i0NByMY7XvAYirM30X8Lg_cbVbCT33",
   DEFAULT_STORE_SLUG: "tio-batata"
