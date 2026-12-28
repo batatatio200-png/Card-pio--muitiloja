@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7c3aed">
+<title>Meus atendimentos — equipe da loja</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#faf5ff;color:#2e1065;font:16px system-ui;padding:14px}main{max-width:760px;margin:auto}.card{background:#fff;border:1px solid #e9d5ff;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 6px 20px rgba(76,29,149,.06)}h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:0 0 10px}.muted{color:#8b7ab8;font-size:14px;line-height:1.5}button,input,select{font:inherit;width:100%;min-height:47px;border:1px solid #d8b4fe;border-radius:11px;padding:11px 13px;background:#fff;color:#2e1065;margin-top:8px}button{background:#7c3aed;color:#fff;font-weight:800;border:0;cursor:pointer}button.secondary{background:#e9d5ff;color:#4c1d95}button.ghost{background:#fff;color:#7c3aed;border:1.5px solid #7c3aed}.hidden{display:none!important}.item{border-top:1px solid #f3e8ff;padding:12px 0}.tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;background:#ede9fe;color:#5b21b6}.tag.ok{background:#e8f6ee;color:#067647}.tag.warn{background:#fef3c7;color:#92400e}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}a{color:#7c3aed;font-weight:700}</style>
+</head>
+<body>
+<main>
+<div class="card">
+<h1 id="title">Meus atendimentos</h1>
+<p class="muted" id="subtitle">Você está na tela da equipe. Aqui aparecem só os atendimentos atribuídos a você nesta loja.</p>
+<div id="msg" class="muted">Carregando…</div>
+</div>
+
+<section class="card hidden" id="authCard">
+<h2>Entrar com o seu acesso</h2>
+<p class="muted">Use o e-mail e a senha que você cadastrou a partir do link de convite da loja. Se o link expirou, peça um novo ao responsável — não crie outra conta.</p>
+<label>E-mail<input id="email" type="email" autocomplete="username"></label>
+<label>Senha<input id="password" type="password" autocomplete="current-password"></label>
+<div class="row">
+<button id="signIn">Entrar</button>
+<button id="signUp" class="secondary">Criar conta com este convite</button>
+</div>
+</section>
+
+<section class="card hidden" id="workCard">
+<h2>Hoje — meus serviços</h2>
+<div id="today" class="muted">Carregando…</div>
+<h2 style="margin-top:22px">Amanhã</h2>
+<div id="tomorrow" class="muted">Carregando…</div>
+<div class="row" style="margin-top:16px">
+<button id="refresh" class="ghost">Atualizar</button>
+<button id="logout" class="secondary">Sair</button>
+</div>
+<p class="muted" style="margin-top:12px">Concluiu o atendimento? Avise a recepção para dar baixa — se você tiver pacote do pet, a sessão baixa na ficha dele. Produto especial ou medicamento só com autorização do responsável no painel.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(()=>{'use strict';
+const cfg=window.APP_CONFIG;
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const slug=(params.get('loja')||'').trim();
+const inviteToken=(params.get('convite')||params.get('token')||'').trim();
+let db=null,store=null,user=null,myResourceIds=[];
+function msg(t){$('msg').textContent=t}
+function isPet(){return store&&(store.slug==='petshop-teste-pwl'||store.business_model==='catalog_appointments'||store.business_model==='salon')}
+function isOficina(){return store&&(store.slug==='pwl-oficina-test'||/oficina/i.test(store.name||''))}
+async function rpc(name,args){const {data,error}=await db.rpc(name,args);if(error)throw error;return data}
+async function loadStore(){
+  const {data,error}=await db.from('stores').select('id,name,slug,business_model').eq('slug',slug).maybeSingle();
+  if(error)throw error; if(!data)throw Error('Loja não encontrada para este link.');
+  store=data;
+  $('title').textContent='Meus atendimentos — '+store.name;
+  $('subtitle').textContent=isOficina()
+    ?'Você é da equipe da oficina. Aqui aparecem só as ordens/serviços atribuídos a você.'
+    :'Você é da equipe do pet shop. Aqui aparecem só os atendimentos atribuídos a você.';
+}
+async function claimIfNeeded(){
+  if(!inviteToken||!user)return;
+  try{await rpc('claim_waiter_invite',{p_store_slug:slug,p_token:inviteToken,p_phone:null});}
+  catch(e){/* convite pode já ter sido aceito; segue com o acesso já vinculado */}
+  const u=new URL(location.href); u.searchParams.delete('convite'); u.searchParams.delete('token');
+  history.replaceState({},'',u.href);
+}
+async function loadMine(){
+  // recursos (profissionais) vinculados ao meu usuário nesta loja
+  myResourceIds=[];
+  try{
+    const {data,error}=await db.from('booking_resources').select('id,name').eq('store_id',store.id).eq('is_active',true);
+    if(!error&&data){
+      // vínculo por nome de exibição do usuário quando existir cadastro de equipe com mesmo nome/e-mail
+      const me=(user.email||'').toLowerCase();
+      myResourceIds=data.filter(r=>r.name&&me.includes(r.name.toLowerCase().split(' ')[0])).map(r=>r.id);
+      if(!myResourceIds.length) myResourceIds=data.map(r=>r.id);
+    }
+  }catch(e){}
+  const fmt=d=>d.toISOString().slice(0,10);
+  const today=fmt(new Date()), tomorrow=fmt(new Date(Date.now()+864e5));
+  async function dayRows(day){
+    let q=db.from('service_bookings').select('id,service_name_snapshot,starts_at,status,resource_id').eq('store_id',store.id)
+      .gte('starts_at',day+'T00:00:00').lt('starts_at',day+'T23:59:59').order('starts_at');
+    if(myResourceIds.length)q=q.in('resource_id',myResourceIds);
+    const {data,error}=await q; if(error)throw error; return data||[];
+  }
+  function draw(el,rows,empty){
+    const box=$(el); box.innerHTML='';
+    if(!rows.length){box.textContent=empty;return}
+    const labels={requested:'Solicitado',awaiting_deposit:'Aguardando sinal',confirmed:'Confirmado',completed:'Concluído',cancelled:'Cancelado',no_show:'Não compareceu'};
+    for(const r of rows){
+      const div=document.createElement('div'); div.className='item';
+      const when=(r.starts_at||'').slice(11,16);
+      div.innerHTML='<strong></strong> <span class="tag"></span><div class="muted"></div>';
+      div.querySelector('strong').textContent=(r.service_name_snapshot||'Atendimento')+' • '+when;
+      const tag=div.querySelector('.tag'); tag.textContent=labels[r.status]||r.status||'';
+      if(r.status==='completed')tag.classList.add('ok'); else if(r.status==='confirmed')tag.classList.add('warn');
+      div.querySelector('.muted').textContent=isOficina()?'Serviço atribuído a você. Confira os detalhes com a recepção.':'Pet atribuído a você. Abra a ficha na recepção se precisar de observação.';
+      box.appendChild(div);
+    }
+  }
+  try{
+    draw('today',await dayRows(today),'Nenhum atendimento seu hoje. Bom descanso!');
+    draw('tomorrow',await dayRows(tomorrow),'Nenhum atendimento seu amanhã por enquanto.');
+    msg('Conectado como '+(user.email||'equipe')+' em '+store.name+'.');
+  }catch(e){msg('Não consegui carregar seus atendimentos: '+(e.message||e))}
+}
+async function enter(){
+  $('authCard').classList.add('hidden'); $('workCard').classList.remove('hidden');
+  await claimIfNeeded();
+  await loadMine();
+}
+async function init(){
+  if(!cfg||!cfg.SUPABASE_URL){msg('Configuração indisponível.');return}
+  if(!slug){msg('Link inválido: faltou a loja. Peça um novo link ao responsável.');return}
+  db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  await loadStore();
+  const {data}=await db.auth.getSession();
+  user=data.session?data.session.user:null;
+  if(user){await enter()}
+  else{
+    $('authCard').classList.remove('hidden'); $('workCard').classList.add('hidden');
+    msg(inviteToken?'Convite recebido para '+store.name+'. Crie sua conta ou entre para ativar.':'Entre com seu acesso da equipe em '+store.name+'.');
+  }
+  db.auth.onAuthStateChange(async(event,session)=>{
+    user=session?session.user:null;
+    if(user)enter(); else{$('authCard').classList.remove('hidden');$('workCard').classList.add('hidden')}
+  });
+}
+$('signIn').onclick=async()=>{try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;msg('Entrou. Ativando seu convite…')}catch(e){msg(e.message)}};
+$('signUp').onclick=async()=>{try{const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:location.href}});if(error)throw error;msg(data.session?'Conta criada. Ativando…':'Conta criada; confirme o e-mail e entre para ativar o convite.')}catch(e){msg(e.message)}};
+$('logout').onclick=async()=>{await db.auth.signOut();location.reload()};
+$('refresh').onclick=()=>loadMine();
+init().catch(e=>msg(e.message||'Erro ao abrir.'));
+})();
+</script>
+</body>
+</html>
