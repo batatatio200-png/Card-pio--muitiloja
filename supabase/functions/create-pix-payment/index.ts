@@ -151,10 +151,10 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         transaction_amount: amount,
-        description: `Pedido #\({order.order_number} - \){String(store.name).slice(0, 180)}`,
+        description: `Pedido #${order.order_number} - ${String(store.name).slice(0, 180)}`,
         payment_method_id: "pix",
         external_reference: order.id,
-        notification_url: `\({baseUrl}/functions/v1/mercadopago-webhook?store_id=\){encodeURIComponent(store.id)}`,
+        notification_url: `${baseUrl}/functions/v1/mercadopago-webhook?store_id=${encodeURIComponent(store.id)}`,
         payer: {
           email: order.customer_email,
           first_name: payerName[0] || "Cliente",
