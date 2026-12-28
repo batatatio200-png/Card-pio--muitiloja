@@ -9,9 +9,9 @@
 <h3>Abrir OS</h3><div class="row"><label>Veículo<select id="vehiclePick"></select></label><label>Mecânico<select id="mechanicPick"></select></label><label>Resumo<textarea id="summary"></textarea></label><button id="openOrder">Abrir OS</button></div></section>
 <section class="card"><h2>Ordens de serviço</h2><p class="muted">O mecânico cria proposta em rascunho e envia para revisão; owner publica ao cliente; somente cliente autenticado vinculado ao veículo aprova ou recusa cada item. Iniciar execução exige aprovação explícita.</p><div id="orders"></div></section><section class="card"><h2>Registros de auditoria</h2><div id="audit"></div></section></div>
 </main><script>
-const URL='https://ejsiymcevzdxeefptvmq.supabase.co';
+const SB_URL='https://ejsiymcevzdxeefptvmq.supabase.co';
 const KEY='sb_publishable__tqSzPccUEuhSAvo63h_7w_dMS2-Q0X';
-const sb=window.supabase.createClient(URL,KEY); let user=null,store=null,role=null,vehicles=[],members=[];
+const sb=window.supabase.createClient(SB_URL,KEY); let user=null,store=null,role=null,vehicles=[],members=[];
 const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function msg(text){$('authMsg').textContent=text}
 async function init(){const {data:{session}}=await sb.auth.getSession();user=session?.user||null;$('app').style.display=user?'block':'none';$('out').style.display=user?'inline-block':'none';if(!user)return;$('who').textContent='Conta autenticada: '+user.email;$('uid').textContent='Seu UUID (para convite de teste): '+user.id;await loadStore()}
